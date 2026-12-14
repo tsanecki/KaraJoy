@@ -1,6 +1,6 @@
-# KaraJoy 0.9.0
+# KaraJoy 0.10.0
 
-Linux-first, offline, native Electron desktop karaoke player; **only KJ is played**. KFN/CDG import writes a new .kj and reads it back before playback. No Python or HTTP server. Source prototype, not yet a distributable binary. Format KJ 1.2 draft: [specification](docs/KJ-1.0.md).
+Linux-first, offline, native Electron desktop karaoke player; **only KJ is played**. KFN/CDG import writes a new .kj and reads it back before playback. No Python or HTTP server. Source prototype, not yet a distributable binary. Format KJ 1.3 draft: [specification](docs/KJ-1.0.md).
 
 ## 0.2: mixed-encoding KFN and video import
 
@@ -65,6 +65,17 @@ Tests measure synthetic pitch, sample count, stereo coherence, unity passthrough
 
 ## 0.9 - native text effects / KJ 1.2
 
-Reimport original KFN to get the new text effects. Older KJ files continue to play with their original data. New KJ conversions use 1.2. The new text-effects-v1 profile stores sampled curves, not source expressions, plus typed style events. All 12 Studio text trajectory IDs and 17 active effect IDs map to native curves. Supports depth-based 2D perspective, aspect ratio, wipe/block highlighting, shadow/glow, color transitions and dynamic preset switching for recognized event syntax. Source units, projection, trajectory parameter meanings, transition duration and visual fidelity are approximate; Preview/Fixed pagination, sprite effects and real 3D remain unimplemented. See the KJ spec for limits.
+Reimport original KFN to get the new text effects. Older KJ files continue to play with their original data. In 0.9 new KJ conversions used 1.2. The new text-effects-v1 profile stores sampled curves, not source expressions, plus typed style events. All 12 Studio text trajectory IDs and 17 active effect IDs map to native curves. Supports depth-based 2D perspective, aspect ratio, wipe/block highlighting, shadow/glow, color transitions and dynamic preset switching for recognized event syntax. Source units, projection, trajectory parameter meanings, transition duration and visual fidelity are approximate; At 0.9 Preview/Fixed pagination, sprite effects and real 3D were unimplemented. See 0.10 below for the first two. See the KJ spec for limits.
 
 `test/effect-fixtures/` contains 29 synthetic KFN files from the supplied Effect Lab (test tone and invented text, not Studio-generated files). The generator is in `test/effect-lab/generate.cjs`; its missing eighth marker was corrected for this release. `npm test` includes all 29 conversions, deterministic arbitrary-time sampling, validation, style event and mock-canvas renderer checks. `examples/advanced-text.kj` is an example of a converted native curve. No full Electron or reference KaraFun playback tested; no AppImage included.
+
+
+## 0.10 - Sprites & Text Pagination / KJ 1.3
+
+New files use KJ 1.3; KJ 1.0/1.1/1.2 are still readable. Reimport original KFN for the new features. No new runtime dependency.
+
+- `sprites-v1`: native image layers with start/end, independent entry/motion/exit sampled curves, opacity fades, color key, loop and overlap controls. All seven entry/exit and fourteen motion IDs found in supplied KaraFun Studio 1.20 map to numerical data. No external preset files or code evaluation during playback. RandomShake uses seeded, sampled noise; repeated loops intentionally repeat the same noise pattern. `MoveSprite` uses actual field names observed in the installer demo and English language definitions. Multiple actions at one timestamp are supported. Missing images and unknown presets produce warnings. The original source is preserved.
+- `pagination-v1`: per-layer LineCount, Fixed (reserved slots), Preview (two alternating blocks within the configured total row budget), and timed changes. The layout is a pure function of song time; completed rows are removed after their own hold, and empty gaps do not keep text visible. Upcoming rows are shown unhighlighted on the current/preview page. The selected page is anchored to a singing row or the earliest visible upcoming row. Older layers without pagination retain the rolling layout.
+- `examples/sprites-pagination.kj` is an 18-second synthetic native KJ demo with no commercial music. Open it directly or run `node examples/generate-sprites.cjs` to regenerate it. The layout changes from Fixed to Preview at 8 seconds.
+
+The format is independent of KFN. The KFN importer's sprite coordinate mapping (assumed 640x480 reference scaled to 1280x720), time conversion (seconds for durations; centiseconds for event timestamps), four preset multipliers, motion/exit combination and pagination rules are provisional. Exact original visual behavior has not been verified. AntiAliasColor, arbitrary original image transitions, MilkDrop and true 3D are not implemented. Original installer sample was inspected and imported locally, not redistributed in this package. The 7 earlier real KJ files loaded; pagination settings extracted from all 5 uploaded KFN, 3 audio/image-only files fully reimported, and the installer sample roundtripped. Full video transcodes for the other 2 real songs were not repeated this release (FFmpeg synthetic regressions pass). See `test/real-compat-0.10.txt` and `test/results.txt`. No Electron GUI or AppImage tested here.
