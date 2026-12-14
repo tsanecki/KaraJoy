@@ -1,0 +1,93 @@
+{
+  "textTrajectories": [
+    {
+      "id": "PlainBottomToTop"
+    },
+    {
+      "id": "PlainTopToBottom"
+    },
+    {
+      "id": "BottomLeftToTopRight"
+    },
+    {
+      "id": "BottomRightToTopLeft"
+    },
+    {
+      "id": "TopLeftToBottomRight"
+    },
+    {
+      "id": "TopRightToBottomLeft"
+    },
+    {
+      "id": "MoveZoom1"
+    },
+    {
+      "id": "StarWars"
+    },
+    {
+      "id": "CrazyCircles"
+    },
+    {
+      "id": "BackToFront1"
+    },
+    {
+      "id": "BackToFront2"
+    },
+    {
+      "id": "Still"
+    }
+  ],
+  "activeTextEffects": [
+    {
+      "id": "NoEffect"
+    },
+    {
+      "id": "ZoomOut"
+    },
+    {
+      "id": "ZoomOutAndIn"
+    },
+    {
+      "id": "ZoomIn"
+    },
+    {
+      "id": "ZoomInAndOut"
+    },
+    {
+      "id": "MoveTop"
+    },
+    {
+      "id": "MoveBottom"
+    },
+    {
+      "id": "MoveRight"
+    },
+    {
+      "id": "MoveLeft"
+    },
+    {
+      "id": "MoveTopRight"
+    },
+    {
+      "id": "MoveTopLeft"
+    },
+    {
+      "id": "MoveBottomRight"
+    },
+    {
+      "id": "MoveBottomLeft"
+    },
+    {
+      "id": "Shoot"
+    },
+    {
+      "id": "LittleShake"
+    },
+    {
+      "id": "JumpOneTime"
+    },
+    {
+      "id": "PushOneTime"
+    }
+  ]
+}

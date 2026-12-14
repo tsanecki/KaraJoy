@@ -1,0 +1,3 @@
+const {parentPort,workerData}=require('node:worker_threads');const I=require('./import.cjs');const K=require('./kj.cjs');
+const report=progress=>parentPort.postMessage({progress});
+(async()=>{try{const b=Buffer.from(workerData.b);let k;if(workerData.kind==='cdg'){report({stage:'read',percent:5});report({stage:'cdg',percent:25});k=I.importCdg(b,Buffer.from(workerData.audio),workerData.name,workerData.audioName)}else{k=await I.importKfnAsync(b,workerData.name,report)}report({stage:'pack',percent:90});const out=K.encode(k);report({stage:'verify',percent:94});K.decode(out);parentPort.postMessage({out})}catch(e){parentPort.postMessage({error:e.message})}})();
