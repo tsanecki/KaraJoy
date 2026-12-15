@@ -10,6 +10,7 @@ function text(layer,t){
  const font=size=>`${l.fontWeight||'bold'} ${size}px ${l.fontAsset?'kj-'+l.fontAsset+', sans-serif':l.fontFamily?'"'+l.fontFamily+'", sans-serif':'sans-serif'}`;
  ctx.font=font(nominal);ctx.textBaseline='middle';ctx.textAlign='start';ctx.lineJoin='round';ctx.lineWidth=l.frame==='none'?0:l.outlineWidth??4;
  const active=Pagination.layout(l,t);if(!active.length)return false;let visible=false;
+ const movingOffsets=l.trajectory&&!l.pagination?TextEffects.movingRowOffsets(active,l,t):null;
  const prefs=LyricGuides.normalize(lyricPreferences),mode=LyricGuides.mode(prefs,l.highlightMode),showBall=prefs.guide==='ball'||prefs.guide==='both',showStart=prefs.guide==='start'||prefs.guide==='both';
  const countdown=showStart?LyricGuides.nextRow(active,t,l.lookAhead):null;
  const singingRow=showBall?active.find(({row})=>LyricGuides.activeSegment(row,t))?.row:null;
@@ -21,7 +22,7 @@ function text(layer,t){
   const w=r.segments.reduce((a,p)=>a+ctx.measureText(p.text).width,0),appearance=preview?{opacity:1,y:0}:Timeline.appearance(l,r,t),m=preview?{x:0,y:0,rotation:0,scale:1}:TextEffects.rowTransform(l.trajectory,r,t,l.lookAhead,l.hold);
   const rowX=l.alignment==='left'?-canvas.width*.42:l.alignment==='right'?canvas.width*.42:0;
   let x=l.alignment==='left'?0:l.alignment==='right'?-w:-w/2;
-  const y=(slot-(slots-1)/2)*nominal*1.25+(l.trajectory?0:appearance.y);
+  const y=(movingOffsets?movingOffsets[n]:slot-(slots-1)/2)*nominal*1.25+(l.trajectory?0:appearance.y);
   ctx.save();ctx.translate(rowX+m.x,y+m.y);ctx.rotate(m.rotation*Math.PI/180);ctx.scale(aspect*depth*m.scale,depth*m.scale);ctx.globalAlpha*=appearance.opacity;
   const singing=singingRow===r?LyricGuides.activeSegment(r,t):null;
   if(countdown===r)LyricGuides.drawStart(ctx,x,w,size,LyricGuides.starting(r,t,l.lookAhead));

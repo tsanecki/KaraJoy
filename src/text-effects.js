@@ -12,9 +12,19 @@ function sample(c,t){if(!c)return [0,0,0,0];t=clamp(t);const p=c.points;let lo=0
 function project(z){return clamp(1/(1+clamp(z,-120,600)/160),.2,4);}
 function transform(v){return {x:v[0],y:v[1],scale:project(v[2]),rotation:v[3]};}
 function rowTransform(c,r,t,look=1500,hold=200){if(!c)return transform([0,0,0,0]);const a=c.anchor;const phase=t<r.start?a*clamp((t-(r.start-look))/Math.max(1,look)):a+(1-a)*clamp((t-r.start)/Math.max(1,r.end+hold-r.start));return transform(sample(c,phase));}
+// A newly visible row contributes gradually to the vertical layout. In a
+// moving-text layer, recentering by the raw number of live rows causes jumps.
+// Derive the weights from song time so seeking and both displays agree.
+function movingRowOffsets(active,l,t){
+ const look=Math.max(0,l.lookAhead??1000),hold=Math.max(0,l.hold??200);
+ const enter=Math.min(look,l.fadeIn>0?l.fadeIn:400),exit=Math.min(hold,l.fadeOut>0?l.fadeOut:200);
+ const weights=active.map(({row:r})=>Math.min(enter?clamp((t-(r.start-look))/enter):1,exit?clamp((r.end+hold-t)/exit):1));
+ let before=0,after=weights.reduce((sum,w)=>sum+w,0);
+ return weights.map(w=>{after-=w;const offset=(before-after)/2;before+=w;return offset;});
+}
 function segmentTransform(c,p,t){if(!c||t<p.start||t>=p.end)return transform([0,0,0,0]);const elapsed=t-p.start;const phase=c.repeat==='repeat'?(elapsed%c.duration)/c.duration:clamp(elapsed/c.duration);return transform(sample(c,phase));}
 function mix(a,b,f){if(number(a)&&number(b))return a+(b-a)*f;if(color(a)&&color(b)){const x=a.slice(1).padEnd(8,'F'),y=b.slice(1).padEnd(8,'F');return '#'+[0,2,4,6].map(i=>Math.round(parseInt(x.slice(i,i+2),16)*(1-f)+parseInt(y.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');}return f>=1?b:a;}
 function style(l,t){const p=l.textEffects;if(!p)return l;const s={...l};for(const k of [...Object.keys(styles),'frame','lineCount'])if(Object.hasOwn(p,k))s[k]=p[k];const defaults={aspectRatio:1,depth:0,offsetX:0,offsetY:0,highlightMode:'wipe',fill:'#ffffff',highlight:'#ffe25a',outline:'#000000',activeOutline:'#000000'};const running=new Map();const at=(r,time)=>mix(r.from,r.to,ease(r.duration?clamp((time-r.t)/r.duration):1,r.easing));for(const e of p.events||[]){if(e.t>t)break;const prev=running.get(e.property);running.set(e.property,{from:prev?at(prev,e.t):s[e.property]??defaults[e.property],to:e.value,t:e.t,duration:e.duration,easing:e.easing});}for(const [k,r] of running)s[k]=at(r,t);return s;}
 const highlight=(mode,p,t)=>mode==='block'?(t>=p.start?1:0):clamp((t-p.start)/Math.max(1,p.end-p.start));
-const api={validate,sample,project,rowTransform,segmentTransform,style,highlight,ease,easingNames};if(typeof module!=='undefined')module.exports=api;else root.TextEffects=api;
+const api={validate,sample,project,rowTransform,movingRowOffsets,segmentTransform,style,highlight,ease,easingNames};if(typeof module!=='undefined')module.exports=api;else root.TextEffects=api;
 })(globalThis);
