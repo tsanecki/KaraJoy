@@ -4,13 +4,13 @@ const str=(v,n=240)=>typeof v==='string'?v.trim().slice(0,n):'';
 function preferences(v){return {mode:v?.mode==='manual'?'manual':'auto',seconds:clamp(v?.seconds??20,0,120,20)};}
 function performance(v){return {singer:str(v?.singer,100),rate:clamp(v?.rate??100,75,125,100),key:clamp(v?.key??0,-6,6,0)};}
 function announcement(v){if(!v||!['loading','waiting','starting','error'].includes(v.phase))return null;return {phase:v.phase,artist:str(v.artist),title:str(v.title),singer:str(v.singer,100),remaining:v.remaining==null?null:clamp(v.remaining,0,120,20)};}
-// Only library IDs are persisted; restoring a session never grants access to files.
+// Library IDs are persisted; external entries also retain their source path and are revalidated before playback.
 const SESSION_MAX=1001;
 function session(raw){
  if(!raw||raw.version!==1||!Array.isArray(raw.entries)||raw.entries.length>SESSION_MAX)throw Error('Nieprawidłowy format kolejki (wymagana wersja 1).');
  const entries=raw.entries.map(x=>{
-  if(!x||typeof x.songId!=='string'||!x.songId||x.songId.length>256||!['KJ','KFN','CDG'].includes(x.format)||typeof x.artist!=='string'||x.artist.length>240||typeof x.title!=='string'||x.title.length>240||typeof x.singer!=='string'||x.singer.length>100||!Number.isInteger(x.rate)||x.rate<75||x.rate>125||!Number.isInteger(x.key)||x.key< -6||x.key>6)throw Error('Nieprawidłowa pozycja kolejki.');
-  return {songId:x.songId,artist:str(x.artist),title:str(x.title),format:x.format,...performance(x)};
+  if(!x||typeof x.songId!=='string'||!x.songId||x.songId.length>256||!['KJ','KFN','CDG'].includes(x.format)||typeof x.artist!=='string'||x.artist.length>240||typeof x.title!=='string'||x.title.length>240||typeof x.singer!=='string'||x.singer.length>100||x.sourcePath!==undefined&&(typeof x.sourcePath!=='string'||x.sourcePath.length>4096)||!Number.isInteger(x.rate)||x.rate<75||x.rate>125||!Number.isInteger(x.key)||x.key< -6||x.key>6)throw Error('Nieprawidłowa pozycja kolejki.');
+  return {songId:x.songId,artist:str(x.artist),title:str(x.title),format:x.format,...performance(x),...(x.sourcePath?{sourcePath:str(x.sourcePath,4096)}:{})};
  });return {version:1,entries};
 }
 // All scheduling uses monotonic time. Async transitions are guarded by phase and generation.
@@ -22,7 +22,7 @@ function create({now=()=>performanceNow(),load,play,pause,change=()=>{},persist=
  function persistChanges(){const data=saved(),key=JSON.stringify(data);if(key!==lastSaved){lastSaved=key;persist(data);}}
  const emit=()=>{persistChanges();change(snapshot());};
  function restore(data,notify=true){if(phase!=='idle')return false;const clean=session(data);pending=clean.entries.map(x=>({...x,id:++serial}));if(!notify)lastSaved=JSON.stringify(saved());emit();return true;}
- function add(song,p){if(pending.length>=1000)return false;pending.push({id:++serial,songId:song.id,artist:str(song.artist),title:str(song.title),format:song.format,...performance(p)});emit();return true;}
+ function add(song,p){if(pending.length>=1000)return false;pending.push({id:++serial,songId:song.id,artist:str(song.artist),title:str(song.title),format:song.format,...performance(p),...(song.external?{sourcePath:str(song.path,4096)}:{})});emit();return true;}
  function edit(id,p,notify=true){const i=pending.findIndex(x=>x.id===id);if(i<0)return false;pending[i]={...pending[i],...performance({...pending[i],...p})};if(notify)emit();else persistChanges();return true;}
  function move(id,delta){const i=pending.findIndex(x=>x.id===id),j=i+delta;if(i<0||![-1,1].includes(delta)||j<0||j>=pending.length)return false;[pending[i],pending[j]]=[pending[j],pending[i]];emit();return true;}
  // Reorder by performance identity, not song ID or a stale list index.

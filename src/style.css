@@ -56,3 +56,4 @@
 .audio-settings{display:grid;gap:8px;max-width:760px;margin-top:12px}.audio-settings label{color:#aab8cf;display:flex;align-items:center;justify-content:space-between;gap:12px}.audio-device-row{display:flex;align-items:center;gap:10px;min-width:0}.audio-device-row select,.audio-device-row input{flex:1;min-width:0}.audio-device-row select{max-width:100%}.audio-settings output{color:#55dfc1;font-variant-numeric:tabular-nums}.audio-settings p{margin:0;color:#aab8cf;font-size:12px}.audio-settings small{line-height:1.5}
 
 .audio-settings input[type=range]{accent-color:#55dfc1}
+#queue-panel.file-drop-active{border-color:#55dfc1;background:#1d3540}
