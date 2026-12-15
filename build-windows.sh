@@ -10,17 +10,17 @@ step() { printf '\n== %s ==\n' "$*"; }
 [[ -f package.json && -f src/main.cjs ]] || fail 'Put this script in the KaraJoy project root.'
 mode=${1:---exe}
 if [[ $mode == --help || $mode == -h ]]; then
-  echo 'Usage: ./build-windows.sh [--exe|--zip]'
+  echo 'Usage: ./build-windows.sh [--exe|--zip|--release]'
   exit 0
 fi
-[[ $# -le 1 && ( $mode == --exe || $mode == --zip ) ]] || fail 'Usage: ./build-windows.sh [--exe|--zip]'
+[[ $# -le 1 && ( $mode == --release || $mode == --exe || $mode == --zip ) ]] || fail 'Usage: ./build-windows.sh [--exe|--zip|--release]'
 for cmd in node npm curl python3 ffmpeg ffprobe sha256sum; do
   command -v "$cmd" >/dev/null || fail "Missing dependency: $cmd"
 done
 node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)' || fail 'Node.js 22+ required.'
 version=$(node -p 'require("./package.json").version')
 node -e 'const p=require("./package.json"); if (!p.scripts["build:win"] || !p.build.win.extraResources?.some(r=>r.from==="vendor/ffmpeg" && r.to==="ffmpeg")) process.exit(1)' || fail 'Use the Windows Build Kit (not the original Linux-only source).'
-if [[ $mode == --exe ]]; then
+if [[ $mode != --zip ]]; then
   for cmd in wine wineboot timeout; do
     command -v "$cmd" >/dev/null || fail "Missing dependency: $cmd (or use --zip)"
   done
@@ -96,6 +96,14 @@ step 'Run host regression tests'
 ffmpeg -version >/dev/null
 ffprobe -version >/dev/null
 npm test
+if [[ $mode == --release ]]; then
+  step 'Build NSIS x64 for signed differential updates'
+  node release.cjs prepare
+  ./node_modules/.bin/electron-builder --config release-config.cjs --win nsis --x64 --publish never
+  node release.cjs sign
+  echo 'Ready in dist/windows-release. Run bash publish-windows.sh SSH_ALIAS separately.'
+  exit 0
+fi
 if [[ $mode == --zip ]]; then
   step 'Package Windows x64 (unpacked application, no NSIS)'
   output='dist/windows-x64-zip'
