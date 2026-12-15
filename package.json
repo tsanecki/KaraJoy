@@ -67,5 +67,8 @@
     "asarUnpack": [
       "src/assets/plasma.mp4"
     ]
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
   }
 }
