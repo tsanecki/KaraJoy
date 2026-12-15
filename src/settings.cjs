@@ -1,10 +1,10 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
-const LyricGuides=require('./lyric-guides.js');const Queue=require('./queue.js');
+const LyricGuides=require('./lyric-guides.js');const Queue=require('./queue.js');const LibraryView=require('./library-view.js');
 function normalize(raw={}){
  const directories=[...new Set((Array.isArray(raw?.directories)?raw.directories:[]).filter(p=>typeof p==='string'&&path.isAbsolute(p)&&!p.includes('\0')).map(p=>path.normalize(p)))].slice(0,128);
- return {version:1,directories,lyrics:LyricGuides.normalize(raw?.lyrics),queue:Queue.preferences(raw?.queue)};
+ return {version:1,directories,lyrics:LyricGuides.normalize(raw?.lyrics),queue:Queue.preferences(raw?.queue),library:LibraryView.preferences(raw?.library)};
 }
 function createStore(file){
  let value=normalize(),queue=Promise.resolve();

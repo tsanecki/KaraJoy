@@ -33,3 +33,11 @@
 .queue-workspace:has(#queue-editor:not([hidden])){min-height:min(142px,100%)}
 
 .transport-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#transport-defer{border-color:#58728a}#transport-defer:disabled{opacity:.45;cursor:not-allowed}
+
+.audio-tracks{border:1px solid #344057;border-radius:8px;margin:0 0 12px;padding:4px 9px 7px;min-width:0;color:#aab8cf}.audio-tracks legend{padding:0 5px;font-size:12px}.audio-tracks:has(#track:empty){display:none}#track{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0;border:0;margin:0;min-width:0;max-height:100px;overflow:auto}#track label{display:flex;gap:5px;align-items:center;font-size:13px;min-width:0;max-width:100%;cursor:pointer}#track input{accent-color:#55dfc1;flex-shrink:0}#track span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#track:disabled{opacity:.55}
+
+/* Idle video fills the stage; the announcement stays above it. */
+#idle-background{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,#243c50,#101624 68%)}#idle-video{display:block;width:100%;height:100%;object-fit:cover}#announcement{background:rgba(5,10,20,.62)}.announce-inner{text-shadow:0 2px 6px #000}
+
+/* KaraJoy branding: preserve the supplied logo and keep announcements unobstructed. */
+.app-brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-icon{width:44px;height:44px;object-fit:contain;border-radius:8px;flex:none}.idle-logo{position:absolute;inset:0;margin:auto;height:64%;width:auto;max-width:76%;object-fit:contain;border-radius:clamp(8px,2vw,24px);box-shadow:0 6px 36px #0008;pointer-events:none}.stage:has(#announcement:not([hidden])) .idle-logo{visibility:hidden}

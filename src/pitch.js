@@ -2,7 +2,7 @@
 const KaraPitch=(()=>{
   const clamp=n=>Math.min(6,Math.max(-6,Math.round(Number(n)||0)));
   const format=n=>n>0?`+${n}`:n<0?`\u2212${-n}`:'0';
-  function create(audio,onError){
+  function create(audio,onError,mixer){
     let context=null,source=null,node=null,gate=null,analyser=null,init=null,key=0,failed=false,tail=null;
     const reset=()=>{clearTimeout(tail);tail=null;node?.port.postMessage('reset')};
     const updateGate=()=>{if(gate)gate.gain.value=audio.paused||audio.seeking||audio.ended||audio.readyState<2?0:1;};
@@ -23,7 +23,7 @@ const KaraPitch=(()=>{
           gate=context.createGain();gate.gain.value=0;
           node.parameters.get('semitones').value=key;
           node.onprocessorerror=()=>fallback(Error('Błąd procesora zmiany tonacji'));
-          source=context.createMediaElementSource(audio);source.connect(node);node.connect(gate);gate.connect(context.destination);try{analyser=context.createAnalyser();analyser.fftSize=2048;gate.connect(analyser);}catch{analyser=null;}
+          source=mixer?mixer.connect(context):context.createMediaElementSource(audio);source.connect(node);node.connect(gate);gate.connect(context.destination);try{analyser=context.createAnalyser();analyser.fftSize=2048;gate.connect(analyser);}catch{analyser=null;}
           updateGate();return true;
         }catch(e){return fallback(e);}
       })();

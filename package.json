@@ -1,6 +1,6 @@
 {
   "name": "karajoy",
-  "version": "0.22.0",
+  "version": "0.27.0",
   "private": true,
   "description": "Offline KJ karaoke player and converter",
   "main": "src/main.cjs",
@@ -28,7 +28,8 @@
       "target": [
         "AppImage"
       ],
-      "category": "AudioVideo"
+      "category": "AudioVideo",
+      "icon": "src/assets/karajoy-icon.png"
     },
     "fileAssociations": [
       {
@@ -50,7 +51,8 @@
           "from": "vendor/ffmpeg",
           "to": "ffmpeg"
         }
-      ]
+      ],
+      "icon": "src/assets/karajoy-icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -61,6 +63,9 @@
     },
     "portable": {
       "artifactName": "KaraJoy-${version}-Portable-${arch}.${ext}"
-    }
+    },
+    "asarUnpack": [
+      "src/assets/plasma.mp4"
+    ]
   }
 }

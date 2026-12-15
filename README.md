@@ -1,6 +1,37 @@
-# KaraJoy 0.22.0
+# KaraJoy 0.27.0
 
 Linux-first, offline, native Electron desktop karaoke player; **only KJ is played**. Library playback converts KFN/CDG in memory; explicit file conversion remains available via the CLI. No Python or HTTP server. Source prototype, not yet a distributable binary. Format KJ 1.5 draft: [specification](docs/KJ-1.0.md).
+
+## 0.27 — logo KaraJoy
+
+- Oryginalne logo WebP na animowanym tle oczekiwania (podgląd DJ-a i publiczność). Podczas zapowiedzi logo znika, żeby nie zasłaniać informacji o występie; podczas karaoke cały ekran oczekiwania jest ukryty.
+- Znak graficzny logo w nagłówku DJ-a oraz ikony okna i pakietów Linux/Windows (PNG i ICO). Pliki lokalne, bez nowych zależności. CSP zezwala na obrazy z lokalnych zasobów aplikacji.
+- Testy: `npm test` i `python3 test/ui-logo-0.27.py` (Chromium, rzeczywiste obrazy i MP4, symulowane IPC i audio utworu). Natywny Electron i ikony gotowych instalatorów wymagają weryfikacji.
+
+## 0.26 — animowane tło oczekiwania
+
+- Dołączony lokalny film `src/assets/plasma.mp4` (20 s, 1280 × 720) odtwarza się w pętli bez dźwięku na ekranie publiczności i podglądzie DJ-a, gdy nie trwa odtwarzanie: przed pierwszym utworem, po jego zakończeniu, podczas pauzy oraz zapowiedzi kolejnego występu (automatycznej i ręcznej).
+- Zapowiedź artysty, tytułu i śpiewającego pozostaje nad filmem na przyciemnionej warstwie. Przy rozpoczęciu karaoke film zostaje wstrzymany i ukryty, a oryginalna scena utworu wraca. Przewijanie lub buforowanie bez pauzy nie przełącza tła. W razie błędu dekodowania filmu pozostaje statyczny gradient. Nie zmieniono formatu KJ ani zależności npm.
+- Film jest dołączony do paczki aplikacji, z wyłączeniem z archiwum ASAR dla dostępu do pliku multimedialnego. Nie wymaga połączenia z internetem. Testy: `npm test` i `python3 test/ui-idle-0.26.py` (rzeczywisty film w Chromium, symulowane IPC i audio utworu). Natywny Electron i instalatory wymagają weryfikacji.
+
+## 0.25 — miks wielu ścieżek audio
+
+- Zamiast pojedynczej listy wyboru są checkboxy dla wszystkich ścieżek audio z manifestu. Domyślnie zaznaczona jest pierwsza; można dołączyć lub odłączyć pozostałe w trakcie zapowiedzi, odtwarzania i pauzy. Co najmniej jedna ścieżka pozostaje zaznaczona. Nowe wczytanie utworu (również ponowny odłożony występ) przywraca domyślną ścieżkę.
+- Sygnały stereo są sumowane przez wspólną magistralę Web Audio z równym udziałem (głośność globalna / liczba zaznaczonych ścieżek) przed wspólnym procesorem tonacji i analizatorem MilkDrop. Przy braku Web Audio działa awaryjny miks elementów HTML audio, bez zmiany tonacji.
+- Pierwsza ścieżka pozostaje zegarem utworu nawet po wyciszeniu. Dodatkowe ścieżki naśladują pozycję, pauzę i tempo pierwszej, a różnica położenia przekraczająca 100 ms jest korygowana przewinięciem. To synchronizacja elementów multimedialnych, nie gwarancja synchronizacji próbkowej. Krótsze ścieżki kończą się wcześniej, dłuższe nie przedłużają utworu. Błąd dodatkowej ścieżki jest zgłaszany i usuwa ją z miksu.
+- Miksuje istniejące nagrania; nie izoluje wokalu. Niektóre alternatywne ścieżki KFN mogą być pełnymi miksami, więc połączenie ich może podwoić instrumenty. Nie zmieniono formatu KJ ani zależności npm.
+- Testy: `npm test` (211), `python3 test/ui-mixer-0.25.py` i `python3 test/ui-smoke-0.24.py` (symulowane IPC/audio), `python3 test/audio-mixer-browser.py` (rzeczywiste Web Audio w Chromium na dwóch syntetycznych tonach). Procesor tonacji ma osobne testy DSP; pełne połączenie z AudioWorklet i protokołem Electron oraz instalatory nie zostały uruchomione. Poprawiono też wyświetlanie 100% tempa kolejki.
+
+## 0.24 — działanie dwukliku w bibliotece
+
+- Ustawienia → Biblioteka → Dwuklik utworu: domyślnie dodanie występu do kolejki, opcjonalnie bezpośrednie odtwarzanie. Preferencja jest zapisywana w settings.json; starsze ustawienia bez tej opcji używają nowej wartości domyślnej.
+- Pojedyncze kliknięcie tytułu nie uruchamia żadnej operacji. Dwuklik w wiersz wykonuje wybraną akcję raz; Enter lub spacja na skupionym tytule wykonuje tę samą akcję. Przyciski ▶ i ＋ nadal wykonują swoje własne akcje jednym kliknięciem. Bezpośrednie odtwarzanie pozostaje zablokowane podczas aktywnej kolejki, dodawanie jest dostępne.
+- Testy: `npm test` i `python3 test/ui-smoke-0.24.py` (Chromium, symulowane IPC/audio).
+
+## 0.23 — uproszczenie biblioteki
+
+- Przycisk `Zarządzaj katalogami` w bibliotece jest widoczny tylko przy braku skonfigurowanych katalogów. Po dodaniu pierwszego znika, a po usunięciu ostatniego wraca. Nie zależy od liczby znalezionych utworów. Zarządzanie katalogami pozostaje dostępne przez ikonę ustawień.
+- Testy: `npm test` i `python3 test/ui-smoke-0.23.py` (Chromium, symulowane IPC/audio).
 
 ## 0.22 — wyszukiwanie fragmentami
 
