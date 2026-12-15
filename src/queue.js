@@ -1,0 +1,32 @@
+(function(root){
+const clamp=(n,min,max,def)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Math.round(Number(n)))):def;
+const str=(v,n=240)=>typeof v==='string'?v.trim().slice(0,n):'';
+function preferences(v){return {mode:v?.mode==='manual'?'manual':'auto',seconds:clamp(v?.seconds??20,0,120,20)};}
+function performance(v){return {singer:str(v?.singer,100),rate:clamp(v?.rate??100,75,125,100),key:clamp(v?.key??0,-6,6,0)};}
+function announcement(v){if(!v||!['loading','waiting','starting','error'].includes(v.phase))return null;return {phase:v.phase,artist:str(v.artist),title:str(v.title),singer:str(v.singer,100),remaining:v.remaining==null?null:clamp(v.remaining,0,120,20)};}
+// All scheduling uses monotonic time. Async transitions are guarded by phase and generation.
+function create({now=()=>performanceNow(),load,play,pause,change=()=>{},prefs=()=>preferences()}={}){
+ let pending=[],current=null,phase='idle',deadline=null,error='',generation=0,serial=0;
+ function snapshot(){return {pending:pending.map(x=>({...x})),current:current&&{...current},phase,error,remaining:phase==='waiting'&&deadline!==null?Math.max(0,Math.ceil((deadline-now())/1000)):null};}
+ const emit=()=>change(snapshot());
+ function add(song,p){if(pending.length>=1000)return false;pending.push({id:++serial,songId:song.id,artist:str(song.artist),title:str(song.title),format:song.format,...performance(p)});emit();return true;}
+ function edit(id,p,notify=true){const i=pending.findIndex(x=>x.id===id);if(i<0)return false;pending[i]={...pending[i],...performance({...pending[i],...p})};if(notify)emit();return true;}
+ function move(id,delta){const i=pending.findIndex(x=>x.id===id),j=i+delta;if(i<0||![-1,1].includes(delta)||j<0||j>=pending.length)return false;[pending[i],pending[j]]=[pending[j],pending[i]];emit();return true;}
+ // Reorder by performance identity, not song ID or a stale list index.
+ function reorder(id,targetId,position='before'){if(id===targetId||!['before','after'].includes(position))return false;const i=pending.findIndex(x=>x.id===id),j=pending.findIndex(x=>x.id===targetId);if(i<0||j<0)return false;const [item]=pending.splice(i,1);const target=pending.findIndex(x=>x.id===targetId);pending.splice(target+(position==='after'?1:0),0,item);emit();return true;}
+ function remove(id){pending=pending.filter(x=>x.id!==id);emit();}
+ function fail(e){if(!['loading','starting','playing','waiting'].includes(phase))return;generation++;pause();phase='error';deadline=null;error=String(e?.message||e||'Nie można odtworzyć utworu');emit();}
+ async function prepare(){const token=++generation;phase='loading';deadline=null;error='';pause();emit();try{await load({...current});if(token!==generation)return;phase='waiting';const p=preferences(prefs());deadline=p.mode==='auto'?now()+p.seconds*1000:null;emit();if(deadline!==null&&deadline<=now())await start();}catch(e){if(token===generation)fail(e);}}
+ // Explicit deferral works during the preview or an active (including paused) performance.
+ // Replace the first pending item with the current one; prepare pauses and reloads from zero.
+ async function defer(){if(!['waiting','playing'].includes(phase)||!current||!pending.length)return false;const previous=current;current=pending[0];pending[0]=previous;await prepare();return true;}
+ async function next(){if(phase==='waiting')return defer();if(!['idle','playing','error'].includes(phase))return false;pause();current=pending.shift()||null;deadline=null;error='';if(!current){generation++;phase='idle';emit();return false;}await prepare();return true;}
+ async function start(){if(phase!=='waiting')return false;const token=generation;phase='starting';deadline=null;emit();try{await play({...current});if(token!==generation)return false;phase='playing';emit();return true;}catch(e){if(token===generation)fail(e);return false;}}
+ async function tick(){if(phase!=='waiting')return;if(deadline!==null&&now()>=deadline)await start();else emit();}
+ async function retry(){if(phase==='error'&&current)await prepare();}
+ function stop(){if(['loading','starting'].includes(phase))return false;generation++;pause();if(current&&phase!=='playing')pending.unshift(current);current=null;phase='idle';deadline=null;error='';emit();return true;}
+ return {snapshot,phase:()=>phase,add,edit,move,reorder,remove,next,defer,start,tick,retry,stop,fail};
+}
+function performanceNow(){return globalThis.performance.now();}
+const api={preferences,performance,announcement,create};if(typeof module!=='undefined')module.exports=api;else root.KaraQueue=api;
+})(globalThis);

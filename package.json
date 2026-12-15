@@ -1,6 +1,6 @@
 {
   "name": "karajoy",
-  "version": "0.10.0",
+  "version": "0.22.0",
   "private": true,
   "description": "Offline KJ karaoke player and converter",
   "main": "src/main.cjs",
@@ -8,7 +8,7 @@
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
     "build": "electron-builder --linux AppImage",
-    "build:win": "electron-builder --win",
+    "build:win": "electron-builder --win nsis portable --x64",
     "build:mac": "electron-builder --mac",
     "convert": "node src/cli.cjs",
     "build:deb": "electron-builder --linux deb"
@@ -39,6 +39,28 @@
     ],
     "toolsets": {
       "appimage": "1.0.3"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "extraResources": [
+        {
+          "from": "vendor/ffmpeg",
+          "to": "ffmpeg"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "KaraJoy-${version}-Setup-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "KaraJoy-${version}-Portable-${arch}.${ext}"
     }
   }
 }

@@ -1,10 +1,10 @@
-# KaraJoy KJ 1.3 — draft specification
+# KaraJoy KJ 1.5 — draft specification
 
 This is a versioned **draft**, not a frozen standard or verified superset of every KaraFun 2.x effect. Normative words MUST/SHOULD apply to the currently implemented subset below. The extension roadmap is not part of that subset.
 
 ## Container
 
-`.kj` is a single ZIP archive (PK signature; no proprietary prefix). MIME: `application/x-karajoy` (project convention, not an IANA registration). Use UTF-8 filenames, relative paths with `/`, no directory traversal, no encryption or executable entries. Readers support STORE and DEFLATE, non-ZIP64, single disk. Writer uses STORE. JSON is UTF-8 without BOM. `manifest.json` and `scene.json` are mandatory at the root. Assets are under `assets/`; additional source material under `source/`. Reference implementation limit: 256 MiB total decompressed content, 4096 entries, 16 MiB per JSON document, 256 layers, 4096 px per canvas dimension. No external URLs, scripts, HTML or shaders in songs. CRC32 and SHA-256 verify integrity, not authenticity.
+`.kj` is a single ZIP archive (PK signature; no proprietary prefix). MIME: `application/x-karajoy` (project convention, not an IANA registration). Use UTF-8 filenames, relative paths with `/`, no directory traversal, no encryption or executable entries. Readers support STORE and DEFLATE, non-ZIP64, single disk. Writer uses STORE. JSON is UTF-8 without BOM. `manifest.json` and `scene.json` are mandatory at the root. Assets are under `assets/`; additional source material under `source/`. Reference implementation limit: 256 MiB total decompressed content, 4096 entries, 16 MiB per JSON document, 256 layers, 4096 px per canvas dimension. No external URLs, executable scripts, HTML or arbitrary shaders in songs. KJ 1.5 permits inert `.milk` assets parsed only by the bounded numeric interpreter described below. CRC32 and SHA-256 verify integrity, not authenticity.
 
 ## Manifest
 
@@ -122,3 +122,60 @@ Example: `{"lineCount":4,"fixed":true,"preview":false,"events":[{"t":8000,"prope
 ### KFN mapping
 
 From the supplied Studio 1.20 sample and language resources: `MoveSprite` action (`ID=21` typically) parameters `LibFile`, `DisplayTime`, `XOffset`, `YOffset`, `ZoomScale`, `Transparency`, `FadeInTime`, `FadeOutTime`, `StartEffect`, `Effect`, `EndEffect`, `EffectLoop`, `EffectInStartEnd`. Transparency is percent visibility (0 invisible, 100 fully visible). `ColorKey` maps exact RGB; `AntiAliasColor` is not mapped. Source event timestamps are interpreted as centiseconds; durations as seconds. Coordinates are provisionally treated as absolute 640x480 reference positions and converted to the 1280x720 KJ scene; source preset argument interpretations (speed, X, Y, rotation) and scale mapping are provisional. All 7 entry/exit and 14 trajectory names map to native samples; unknown ones are omitted with diagnostics. `RandomShake1/2/3` use deterministic seeded noise rather than attempting to replicate the original RNG. Multiple actions separated by `|` at one time are parsed for these features. `Preview`, `Fixed`, `LineCount`, `ChgBoolPreview:TargetBool`, `ChgBoolFixed:TargetBool`, `ChgLineCount:LineCount` map to native pagination. Imported settings are approximate; exact source page boundaries and transitions need reference playback. No original executable or artwork included in the release. Original Song.ini preserved in each imported song.
+
+## Draft KJ 1.4: media-effects-v1 (KaraJoy 0.13)
+
+Existing KJ 1.0–1.3 is unchanged. For new rendering behavior, `manifest.version` MUST be 1.4 or newer in major 1 and `requiredFeatures` MUST include `media-effects-v1`. New conversions without this profile can remain at 1.3. Readers that do not support the profile MUST reject it rather than silently omit effects. New metadata fields are optional and do not by themselves require 1.4.
+
+### Optional KFN conversion provenance
+
+`extensions.kfnHeader`: ordered records `{tag,type,value,rawBase64?}` for typed header fields (type 1 unsigned integer, type 2 decoded string with original base64 bytes). FLID is redacted to `{tag,type,keyPresent,length}`; no embedded AES key is serialized. Unknown tags are retained. The reference importer bounds the binary header to 4 MiB. `extensions.kfnMetadata`: recognized metadata; `extensions.kfnMetadataOrigins`: field-to-source mapping (`Song.ini` or `header`). Blank INI values fall back to header. Header GNRE 0xffffffff is normalized to -1 in metadata, raw header still preserved. INI values are retained as strings, numeric header fields as numbers. `extensions.kfnAudio`: raw `source`, `headerSource`, `selection` (`Song.ini`, `header`, `fallback`), optional declared count and ordered `tracks` records `{index,name,raw,flags,asset?}`. These descriptors preserve evidence, not asserted vocal roles. The first entry in `manifest.audio` is still primary, others selectable alternates. No native mixing behavior has been added. Font references continue to use existing `fontAsset`.
+
+### Native media timeline
+
+`mediaEffects` is valid only on image, video or solid layers. It contains `events` (required array, max 4096), optional `tint` (hex RGB/RGBA; RGB used for multiplication), `blend` (`source-over` or `lighter`), `fill` (solid only, hex RGB/RGBA), `initialImage` (image only: image asset ID or null). If `initialImage` is omitted, the layer's `asset` is the starting image. If null, no image is shown before its first event. An image layer still has a valid image `asset` for validation. Each event contains `{property,value,t,duration,easing}`; times/durations in ms, duration 0–3600000, sorted by t and stable source order at equal t. Easing names match `text-effects-v1`.
+
+| Property | Value and behavior |
+|---|---|
+| `image` | Image asset ID or null; image layers only. Additional `transition`: `cut`, `crossfade`, `left`, `right`, `up`, `down`. Slides translate both images by layer width or height and clip to layer bounds. `cut` is immediate. If interrupted, the previous target is the new outgoing image. |
+| `tint` | RGB channels multiplied into the media pixels; original pixel alpha unchanged. Interpolated channel-wise; alpha of KFN media colors imported separately as ordinary layer opacity keyframes. |
+| `fill` | Solid layer fill, interpolated RGBA. |
+| `offsetX`, `offsetY` | Numeric layer-local displacement, absolute value <=4096, interpolated; applied after ordinary layer transforms. |
+| `blend` | `source-over` (normal) or `lighter` (additive), duration 0. |
+
+Interrupted numeric/color ramps start at the prior interpolated value. All evaluation uses absolute song time and is deterministic under seek. Native example:
+
+```json
+{"id":"bg","type":"image","asset":"a1","x":640,"y":360,"width":1280,"height":720,"fit":"contain","mediaEffects":{"initialImage":"a1","events":[{"property":"image","value":"a2","t":3000,"duration":1500,"easing":"smooth","transition":"left"},{"property":"tint","value":"#FF9060","t":6000,"duration":1000,"easing":"linear"}]}}
+```
+
+KFN translation uses `ChgBgImg:LibImage=...,Effect=...,TransitionTime=...,TransType=...` (confirmed in Studio sample), `ChgColImageColor`, `ChgColFilter`, `ChgColColor`, `ChgFloatOffsetX/Y`, `ChgAlphaBlending` when recognized. `NoTransition` -> cut; `AlphaBlending` -> crossfade; `MoveLeft/Right/Top/Bottom` -> slides. `Opacity` -> normal; `Additive` -> additive (negative modes unsupported). Time markers are centiseconds; TransitionTime, TransTime and FadeTime assumed seconds. Offset scaling, precise ordering, interpolation and blending are not verified against original playback. Dynamic solid fill is mapped to a separate solid layer underneath its image. Unknown/missing resources and unsupported events are reported. This section supersedes the older opacity-only conversion limitations described above, not the general compatibility caveats.
+
+## Draft KJ 1.5: milkdrop-v1 (experimental KaraJoy 0.14)
+
+A song with a `visualization` layer MUST use `manifest.version` 1.5 or newer in major 1 and list `milkdrop-v1` in `requiredFeatures`. Other songs retain their previous version. Readers lacking the feature reject it. Standard layer transforms and layer order still apply. The only implemented engine is `milkdrop-subset-v1` (not a complete MilkDrop implementation).
+
+```json
+{
+  "id": "milk0", "type": "visualization",
+  "x": 640, "y": 360, "width": 1280, "height": 720,
+  "visualization": {
+    "engine": "milkdrop-subset-v1",
+    "presetAsset": "a3",
+    "blend": "lighter",
+    "zoom": 1, "aspect": 1,
+    "offsetX": 0, "offsetY": 0,
+    "grayscale": 0, "opacity": 1, "tint": "#FFFFFF", "waveMode": -1,
+    "events": [
+      {"property":"preset","value":"a4","t":12000,"duration":0},
+      {"property":"grayscale","value":1,"t":18000,"duration":2000}
+    ]
+  }
+}
+```
+
+`presetAsset` is null (no drawing) or a local asset id of MIME `application/x-milkdrop`, at most 256 KiB. Original `.milk` bytes are retained. The renderer reads a single `[presetNN]` section as numeric configuration and bounded numeric expressions; it never evaluates JavaScript or arbitrary GLSL/HLSL. No access to files, DOM, network, OS, recursion, loops, or property lookup. Assignment identifiers have 1–32 ASCII letters/digits/underscores, starting with a letter. Supported arithmetic: `+ - * / % ^`, unary `+ -`, parentheses, whitelisted numeric functions (sin, cos, tan, abs, sqrt, sqr, pow, min, max, floor, int, log, exp, atan2, atan, above, below, equal, sign, if). Undefined variables read as zero; nonfinite results become zero; values are limited to ±1e9. This grammar and precedence are an approximation of EEL. Each script block is bounded to 128 assignments, 4096 tokens overall, 256 tokens per expression and nesting depth 32. Unsupported blocks are skipped, with import warnings. Four custom waves and four visualization layers maximum. Renderer caps point counts according to expression cost. A general MilkDrop engine may be added as a distinct feature later.
+
+`blend` is `source-over` or `lighter`. Zoom 0.05–10; aspect 0.1–10; offsets ±4096 logical pixels; grayscale and opacity 0–1; tint six-digit RGB; waveMode -1 uses preset mode, 0 uses approximate circle and other numeric modes approximate line. Events are ordered by absolute song milliseconds, same-time events retain source order. At most 1024 events per layer; duration 0–3600000 ms. Properties: `preset` (asset id or null), `waveMode`, `zoom`, `aspect`, `offsetX`, `offsetY`, `grayscale`, `opacity`, `tint`. Preset/wave mode changes are instantaneous; numeric and tint changes interpolate linearly. `preset` maps to the active presetAsset field. The initial and animated filter alpha convention for KFN is provisional. Unrecognized KFN commands and flags remain in source/Song.ini, not executable scene fields.
+
+Audio is the operator output after pitch processing when available. The analysis and feedback state are transient, not stored in KJ. Layer timeline state is reproducible on seek; the feedback image and accumulated preset variables are history-dependent. Renderer resets on rewind or large forward jump and does not reconstruct historical frames. Audience uses the same sanitized analysis frame, not a second audible player. Full MilkDrop 1/2 compatibility and GPU rendering are not claimed.
