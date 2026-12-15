@@ -9,6 +9,6 @@ function groups(songs,query='',limit=Infinity){
  const all=songs.filter(s=>terms.every(t=>/[\\/]/.test(t)?s.pathSearch.includes(t):s.search.includes(t)));
  const map=new Map();for(const song of all.slice(0,limit)){const label=song.artist||'Nieznany artysta',key=song.artist?fold(song.artist):'\0';if(!map.has(key))map.set(key,{key,label,songs:[]});map.get(key).songs.push(song);}return {total:all.length,groups:[...map.values()]};
 }
-function preferences(raw){return {doubleClick:raw?.doubleClick==='play'?'play':'queue'};}
+function preferences(raw){return {doubleClick:raw?.doubleClick==='play'?'play':'queue',saveConverted:raw?.saveConverted===true};}
 const api={fold,prepare,groups,preferences};if(typeof module!=='undefined')module.exports=api;else root.LibraryView=api;
 })(globalThis);

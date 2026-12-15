@@ -1,6 +1,18 @@
-# KaraJoy 0.27.0
+# KaraJoy 0.29.0
 
-Linux-first, offline, native Electron desktop karaoke player; **only KJ is played**. Library playback converts KFN/CDG in memory; explicit file conversion remains available via the CLI. No Python or HTTP server. Source prototype, not yet a distributable binary. Format KJ 1.5 draft: [specification](docs/KJ-1.0.md).
+Linux-first, offline, native Electron desktop karaoke player; **only KJ is played**. Library playback converts KFN/CDG in memory by default, with optional KJ export next to the source; explicit file conversion remains available via the CLI. No Python or HTTP server. Source prototype, not yet a distributable binary. Format KJ 1.5 draft: [specification](docs/KJ-1.0.md).
+
+## 0.29 — opcjonalny zapis konwersji KJ
+
+- Ustawienia → Biblioteka → Zapisuj pliki KJ po konwersji (domyślnie wyłączone, również dla starszych ustawień). Działa przy odtwarzaniu bezpośrednim, przygotowaniu występu z kolejki oraz starszym mechanizmie otwierania pliku. Zmiana obowiązuje od następnego wczytania.
+- Po włączeniu KFN/CDG są konwertowane i zapisywane jako plik o tej samej nazwie z rozszerzeniem `.kj`, w katalogu źródła. Nie ma okna zapisu; istniejący KJ nie jest nadpisywany, a błąd zapisu nie blokuje odtwarzania z pamięci. Pliki źródłowe pozostają bez zmian. Nowe KJ pojawiają się w bibliotece po jej odświeżeniu (obok źródeł, bez automatycznego usuwania duplikatów).
+- Otwarcie istniejącego KJ nie powoduje ponownego zapisu. CLI z jawną ścieżką wyjściową działa bez zmian. Testy: `npm test` i `python3 test/ui-conversion-0.29.py` (Chromium, symulowane IPC).
+
+## 0.28 — suwaki tempa
+
+- Suwak tempa przy odtwarzaczu i w edycji występu: 75–125% co 1%, z bieżącym odczytem procentowym i obsługą klawiatury.
+- Zmiana tempa podczas odtwarzania działa na żywo; mikser nadal synchronizuje dodatkowe ścieżki z zegarem głównym. Zapisane tempo występu jest stosowane podczas jego przygotowania i rozpoczęcia. Zmiana na żywo nie nadpisuje ustawień zapisanych w kolejce.
+- Test interfejsu: `python3 test/ui-tempo-0.28.py` (Chromium, symulowane IPC i audio utworu).
 
 ## 0.27 — logo KaraJoy
 

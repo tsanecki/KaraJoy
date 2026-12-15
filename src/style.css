@@ -41,3 +41,9 @@
 
 /* KaraJoy branding: preserve the supplied logo and keep announcements unobstructed. */
 .app-brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-icon{width:44px;height:44px;object-fit:contain;border-radius:8px;flex:none}.idle-logo{position:absolute;inset:0;margin:auto;height:64%;width:auto;max-width:76%;object-fit:contain;border-radius:clamp(8px,2vw,24px);box-shadow:0 6px 36px #0008;pointer-events:none}.stage:has(#announcement:not([hidden])) .idle-logo{visibility:hidden}
+
+/* Live tempo sliders with a visible percentage readout. */
+.tempo-control{min-width:0}.tempo-control input{width:128px;max-width:35vw;accent-color:#55dfc1;margin:0;cursor:pointer}.tempo-control output,.queue-rate-value{color:#55dfc1;font-weight:700;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}.tempo-control input:disabled{cursor:default;opacity:.5}
+#queue-editor .queue-tempo{grid-column:1/-1} .queue-tempo-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}#queue-editor .queue-tempo input{accent-color:#55dfc1;padding:0;margin:0;cursor:pointer;background:transparent;border:0;height:18px}#queue-editor .queue-tempo + label{grid-column:1/-1}.queue-workspace:has(#queue-editor:not([hidden])){min-height:min(174px,100%)}
+
+.settings-card .lyric-controls label.save-converted-option{display:flex;align-items:center;gap:8px}.save-converted-option input{accent-color:#55dfc1;width:17px;height:17px;flex-shrink:0}
