@@ -1,6 +1,31 @@
-# KaraJoy 0.29.0
+# KaraJoy 0.32.0
 
 Linux-first, offline, native Electron desktop karaoke player; **only KJ is played**. Library playback converts KFN/CDG in memory by default, with optional KJ export next to the source; explicit file conversion remains available via the CLI. No Python or HTTP server. Source prototype, not yet a distributable binary. Format KJ 1.5 draft: [specification](docs/KJ-1.0.md).
+
+## 0.32 — urządzenie wyjściowe i synchronizacja
+
+- Ustawienia → Dźwięk i synchronizacja: wybór wyjścia udostępnionego przez system/Chromium, domyślne wyjście systemowe, odświeżanie listy także po zmianie urządzeń. Bez przechwytywania mikrofonu. Preferencje zapisywane w settings.json. Brak nazw lub dodatkowych wyjść może wynikać z ograniczeń platformy/uprawnień.
+- Cały miks, również z procesorem tonacji, korzysta z `AudioContext.setSinkId`. Wybór przed odtwarzaniem jest stosowany przy inicjalizacji grafu; zmiana w trakcie odtwarzania może powodować krótką przerwę. Jeśli przełączenie nie powiedzie się, program próbuje wrócić na domyślne wyjście, a nie zmienia zapisanej preferencji. Nieobsługiwane API i błędy są sygnalizowane w ustawieniach.
+- Korekta obrazu od −2000 do +2000 ms, krok 10 ms, domyślnie 0. Dodatnia wartość opóźnia obraz względem audio, ujemna przyspiesza. To milisekundy czasu rzeczywistego, przeliczane według tempa utworu. Korekta dotyczy wspólnego zegara renderowania DJ/publiczność (tekst, CDG, wideo i przerwy instrumentalne), nie zmienia audio, przewijania ani zapowiedzi. Nie mierzy automatycznie opóźnienia sprzętu.
+- Testy: `npm test`, `python3 test/ui-audio-output-0.32.py`. Fizyczne przełączanie urządzeń w Electronie wymaga weryfikacji na docelowym komputerze.
+
+## 0.31.1 — czyszczenie kolejki
+
+- Przycisk **Wyczyść** usuwa wszystkie oczekujące występy po potwierdzeniu (domyślnie Anuluj). Bieżący występ, także w trakcie zapowiedzi lub pauzy, pozostaje bez zmian. Pusta kolejka wyłącza przycisk. Zmiana zapisuje się automatycznie; biblioteka i zapisane pliki KJQ pozostają nietknięte. Jeśli kolejka zmieni się podczas potwierdzania, operacja jest anulowana.
+
+## 0.31 — trwała kolejka występów
+
+- Kolejka automatycznie zapisywana przy każdej zmianie (także edycja imienia, tempa i tonacji) w `app.getPath('userData')/queue-session.json`. Zapis atomowy; odliczanie nie powoduje zapisów.
+- Przy uruchomieniu przywracane są oczekujące pozycje oraz ewentualny niedokończony występ jako pierwsza pozycja. Nie jest przywracany czas odtwarzania ani odliczanie. Start wymaga decyzji DJ-a po przeskanowaniu biblioteki.
+- Przyciski **Zapisz** i **Wczytaj** w nagłówku kolejki umożliwiają eksport i import `.kjq` (JSON, wersja 1). Wczytanie zastępuje kolejkę po potwierdzeniu i jest dostępne tylko poza aktywną kolejką. Błędny plik nie zmienia kolejki.
+- Pliki kolejki zawierają identyfikatory biblioteki zależne od ścieżek, nie audio. Wymagają tych samych lokalizacji plików i skonfigurowanych katalogów. Brakujący utwór nie znika automatycznie; można odświeżyć bibliotekę i ponowić próbę lub pominąć występ.
+- Testy: `npm test`, `python3 test/ui-session-0.31.py` (symulowane IPC i audio).
+
+## 0.30 — indywidualna głośność ścieżek
+
+- Każda ścieżka audio ma checkbox, suwak 0–100% (krok 1%) i odczyt procentowy. Regulacja działa na żywo, także podczas zapowiedzi i pauzy. Odznaczenie ścieżki zachowuje jej poziom do ponownego zaznaczenia. Nowy utwór przywraca 100% dla każdej ścieżki oraz zaznaczenie pierwszej. Poziomy nie są zapisywane w KJ ani w kolejce.
+- Wspólny miks zachowuje dotychczasowy zapas przed przesterowaniem: wzmocnienie każdej zaznaczonej ścieżki to jej poziom × głośność główna / liczba zaznaczonych ścieżek. Zmiana suwaka nie zmienia poziomu innych ścieżek ani transportu. Dotyczy Web Audio oraz awaryjnego miksu HTML audio. Zmiana liczby zaznaczonych ścieżek nadal zmienia wspólną normalizację.
+- Testy: `npm test`, `python3 test/ui-mixer-0.30.py` (symulowane IPC/audio), `python3 test/audio-mixer-browser.py` (rzeczywisty miks Web Audio). Natywny Electron i instalatory wymagają weryfikacji.
 
 ## 0.29 — opcjonalny zapis konwersji KJ
 

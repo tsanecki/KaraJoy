@@ -47,3 +47,12 @@
 #queue-editor .queue-tempo{grid-column:1/-1} .queue-tempo-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}#queue-editor .queue-tempo input{accent-color:#55dfc1;padding:0;margin:0;cursor:pointer;background:transparent;border:0;height:18px}#queue-editor .queue-tempo + label{grid-column:1/-1}.queue-workspace:has(#queue-editor:not([hidden])){min-height:min(174px,100%)}
 
 .settings-card .lyric-controls label.save-converted-option{display:flex;align-items:center;gap:8px}.save-converted-option input{accent-color:#55dfc1;width:17px;height:17px;flex-shrink:0}
+
+/* Individual stem levels; keep the transport visible on smaller displays. */
+#track{display:grid;grid-template-columns:1fr;gap:4px;max-height:132px;padding:2px 3px;scrollbar-color:#3a4b64 #172132}#track .track-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,38%) 4ch;align-items:center;gap:8px;min-height:26px}#track .track-row label{min-width:0}#track .track-row input[type=range]{width:100%;min-width:0;margin:0;cursor:pointer}#track .track-row output{font-size:12px;color:#55dfc1;text-align:right;font-variant-numeric:tabular-nums}#track .track-muted output{color:#8494ae}#track .track-row input[type=range]:disabled{opacity:.45;cursor:default}
+
+.queue-file-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap}.queue-file-actions button{font-size:11px;padding:4px 7px}.queue-file-actions #queue-count{white-space:nowrap}#queue-save-status{font-size:11px;margin:0;color:#aab8cf;overflow-wrap:anywhere}#queue-save-status:empty{display:none}#queue-save-status.failed{color:#efc47b}
+
+.audio-settings{display:grid;gap:8px;max-width:760px;margin-top:12px}.audio-settings label{color:#aab8cf;display:flex;align-items:center;justify-content:space-between;gap:12px}.audio-device-row{display:flex;align-items:center;gap:10px;min-width:0}.audio-device-row select,.audio-device-row input{flex:1;min-width:0}.audio-device-row select{max-width:100%}.audio-settings output{color:#55dfc1;font-variant-numeric:tabular-nums}.audio-settings p{margin:0;color:#aab8cf;font-size:12px}.audio-settings small{line-height:1.5}
+
+.audio-settings input[type=range]{accent-color:#55dfc1}
