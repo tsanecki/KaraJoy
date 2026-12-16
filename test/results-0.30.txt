@@ -1,0 +1,1358 @@
+
+> karajoy@0.30.0 test
+> node --test test/*.test.cjs
+
+TAP version 13
+# Subtest: F11 toggles native audience fullscreen in both directions
+ok 1 - F11 toggles native audience fullscreen in both directions
+  ---
+  duration_ms: 1.528935
+  type: 'test'
+  ...
+# Subtest: Escape leaves fullscreen without closing window; windowed Escape is not intercepted
+ok 2 - Escape leaves fullscreen without closing window; windowed Escape is not intercepted
+  ---
+  duration_ms: 0.281095
+  type: 'test'
+  ...
+# Subtest: ignore key-up, modifiers, repeated F11 and unrelated keys
+ok 3 - ignore key-up, modifiers, repeated F11 and unrelated keys
+  ---
+  duration_ms: 0.313555
+  type: 'test'
+  ...
+# Subtest: toggle safely ignores absent or destroyed windows
+ok 4 - toggle safely ignores absent or destroyed windows
+  ---
+  duration_ms: 0.187486
+  type: 'test'
+  ...
+# Subtest: first track is default, multiple checkboxes and never zero selected
+ok 5 - first track is default, multiple checkboxes and never zero selected
+  ---
+  duration_ms: 2.089334
+  type: 'test'
+  ...
+# Subtest: mix sources share bus, gain and volume; removing track disconnects source
+ok 6 - mix sources share bus, gain and volume; removing track disconnects source
+  ---
+  duration_ms: 0.586629
+  type: 'test'
+  ...
+# Subtest: followers track play, pause, seek, rate, drift, shorter duration and end
+ok 7 - followers track play, pause, seek, rate, drift, shorter duration and end
+  ---
+  duration_ms: 1.561348
+  type: 'test'
+  ...
+# Subtest: secondary decode error removes only failed stem, new song clears old sources
+ok 8 - secondary decode error removes only failed stem, new song clears old sources
+  ---
+  duration_ms: 0.80128
+  type: 'test'
+  ...
+# Subtest: secondary buffering or seeking mutes it without changing master clock
+ok 9 - secondary buffering or seeking mutes it without changing master clock
+  ---
+  duration_ms: 0.400324
+  type: 'test'
+  ...
+# Subtest: individual levels in fallback preserve other stems, mute and restore
+ok 10 - individual levels in fallback preserve other stems, mute and restore
+  ---
+  duration_ms: 0.312034
+  type: 'test'
+  ...
+# Subtest: individual levels carry into Web Audio, survive seek and toggle, reset on new song
+ok 11 - individual levels carry into Web Audio, survive seek and toggle, reset on new song
+  ---
+  duration_ms: 0.355307
+  type: 'test'
+  ...
+# Subtest: individual level validation clamps values and rejects invalid indices
+ok 12 - individual level validation clamps values and rejects invalid indices
+  ---
+  duration_ms: 0.198449
+  type: 'test'
+  ...
+# Subtest: export setting is strictly opt-in, migrates old settings, persists both library preferences
+ok 13 - export setting is strictly opt-in, migrates old settings, persists both library preferences
+  ---
+  duration_ms: 21.680292
+  type: 'test'
+  ...
+# Subtest: kfn worker conversion plays in memory by default, exports validated KJ only when enabled
+ok 14 - kfn worker conversion plays in memory by default, exports validated KJ only when enabled
+  ---
+  duration_ms: 155.875614
+  type: 'test'
+  ...
+# Subtest: cdg worker conversion plays in memory by default, exports validated KJ only when enabled
+ok 15 - cdg worker conversion plays in memory by default, exports validated KJ only when enabled
+  ---
+  duration_ms: 58.045388
+  type: 'test'
+  ...
+# Subtest: existing KJ is never overwritten, including simultaneous exports
+ok 16 - existing KJ is never overwritten, including simultaneous exports
+  ---
+  duration_ms: 6.834228
+  type: 'test'
+  ...
+# Subtest: export failure preserves the playable conversion and reports truthful progress
+ok 17 - export failure preserves the playable conversion and reports truthful progress
+  ---
+  duration_ms: 2.528915
+  type: 'test'
+  ...
+# Subtest: main IPC honors export setting for library playback and legacy open without a save dialog
+ok 18 - main IPC honors export setting for library playback and legacy open without a save dialog
+  ---
+  duration_ms: 695.40123
+  type: 'test'
+  ...
+# Subtest: native KJ roundtrip and animation
+ok 19 - native KJ roundtrip and animation
+  ---
+  duration_ms: 38.062092
+  type: 'test'
+  ...
+# Subtest: KFN native conversion preserves original song and sync
+ok 20 - KFN native conversion preserves original song and sync
+  ---
+  duration_ms: 21.127987
+  type: 'test'
+  ...
+# Subtest: zip KFN conversion
+ok 21 - zip KFN conversion
+  ---
+  duration_ms: 1.041974
+  type: 'test'
+  ...
+# Subtest: ZIP CRC rejects damage
+ok 22 - ZIP CRC rejects damage
+  ---
+  duration_ms: 0.542242
+  type: 'test'
+  ...
+# Subtest: ZIP unsafe path rejected
+ok 23 - ZIP unsafe path rejected
+  ---
+  duration_ms: 0.210138
+  type: 'test'
+  ...
+# Subtest: unknown version and required feature rejected
+ok 24 - unknown version and required feature rejected
+  ---
+  duration_ms: 7.1801
+  type: 'test'
+  ...
+# Subtest: asset digest rejects tampering
+ok 25 - asset digest rejects tampering
+  ---
+  duration_ms: 10.509381
+  type: 'test'
+  ...
+# Subtest: CDG preservation, packet palette and backward seek
+ok 26 - CDG preservation, packet palette and backward seek
+  ---
+  duration_ms: 36.827772
+  type: 'test'
+  ...
+# Subtest: CDG XOR, scroll, transparency
+ok 27 - CDG XOR, scroll, transparency
+  ---
+  duration_ms: 9.23235
+  type: 'test'
+  ...
+# Subtest: timeline interpolation and easing
+ok 28 - timeline interpolation and easing
+  ---
+  duration_ms: 0.968726
+  type: 'test'
+  ...
+# Subtest: malformed keyframes and segments rejected
+ok 29 - malformed keyframes and segments rejected
+  ---
+  duration_ms: 14.551481
+  type: 'test'
+  ...
+# Subtest: truncated KFN rejected
+ok 30 - truncated KFN rejected
+  ---
+  duration_ms: 0.452588
+  type: 'test'
+  ...
+# Subtest: CDG invalid length rejected
+ok 31 - CDG invalid length rejected
+  ---
+  duration_ms: 0.364557
+  type: 'test'
+  ...
+# Subtest: KFN local embedded-key AES resource
+ok 32 - KFN local embedded-key AES resource
+  ---
+  duration_ms: 1.066499
+  type: 'test'
+  ...
+# Subtest: unknown optional layer can be retained
+ok 33 - unknown optional layer can be retained
+  ---
+  duration_ms: 33.61281
+  type: 'test'
+  ...
+# Subtest: standard DEFLATE ZIP interoperability
+ok 34 - standard DEFLATE ZIP interoperability
+  ---
+  duration_ms: 1.475819
+  type: 'test'
+  ...
+# Subtest: mixed Windows-1250 file names and UTF-8 lyrics in one Song.ini
+ok 35 - mixed Windows-1250 file names and UTF-8 lyrics in one Song.ini
+  ---
+  duration_ms: 3.16549
+  type: 'test'
+  ...
+# Subtest: legacy Windows-1250 and UTF-16 lyric lines
+ok 36 - legacy Windows-1250 and UTF-16 lyric lines
+  ---
+  duration_ms: 0.283143
+  type: 'test'
+  ...
+# Subtest: KFN one marker per whole line preserves all words
+ok 37 - KFN one marker per whole line preserves all words
+  ---
+  duration_ms: 1.431024
+  type: 'test'
+  ...
+# Subtest: KFN declared video is transcoded to VP8 and mapped as background
+ok 38 - KFN declared video is transcoded to VP8 and mapped as background
+  ---
+  duration_ms: 169.17105
+  type: 'test'
+  ...
+# Subtest: duet style, declared image alpha and unmapped text preserved
+ok 39 - duet style, declared image alpha and unmapped text preserved
+  ---
+  duration_ms: 5.326018
+  type: 'test'
+  ...
+# Subtest: row animation is deterministic at arbitrary timestamps
+ok 40 - row animation is deterministic at arbitrary timestamps
+  ---
+  duration_ms: 0.416838
+  type: 'test'
+  ...
+# Subtest: invalid KJ style rejected
+ok 41 - invalid KJ style rejected
+  ---
+  duration_ms: 14.843227
+  type: 'test'
+  ...
+# Subtest: KFN media opacity and source stacking order
+ok 42 - KFN media opacity and source stacking order
+  ---
+  duration_ms: 3.829429
+  type: 'test'
+  ...
+# Subtest: opacity interrupted ramp and immediate event
+ok 43 - opacity interrupted ramp and immediate event
+  ---
+  duration_ms: 0.976189
+  type: 'test'
+  ...
+# Subtest: unsupported media tint and effect remain diagnostic
+ok 44 - unsupported media tint and effect remain diagnostic
+  ---
+  duration_ms: 0.412578
+  type: 'test'
+  ...
+# Subtest: duet long break ends old line before second singer and keeps all onsets
+ok 45 - duet long break ends old line before second singer and keeps all onsets
+  ---
+  duration_ms: 2.807238
+  type: 'test'
+  ...
+# Subtest: short transitions, intra-line sustained notes, and static titles are preserved
+ok 46 - short transitions, intra-line sustained notes, and static titles are preserved
+  ---
+  duration_ms: 3.351722
+  type: 'test'
+  ...
+# Subtest: blank row shortens a 3-second gap, long gap without blank row also shortened
+ok 47 - blank row shortens a 3-second gap, long gap without blank row also shortened
+  ---
+  duration_ms: 1.221827
+  type: 'test'
+  ...
+# Subtest: native KJ explicit long note and overlapping vocal layers remain untouched
+ok 48 - native KJ explicit long note and overlapping vocal layers remain untouched
+  ---
+  duration_ms: 35.630217
+  type: 'test'
+  ...
+# Subtest: renderer row selection is independent for duet and deterministic after seeking
+ok 49 - renderer row selection is independent for duet and deterministic after seeking
+  ---
+  duration_ms: 0.242785
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-JumpOneTime.kfn
+ok 50 - KJ 1.2 preset roundtrip: active-JumpOneTime.kfn
+  ---
+  duration_ms: 52.035536
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-LittleShake.kfn
+ok 51 - KJ 1.2 preset roundtrip: active-LittleShake.kfn
+  ---
+  duration_ms: 24.78145
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveBottom.kfn
+ok 52 - KJ 1.2 preset roundtrip: active-MoveBottom.kfn
+  ---
+  duration_ms: 19.783064
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveBottomLeft.kfn
+ok 53 - KJ 1.2 preset roundtrip: active-MoveBottomLeft.kfn
+  ---
+  duration_ms: 17.367161
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveBottomRight.kfn
+ok 54 - KJ 1.2 preset roundtrip: active-MoveBottomRight.kfn
+  ---
+  duration_ms: 19.554072
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveLeft.kfn
+ok 55 - KJ 1.2 preset roundtrip: active-MoveLeft.kfn
+  ---
+  duration_ms: 17.616673
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveRight.kfn
+ok 56 - KJ 1.2 preset roundtrip: active-MoveRight.kfn
+  ---
+  duration_ms: 18.321418
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveTop.kfn
+ok 57 - KJ 1.2 preset roundtrip: active-MoveTop.kfn
+  ---
+  duration_ms: 20.535415
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveTopLeft.kfn
+ok 58 - KJ 1.2 preset roundtrip: active-MoveTopLeft.kfn
+  ---
+  duration_ms: 24.279791
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-MoveTopRight.kfn
+ok 59 - KJ 1.2 preset roundtrip: active-MoveTopRight.kfn
+  ---
+  duration_ms: 30.505737
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-NoEffect.kfn
+ok 60 - KJ 1.2 preset roundtrip: active-NoEffect.kfn
+  ---
+  duration_ms: 26.662716
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-PushOneTime.kfn
+ok 61 - KJ 1.2 preset roundtrip: active-PushOneTime.kfn
+  ---
+  duration_ms: 12.924395
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-Shoot.kfn
+ok 62 - KJ 1.2 preset roundtrip: active-Shoot.kfn
+  ---
+  duration_ms: 12.426843
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-ZoomIn.kfn
+ok 63 - KJ 1.2 preset roundtrip: active-ZoomIn.kfn
+  ---
+  duration_ms: 11.19218
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-ZoomInAndOut.kfn
+ok 64 - KJ 1.2 preset roundtrip: active-ZoomInAndOut.kfn
+  ---
+  duration_ms: 10.504826
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-ZoomOut.kfn
+ok 65 - KJ 1.2 preset roundtrip: active-ZoomOut.kfn
+  ---
+  duration_ms: 12.27848
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: active-ZoomOutAndIn.kfn
+ok 66 - KJ 1.2 preset roundtrip: active-ZoomOutAndIn.kfn
+  ---
+  duration_ms: 15.719804
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-BackToFront1.kfn
+ok 67 - KJ 1.2 preset roundtrip: trajectory-BackToFront1.kfn
+  ---
+  duration_ms: 11.575207
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-BackToFront2.kfn
+ok 68 - KJ 1.2 preset roundtrip: trajectory-BackToFront2.kfn
+  ---
+  duration_ms: 10.56317
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-BottomLeftToTopRight.kfn
+ok 69 - KJ 1.2 preset roundtrip: trajectory-BottomLeftToTopRight.kfn
+  ---
+  duration_ms: 7.855286
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-BottomRightToTopLeft.kfn
+ok 70 - KJ 1.2 preset roundtrip: trajectory-BottomRightToTopLeft.kfn
+  ---
+  duration_ms: 7.607229
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-CrazyCircles.kfn
+ok 71 - KJ 1.2 preset roundtrip: trajectory-CrazyCircles.kfn
+  ---
+  duration_ms: 9.090204
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-MoveZoom1.kfn
+ok 72 - KJ 1.2 preset roundtrip: trajectory-MoveZoom1.kfn
+  ---
+  duration_ms: 10.815995
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-PlainBottomToTop.kfn
+ok 73 - KJ 1.2 preset roundtrip: trajectory-PlainBottomToTop.kfn
+  ---
+  duration_ms: 7.609962
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-PlainTopToBottom.kfn
+ok 74 - KJ 1.2 preset roundtrip: trajectory-PlainTopToBottom.kfn
+  ---
+  duration_ms: 10.88038
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-StarWars.kfn
+ok 75 - KJ 1.2 preset roundtrip: trajectory-StarWars.kfn
+  ---
+  duration_ms: 10.10159
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-Still.kfn
+ok 76 - KJ 1.2 preset roundtrip: trajectory-Still.kfn
+  ---
+  duration_ms: 9.205112
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-TopLeftToBottomRight.kfn
+ok 77 - KJ 1.2 preset roundtrip: trajectory-TopLeftToBottomRight.kfn
+  ---
+  duration_ms: 10.652348
+  type: 'test'
+  ...
+# Subtest: KJ 1.2 preset roundtrip: trajectory-TopRightToBottomLeft.kfn
+ok 78 - KJ 1.2 preset roundtrip: trajectory-TopRightToBottomLeft.kfn
+  ---
+  duration_ms: 10.124926
+  type: 'test'
+  ...
+# Subtest: native style events, aspect ratio, colors, glow, block and wipe, dynamic preset switch
+ok 79 - native style events, aspect ratio, colors, glow, block and wipe, dynamic preset switch
+  ---
+  duration_ms: 7.888116
+  type: 'test'
+  ...
+# Subtest: interrupted style transitions use sampled prior value and seeking is deterministic
+ok 80 - interrupted style transitions use sampled prior value and seeking is deterministic
+  ---
+  duration_ms: 0.326237
+  type: 'test'
+  ...
+# Subtest: all 10 interpolation curves finite, exact endpoints
+ok 81 - all 10 interpolation curves finite, exact endpoints
+  ---
+  duration_ms: 1.111279
+  type: 'test'
+  ...
+# Subtest: reject malformed native curves and missing required profile
+ok 82 - reject malformed native curves and missing required profile
+  ---
+  duration_ms: 1.50809
+  type: 'test'
+  ...
+# Subtest: unknown KFN presets never execute and generate warning
+ok 83 - unknown KFN presets never execute and generate warning
+  ---
+  duration_ms: 0.150923
+  type: 'test'
+  ...
+# Subtest: style object cannot override unrelated layer fields
+ok 84 - style object cannot override unrelated layer fields
+  ---
+  duration_ms: 0.114056
+  type: 'test'
+  ...
+# Subtest: active effect ends independently of other voices and is neutral before/after segment
+ok 85 - active effect ends independently of other voices and is neutral before/after segment
+  ---
+  duration_ms: 0.338709
+  type: 'test'
+  ...
+# Subtest: new native KJ files default to 1.3; older native file remains readable
+ok 86 - new native KJ files default to 1.3; older native file remains readable
+  ---
+  duration_ms: 3.913396
+  type: 'test'
+  ...
+# Subtest: canvas renderer consumes every imported preset at arbitrary seek times (mock canvas)
+ok 87 - canvas renderer consumes every imported preset at arbitrary seek times (mock canvas)
+  ---
+  duration_ms: 71.697139
+  type: 'test'
+  ...
+# Subtest: idle before and after playback, during pauses and announcements, never during an active song
+ok 88 - idle before and after playback, during pauses and announcements, never during an active song
+  ---
+  duration_ms: 0.853295
+  type: 'test'
+  ...
+# Subtest: idle controller starts muted loop once, pauses when hidden and resumes on return
+ok 89 - idle controller starts muted loop once, pauses when hidden and resumes on return
+  ---
+  duration_ms: 4.418061
+  type: 'test'
+  ...
+# Subtest: controller waits for media and preserves static fallback on error
+ok 90 - controller waits for media and preserves static fallback on error
+  ---
+  duration_ms: 0.702706
+  type: 'test'
+  ...
+# Subtest: controller ignores stale play when switching to karaoke immediately
+ok 91 - controller ignores stale play when switching to karaoke immediately
+  ---
+  duration_ms: 0.844437
+  type: 'test'
+  ...
+# Subtest: all voices form one union, including overlaps and adjacent phrases
+ok 92 - all voices form one union, including overlaps and adjacent phrases
+  ---
+  duration_ms: 2.998802
+  type: 'test'
+  ...
+# Subtest: intro, internal break and outro use exact boundary times
+ok 93 - intro, internal break and outro use exact boundary times
+  ---
+  duration_ms: 1.685614
+  type: 'test'
+  ...
+# Subtest: threshold uses complete gap duration, not remaining time; preferences can disable it
+ok 94 - threshold uses complete gap duration, not remaining time; preferences can disable it
+  ---
+  duration_ms: 0.530867
+  type: 'test'
+  ...
+# Subtest: seek is deterministic and tempo changes wall-time countdown without changing progress
+ok 95 - seek is deterministic and tempo changes wall-time countdown without changing progress
+  ---
+  duration_ms: 0.531973
+  type: 'test'
+  ...
+# Subtest: blank syllables and out-of-layer times do not count as singing
+ok 96 - blank syllables and out-of-layer times do not count as singing
+  ---
+  duration_ms: 0.301624
+  type: 'test'
+  ...
+# Subtest: unknown lyric timing or CDG must not generate a fabricated whole-song break
+ok 97 - unknown lyric timing or CDG must not generate a fabricated whole-song break
+  ---
+  duration_ms: 0.483663
+  type: 'test'
+  ...
+# Subtest: draw fills the appropriate fraction and labels wall time, restoring canvas state
+ok 98 - draw fills the appropriate fraction and labels wall time, restoring canvas state
+  ---
+  duration_ms: 0.363922
+  type: 'test'
+  ...
+# Subtest: actual renderer reports visible lyrics including preview and hold; transparent rows do not suppress bar
+ok 99 - actual renderer reports visible lyrics including preview and hold; transparent rows do not suppress bar
+  ---
+  duration_ms: 5.706338
+  type: 'test'
+  ...
+# Subtest: operator and audience loop use the same gap state, duration and playback rate
+ok 100 - operator and audience loop use the same gap state, duration and playback rate
+  ---
+  duration_ms: 2.405652
+  type: 'test'
+  ...
+# Subtest: native demonstration file has the expected three long gaps
+ok 101 - native demonstration file has the expected three long gaps
+  ---
+  duration_ms: 42.998052
+  type: 'test'
+  ...
+# Subtest: header fallback, INI precedence, unknown field bytes, no key export and audio names with commas
+ok 102 - header fallback, INI precedence, unknown field bytes, no key export and audio names with commas
+  ---
+  duration_ms: 9.880788
+  type: 'test'
+  ...
+# Subtest: MP3Music ordered descriptors preserve flags, primary uses explicit Source not speculative mixing
+ok 103 - MP3Music ordered descriptors preserve flags, primary uses explicit Source not speculative mixing
+  ---
+  duration_ms: 5.269751
+  type: 'test'
+  ...
+# Subtest: embedded R source is selected only when matching a local asset; no path access
+ok 104 - embedded R source is selected only when matching a local asset; no path access
+  ---
+  duration_ms: 1.201029
+  type: 'test'
+  ...
+# Subtest: embedded font matching prefers exact path, case-insensitive, ambiguous fallback does not pick arbitrarily
+ok 105 - embedded font matching prefers exact path, case-insensitive, ambiguous fallback does not pick arbitrarily
+  ---
+  duration_ms: 4.008395
+  type: 'test'
+  ...
+# Subtest: KFN image transition MoveLeft
+ok 106 - KFN image transition MoveLeft
+  ---
+  duration_ms: 2.261752
+  type: 'test'
+  ...
+# Subtest: KFN image transition MoveRight
+ok 107 - KFN image transition MoveRight
+  ---
+  duration_ms: 1.006579
+  type: 'test'
+  ...
+# Subtest: KFN image transition MoveTop
+ok 108 - KFN image transition MoveTop
+  ---
+  duration_ms: 1.109041
+  type: 'test'
+  ...
+# Subtest: KFN image transition MoveBottom
+ok 109 - KFN image transition MoveBottom
+  ---
+  duration_ms: 0.730062
+  type: 'test'
+  ...
+# Subtest: KFN image transition AlphaBlending
+ok 110 - KFN image transition AlphaBlending
+  ---
+  duration_ms: 1.101698
+  type: 'test'
+  ...
+# Subtest: KFN image transition NoTransition
+ok 111 - KFN image transition NoTransition
+  ---
+  duration_ms: 1.25728
+  type: 'test'
+  ...
+# Subtest: Studio-style multiple actions at one timestamp, empty initial image, tint and opacity
+ok 112 - Studio-style multiple actions at one timestamp, empty initial image, tint and opacity
+  ---
+  duration_ms: 1.800011
+  type: 'test'
+  ...
+# Subtest: future initial image is not rendered before the event; unknown/missing assets warn
+ok 113 - future initial image is not rendered before the event; unknown/missing assets warn
+  ---
+  duration_ms: 1.4701
+  type: 'test'
+  ...
+# Subtest: background color ramps and additive blending, media offset events
+ok 114 - background color ramps and additive blending, media offset events
+  ---
+  duration_ms: 1.008011
+  type: 'test'
+  ...
+# Subtest: tint multiplication preserves source alpha
+ok 115 - tint multiplication preserves source alpha
+  ---
+  duration_ms: 0.358491
+  type: 'test'
+  ...
+# Subtest: unsupported blend/transition kept as diagnostic, no unrelated image fallback
+ok 116 - unsupported blend/transition kept as diagnostic, no unrelated image fallback
+  ---
+  duration_ms: 0.607637
+  type: 'test'
+  ...
+# Subtest: invalid media feature, bad asset, negative time and unsupported blend rejected
+ok 117 - invalid media feature, bad asset, negative time and unsupported blend rejected
+  ---
+  duration_ms: 3.794226
+  type: 'test'
+  ...
+# Subtest: mock renderer draws native images in transition, clips and balances Canvas state on rewind
+ok 118 - mock renderer draws native images in transition, clips and balances Canvas state on rewind
+  ---
+  duration_ms: 3.813029
+  type: 'test'
+  ...
+# Subtest: inspect-kfn exposes header, assets, raw commands and audio without transcoding
+ok 119 - inspect-kfn exposes header, assets, raw commands and audio without transcoding
+  ---
+  duration_ms: 1.897601
+  type: 'test'
+  ...
+# Subtest: interrupted tint/offset ramps start at sampled state, same-time image changes retain order
+ok 120 - interrupted tint/offset ramps start at sampled state, same-time image changes retain order
+  ---
+  duration_ms: 1.195375
+  type: 'test'
+  ...
+# Subtest: mock renderer crossfade composites weighted frames once on an isolated surface
+ok 121 - mock renderer crossfade composites weighted frames once on an isolated surface
+  ---
+  duration_ms: 2.317167
+  type: 'test'
+  ...
+# Subtest: oversize centered rows shrink without enlarging ordinary rows
+ok 122 - oversize centered rows shrink without enlarging ordinary rows
+  ---
+  duration_ms: 1.365522
+  type: 'test'
+  ...
+# Subtest: left and right alignment fit from their actual anchors
+ok 123 - left and right alignment fit from their actual anchors
+  ---
+  duration_ms: 0.30627
+  type: 'test'
+  ...
+# Subtest: timing warning counts unmatched segments and stays separate from ordinary warnings
+ok 124 - timing warning counts unmatched segments and stays separate from ordinary warnings
+  ---
+  duration_ms: 0.439741
+  type: 'test'
+  ...
+# Subtest: KFN metadata is preserved in format 1.3
+ok 125 - KFN metadata is preserved in format 1.3
+  ---
+  duration_ms: 11.619834
+  type: 'test'
+  ...
+# Subtest: settings persist normalized preferences and multiple unique directories across restart
+ok 126 - settings persist normalized preferences and multiple unique directories across restart
+  ---
+  duration_ms: 28.817533
+  type: 'test'
+  ...
+# Subtest: invalid settings use defaults and report error
+ok 127 - invalid settings use defaults and report error
+  ---
+  duration_ms: 7.458645
+  type: 'test'
+  ...
+# Subtest: recursive multi-root index: KJ metadata, KFN INI, CDG case-insensitive audio, errors and overlap
+ok 128 - recursive multi-root index: KJ metadata, KFN INI, CDG case-insensitive audio, errors and overlap
+  ---
+  duration_ms: 43.177908
+  type: 'test'
+  ...
+# Subtest: search ignores Polish diacritics and case, groups artist, searches multiple terms and paths
+ok 129 - search ignores Polish diacritics and case, groups artist, searches multiple terms and paths
+  ---
+  duration_ms: 1.392179
+  type: 'test'
+  ...
+# Subtest: filename fallback and incomplete metadata
+ok 130 - filename fallback and incomplete metadata
+  ---
+  duration_ms: 0.21004
+  type: 'test'
+  ...
+# Subtest: worker returns catalog and progress
+ok 131 - worker returns catalog and progress
+  ---
+  duration_ms: 73.441697
+  type: 'test'
+  ...
+# Subtest: limits and unavailable directory are reported
+ok 132 - limits and unavailable directory are reported
+  ---
+  duration_ms: 4.038652
+  type: 'test'
+  ...
+# Subtest: symlink replacement rejected before playback
+ok 133 - symlink replacement rejected before playback
+  ---
+  duration_ms: 3.969007
+  type: 'test'
+  ...
+# Subtest: KJ metadata index supports deflate without loading audio
+ok 134 - KJ metadata index supports deflate without loading audio
+  ---
+  duration_ms: 7.071544
+  type: 'test'
+  ...
+# Subtest: fragment search matches artist and title in any order, not unrelated directories
+ok 135 - fragment search matches artist and title in any order, not unrelated directories
+  ---
+  duration_ms: 0.674582
+  type: 'test'
+  ...
+# Subtest: library double click preference defaults to queue, validates input and survives migration and restart
+ok 136 - library double click preference defaults to queue, validates input and survives migration and restart
+  ---
+  duration_ms: 12.346736
+  type: 'test'
+  ...
+# Subtest: original file mode and overrides preserve independent choices
+ok 137 - original file mode and overrides preserve independent choices
+  ---
+  duration_ms: 1.727795
+  type: 'test'
+  ...
+# Subtest: bouncing ball is deterministic, follows measured width, and disappears in gaps
+ok 138 - bouncing ball is deterministic, follows measured width, and disappears in gaps
+  ---
+  duration_ms: 0.28501
+  type: 'test'
+  ...
+# Subtest: starting bar is bounded and suppressed when a vocal is active
+ok 139 - starting bar is bounded and suppressed when a vocal is active
+  ---
+  duration_ms: 0.27848
+  type: 'test'
+  ...
+# Subtest: vocal guides are independent for duets and ignore ended segments
+ok 140 - vocal guides are independent for duets and ignore ended segments
+  ---
+  duration_ms: 0.166847
+  type: 'test'
+  ...
+# Subtest: renderer applies fill and guide modes, including ball only, and balances canvas state
+ok 141 - renderer applies fill and guide modes, including ball only, and balances canvas state
+  ---
+  duration_ms: 5.627445
+  type: 'test'
+  ...
+# Subtest: safe arithmetic, precedence, assignments, functions and undefined variables
+ok 142 - safe arithmetic, precedence, assignments, functions and undefined variables
+  ---
+  duration_ms: 3.364781
+  type: 'test'
+  ...
+# Subtest: reject JS, arbitrary calls, property access, loops and deep expressions
+ok 143 - reject JS, arbitrary calls, property access, loops and deep expressions
+  ---
+  duration_ms: 0.584004
+  type: 'test'
+  ...
+# Subtest: preset parser extracts custom wave and numeric per-point equations
+ok 144 - preset parser extracts custom wave and numeric per-point equations
+  ---
+  duration_ms: 10.8291
+  type: 'test'
+  ...
+# Subtest: audio alters wave geometry and color
+ok 145 - audio alters wave geometry and color
+  ---
+  duration_ms: 14.218214
+  type: 'test'
+  ...
+# Subtest: reset of runtime state on backwards seek
+ok 146 - reset of runtime state on backwards seek
+  ---
+  duration_ms: 0.853813
+  type: 'test'
+  ...
+# Subtest: unknown shader, per pixel, shape and unsupported equations reported
+ok 147 - unknown shader, per pixel, shape and unsupported equations reported
+  ---
+  duration_ms: 0.257699
+  type: 'test'
+  ...
+# Subtest: native KJ 1.5 profile and raw presets survive ZIP roundtrip
+ok 148 - native KJ 1.5 profile and raw presets survive ZIP roundtrip
+  ---
+  duration_ms: 21.328023
+  type: 'test'
+  ...
+# Subtest: missing preset and random mode preserved as diagnostics
+ok 149 - missing preset and random mode preserved as diagnostics
+  ---
+  duration_ms: 5.100098
+  type: 'test'
+  ...
+# Subtest: reject missing feature, invalid preset asset, invalid event order and opacity
+ok 150 - reject missing feature, invalid preset asset, invalid event order and opacity
+  ---
+  duration_ms: 29.193906
+  type: 'test'
+  ...
+# Subtest: audio IPC sanitizes and clamps frame data
+ok 151 - audio IPC sanitizes and clamps frame data
+  ---
+  duration_ms: 0.74538
+  type: 'test'
+  ...
+# Subtest: mock renderer draws custom waves, filter and composite; clears after seek
+ok 152 - mock renderer draws custom waves, filter and composite; clears after seek
+  ---
+  duration_ms: 14.112346
+  type: 'test'
+  ...
+# Subtest: key controls clamp to integer semitones
+ok 153 - key controls clamp to integer semitones
+  ---
+  duration_ms: 1.59029
+  type: 'test'
+  ...
+# Subtest: pitch -6 semitones at 44100 Hz, unchanged length and stereo phase
+ok 154 - pitch -6 semitones at 44100 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 94.87027
+  type: 'test'
+  ...
+# Subtest: pitch -3 semitones at 44100 Hz, unchanged length and stereo phase
+ok 155 - pitch -3 semitones at 44100 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 46.719013
+  type: 'test'
+  ...
+# Subtest: pitch 0 semitones at 44100 Hz, unchanged length and stereo phase
+ok 156 - pitch 0 semitones at 44100 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 14.503897
+  type: 'test'
+  ...
+# Subtest: pitch 3 semitones at 44100 Hz, unchanged length and stereo phase
+ok 157 - pitch 3 semitones at 44100 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 42.049102
+  type: 'test'
+  ...
+# Subtest: pitch 6 semitones at 44100 Hz, unchanged length and stereo phase
+ok 158 - pitch 6 semitones at 44100 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 42.860155
+  type: 'test'
+  ...
+# Subtest: pitch -6 semitones at 48000 Hz, unchanged length and stereo phase
+ok 159 - pitch -6 semitones at 48000 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 58.422695
+  type: 'test'
+  ...
+# Subtest: pitch -3 semitones at 48000 Hz, unchanged length and stereo phase
+ok 160 - pitch -3 semitones at 48000 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 49.063187
+  type: 'test'
+  ...
+# Subtest: pitch 0 semitones at 48000 Hz, unchanged length and stereo phase
+ok 161 - pitch 0 semitones at 48000 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 16.322633
+  type: 'test'
+  ...
+# Subtest: pitch 3 semitones at 48000 Hz, unchanged length and stereo phase
+ok 162 - pitch 3 semitones at 48000 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 55.207187
+  type: 'test'
+  ...
+# Subtest: pitch 6 semitones at 48000 Hz, unchanged length and stereo phase
+ok 163 - pitch 6 semitones at 48000 Hz, unchanged length and stereo phase
+  ---
+  duration_ms: 46.260131
+  type: 'test'
+  ...
+# Subtest: unity pitch is sample-accurate delayed pass-through
+ok 164 - unity pitch is sample-accurate delayed pass-through
+  ---
+  duration_ms: 17.951232
+  type: 'test'
+  ...
+# Subtest: reset discards buffered audio on seek
+ok 165 - reset discards buffered audio on seek
+  ---
+  duration_ms: 19.165207
+  type: 'test'
+  ...
+# Subtest: changing pitch midstream remains finite with constant output length
+ok 166 - changing pitch midstream remains finite with constant output length
+  ---
+  duration_ms: 38.563579
+  type: 'test'
+  ...
+# Subtest: FFmpeg records survive split chunks, CRLF, legacy microseconds and backwards timestamps
+ok 167 - FFmpeg records survive split chunks, CRLF, legacy microseconds and backwards timestamps
+  ---
+  duration_ms: 2.325058
+  type: 'test'
+  ...
+# Subtest: unknown movie duration is indeterminate, not invented
+ok 168 - unknown movie duration is indeterminate, not invented
+  ---
+  duration_ms: 0.774965
+  type: 'test'
+  ...
+# Subtest: progress presentation distinguishes approximate total, success and error
+ok 169 - progress presentation distinguishes approximate total, success and error
+  ---
+  duration_ms: 0.221069
+  type: 'test'
+  ...
+# Subtest: KFN worker delivers multiple progress messages before result
+ok 170 - KFN worker delivers multiple progress messages before result
+  ---
+  duration_ms: 93.937855
+  type: 'test'
+  ...
+# Subtest: CDG worker reports progress and preserves original graphics
+ok 171 - CDG worker reports progress and preserves original graphics
+  ---
+  duration_ms: 48.122935
+  type: 'test'
+  ...
+# Subtest: failed worker returns error without false completion
+ok 172 - failed worker returns error without false completion
+  ---
+  duration_ms: 57.328258
+  type: 'test'
+  ...
+# Subtest: actual FFmpeg worker reports measured progress for multiple video layers
+ok 173 - actual FFmpeg worker reports measured progress for multiple video layers
+  ---
+  duration_ms: 738.706813
+  type: 'test'
+  ...
+# Subtest: bad video is skipped with explicit progress and original retained
+ok 174 - bad video is skipped with explicit progress and original retained
+  ---
+  duration_ms: 220.183445
+  type: 'test'
+  ...
+# Subtest: queue settings default and normalized values
+ok 175 - queue settings default and normalized values
+  ---
+  duration_ms: 1.770224
+  type: 'test'
+  ...
+# Subtest: 20 second countdown starts after load; first and subsequent shows apply individual values
+ok 176 - 20 second countdown starts after load; first and subsequent shows apply individual values
+  ---
+  duration_ms: 0.916751
+  type: 'test'
+  ...
+# Subtest: manual mode never auto plays and PLAY starts exactly once
+ok 177 - manual mode never auto plays and PLAY starts exactly once
+  ---
+  duration_ms: 0.422131
+  type: 'test'
+  ...
+# Subtest: early PLAY and stopping a countdown cancel timer and preserve pending item
+ok 178 - early PLAY and stopping a countdown cancel timer and preserve pending item
+  ---
+  duration_ms: 0.308126
+  type: 'test'
+  ...
+# Subtest: duplicates, order, editing and deletion are independent
+ok 179 - duplicates, order, editing and deletion are independent
+  ---
+  duration_ms: 0.471838
+  type: 'test'
+  ...
+# Subtest: load error halts automatic advance; skip or retry explicitly
+ok 180 - load error halts automatic advance; skip or retry explicitly
+  ---
+  duration_ms: 0.377727
+  type: 'test'
+  ...
+# Subtest: play error leaves announcement and stops queue
+ok 181 - play error leaves announcement and stops queue
+  ---
+  duration_ms: 0.233436
+  type: 'test'
+  ...
+# Subtest: announcement payload sanitized and hidden during playback
+ok 182 - announcement payload sanitized and hidden during playback
+  ---
+  duration_ms: 0.1631
+  type: 'test'
+  ...
+# Subtest: queue preferences persisted with other settings
+ok 183 - queue preferences persisted with other settings
+  ---
+  duration_ms: 15.124518
+  type: 'test'
+  ...
+# Subtest: settings change applies to next announcement, not current countdown
+ok 184 - settings change applies to next announcement, not current countdown
+  ---
+  duration_ms: 0.496252
+  type: 'test'
+  ...
+# Subtest: drag reorder inserts before or after by performance ID and preserves duplicates and settings
+ok 185 - drag reorder inserts before or after by performance ID and preserves duplicates and settings
+  ---
+  duration_ms: 0.28037
+  type: 'test'
+  ...
+# Subtest: defer swaps preview with next only, restarts countdown and restores individual settings
+ok 186 - defer swaps preview with next only, restarts countdown and restores individual settings
+  ---
+  duration_ms: 0.328519
+  type: 'test'
+  ...
+# Subtest: manual defer and repeated deferrals keep all entries; next during preview also defers
+ok 187 - manual defer and repeated deferrals keep all entries; next during preview also defers
+  ---
+  duration_ms: 0.24979
+  type: 'test'
+  ...
+# Subtest: defer is locked during asynchronous loading and pending reorder never moves active item
+ok 188 - defer is locked during asynchronous loading and pending reorder never moves active item
+  ---
+  duration_ms: 0.276764
+  type: 'test'
+  ...
+# Subtest: defer during playback stops current and reloads next, preserving identity and settings
+ok 189 - defer during playback stops current and reloads next, preserving identity and settings
+  ---
+  duration_ms: 0.505788
+  type: 'test'
+  ...
+# Subtest: defer during paused or playing queue has identical semantics in manual mode; last item cannot be deferred
+ok 190 - defer during paused or playing queue has identical semantics in manual mode; last item cannot be deferred
+  ---
+  duration_ms: 0.208881
+  type: 'test'
+  ...
+# Subtest: deferral pauses before loading, blocks double clicks and does not discard on load failure
+ok 191 - deferral pauses before loading, blocks double clicks and does not discard on load failure
+  ---
+  duration_ms: 0.250448
+  type: 'test'
+  ...
+# Subtest: Fixed preserves slots after completed rows disappear, including final partial page
+ok 192 - Fixed preserves slots after completed rows disappear, including final partial page
+  ---
+  duration_ms: 2.295503
+  type: 'test'
+  ...
+# Subtest: Preview alternates blocks without moving the next block when it becomes current
+ok 193 - Preview alternates blocks without moving the next block when it becomes current
+  ---
+  duration_ms: 0.348471
+  type: 'test'
+  ...
+# Subtest: pagination does not keep completed voice visible in a long gap or after end
+ok 194 - pagination does not keep completed voice visible in a long gap or after end
+  ---
+  duration_ms: 0.444846
+  type: 'test'
+  ...
+# Subtest: dynamic pagination events apply at exact time and rewind independently
+ok 195 - dynamic pagination events apply at exact time and rewind independently
+  ---
+  duration_ms: 0.366032
+  type: 'test'
+  ...
+# Subtest: legacy KJ rows keep original rolling behavior
+ok 196 - legacy KJ rows keep original rolling behavior
+  ---
+  duration_ms: 0.364833
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve Still
+ok 197 - sprite entry/exit native curve Still
+  ---
+  duration_ms: 1.153492
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve Zoom
+ok 198 - sprite entry/exit native curve Zoom
+  ---
+  duration_ms: 0.929153
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve ZoomRotate
+ok 199 - sprite entry/exit native curve ZoomRotate
+  ---
+  duration_ms: 0.824037
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve Rotate
+ok 200 - sprite entry/exit native curve Rotate
+  ---
+  duration_ms: 0.755463
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve ScaleX
+ok 201 - sprite entry/exit native curve ScaleX
+  ---
+  duration_ms: 0.710637
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve ScaleY
+ok 202 - sprite entry/exit native curve ScaleY
+  ---
+  duration_ms: 0.332473
+  type: 'test'
+  ...
+# Subtest: sprite entry/exit native curve Snail
+ok 203 - sprite entry/exit native curve Snail
+  ---
+  duration_ms: 1.030656
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve Still
+ok 204 - sprite motion native curve Still
+  ---
+  duration_ms: 0.184593
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve Rotate
+ok 205 - sprite motion native curve Rotate
+  ---
+  duration_ms: 0.232238
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveTop
+ok 206 - sprite motion native curve MoveTop
+  ---
+  duration_ms: 0.209495
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveBottom
+ok 207 - sprite motion native curve MoveBottom
+  ---
+  duration_ms: 0.325179
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveLeft
+ok 208 - sprite motion native curve MoveLeft
+  ---
+  duration_ms: 0.220225
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveRight
+ok 209 - sprite motion native curve MoveRight
+  ---
+  duration_ms: 0.175635
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveTopLeft
+ok 210 - sprite motion native curve MoveTopLeft
+  ---
+  duration_ms: 0.157196
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveTopRight
+ok 211 - sprite motion native curve MoveTopRight
+  ---
+  duration_ms: 0.155709
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveBottomLeft
+ok 212 - sprite motion native curve MoveBottomLeft
+  ---
+  duration_ms: 0.538549
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve MoveBottomRight
+ok 213 - sprite motion native curve MoveBottomRight
+  ---
+  duration_ms: 0.262012
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve Topple
+ok 214 - sprite motion native curve Topple
+  ---
+  duration_ms: 0.238221
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve RandomShake1
+ok 215 - sprite motion native curve RandomShake1
+  ---
+  duration_ms: 0.277282
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve RandomShake2
+ok 216 - sprite motion native curve RandomShake2
+  ---
+  duration_ms: 0.073511
+  type: 'test'
+  ...
+# Subtest: sprite motion native curve RandomShake3
+ok 217 - sprite motion native curve RandomShake3
+  ---
+  duration_ms: 0.063752
+  type: 'test'
+  ...
+# Subtest: sprite fade, entry, exit and independent timeline
+ok 218 - sprite fade, entry, exit and independent timeline
+  ---
+  duration_ms: 0.121592
+  type: 'test'
+  ...
+# Subtest: motion looping and motion during transitions
+ok 219 - motion looping and motion during transitions
+  ---
+  duration_ms: 0.284341
+  type: 'test'
+  ...
+# Subtest: color key retains nonmatching alpha
+ok 220 - color key retains nonmatching alpha
+  ---
+  duration_ms: 0.203517
+  type: 'test'
+  ...
+# Subtest: KFN MoveSprite and multi-action pagination import into self-contained KJ 1.3
+ok 221 - KFN MoveSprite and multi-action pagination import into self-contained KJ 1.3
+  ---
+  duration_ms: 14.423805
+  type: 'test'
+  ...
+# Subtest: missing asset or unknown sprite preset warns without evaluation
+ok 222 - missing asset or unknown sprite preset warns without evaluation
+  ---
+  duration_ms: 3.229861
+  type: 'test'
+  ...
+# Subtest: invalid sprite curves, missing required profiles, malformed pagination rejected
+ok 223 - invalid sprite curves, missing required profiles, malformed pagination rejected
+  ---
+  duration_ms: 4.15983
+  type: 'test'
+  ...
+# Subtest: mock renderer draws sprites only within interval and balances canvas state
+ok 224 - mock renderer draws sprites only within interval and balances canvas state
+  ---
+  duration_ms: 2.393954
+  type: 'test'
+  ...
+1..224
+# tests 224
+# suites 0
+# pass 224
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2604.617447

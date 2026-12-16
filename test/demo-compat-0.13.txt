@@ -1,0 +1,2 @@
+{"file":"media-transitions.kfn","version":"1.4","title":"KaraJoy - Media transitions","primary":"tone.wav","selection":"Song.ini","tracks":[],"media":1,"video":0,"lyrics":1,"warnings":["KFN: approximate text timing and layout; unsupported effects retained in source.","eff1: media transitions/tint/blend mapped with provisional timing and visual semantics","KFN: text preset curves and style transitions mapped using provisional coordinate/time conventions; reference rendering pending."]}
+OLD OK media-transitions.kj

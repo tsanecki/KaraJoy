@@ -1,4 +1,8 @@
 node_modules
 dist
-test
 vendor/
+
+# Local publishing settings
+/.karajoy-release.json
+/.karajoy-release.json.*
+/KaraJoy-private-config.py

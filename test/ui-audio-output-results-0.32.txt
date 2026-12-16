@@ -1,0 +1,1 @@
+PASS: output enumeration, selection, signed correction, reset, persistence, device disappearance and restart (mock IPC/devices).

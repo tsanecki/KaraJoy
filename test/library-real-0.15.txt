@@ -1,0 +1,23 @@
+Real user corpus, not included in release: 18 entries indexed.
+KFN | Device feat. Lzzy Hale | Close My Eyes Forever
+KJ | Device feat. Lzzy Hale | Close My Eyes Forever
+KJ | Device feat. Lzzy Hale | Close My Eyes Forever
+KFN | Kabaret Starszych Panów | Upiorny Twist
+KJ | (unknown) | Łysy Wojownik
+KFN | Moonspell | Love Crimes
+KFN | Moonspell | Love Crimes
+KFN | Moonspell | Ruin & Misery
+KJ | Moonspell | Love Crimes
+KJ | Moonspell | Love Crimes
+KJ | Moonspell | Ruin & Misery
+KFN | Samael | Moongate
+KJ | Samael | Moongate
+KFN | Theatre of Tragedy | Machine
+KJ | Theatre of Tragedy | Machine
+KJ | Theatre of Tragedy | Machine
+KJ | (unknown) | Kabaret Starszych Panów - Upiorny Twist
+KFN | (unknown) | Łysy Wojownik
+In-memory conversion + decode PASS: Moonspell / Love Crimes
+In-memory conversion + decode PASS: Moonspell / Ruin & Misery
+In-memory conversion + decode PASS: Samael / Moongate
+Source songs not modified.

@@ -1,0 +1,1 @@
+PASS: startup restore, scan gating, no autoplay, edit/reorder autosave, export, active import lock, defer, restart, import replacement/cancel.

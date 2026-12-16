@@ -1,5 +1,14 @@
 # Aktualizacje KaraJoy dla Linux x86_64
 
+## Lokalna konfiguracja wydania
+
+Przy nowym klonie skopiuj plik poleceniem
+`cp -n .karajoy-release.example.json .karajoy-release.json`.
+Uzupełnij `baseUrl` (HTTPS), `remoteDir` (pełny katalog na serwerze)
+i `sshPort` (liczba). Obie ścieżki powinny wskazywać ten sam katalog
+z manifestami. Git ignoruje lokalny plik. Nie zapisuj w nim haseł ani kluczy.
+Adres HTTPS trafi do wydania aplikacji. Po zmianie adresu przebuduj wydanie.
+
 Ta wersja obejmuje AppImage i Windows NSIS. Zastosuj KaraJoy-master-b17a804.patch
 na gałęzi master z rewizji b17a804 bez wcześniejszych łatek aktualizatora.
 
@@ -20,7 +29,7 @@ nie włącza obsługi tego kanału. Skrypt nie wymaga Wine.
 
 Po sprawdzeniu pliku uruchom `bash publish-appimage.sh ALIAS_SSH`.
 Wymagania serwera i klienta opisano w AKTUALIZACJE.md. Oba systemy używają
-https://karajoy.napisz.se/updates/stable/ i oddzielnych manifestów. Skrypt
+wspólnego adresu z pliku lokalnego i oddzielnych manifestów. Skrypt
 sprawdza sumy kontrolne i odpowiedź HTTP 206 przed wysłaniem latest-linux.yml.
 Nie zmieniaj zawartości wydania pod tym samym numerem. Mapa bloków znajduje się
 wewnątrz AppImage. Jeżeli nie uda się pobrać różnic, klient spróbuje pobrać całość.

@@ -1,0 +1,1 @@
+Chromium mocked IPC/audio: checkbox multi-select during preview and playback, pause, default first track on new song: PASS

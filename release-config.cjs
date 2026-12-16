@@ -7,5 +7,5 @@ module.exports = {
     {from:'dist/karajoy-update.pem', to:'karajoy-update.pem'}
   ]},
   nsis: {...config.nsis, differentialPackage:'store-asar'},
-  publish: {provider:'generic', url:'https://karajoy.napisz.se/updates/stable/', useMultipleRangeRequest:false}
+  publish: {provider:'generic', url:require('./release-settings.cjs')().baseUrl + '/', useMultipleRangeRequest:false}
 };

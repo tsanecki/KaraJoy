@@ -1,0 +1,1 @@
+PASS: real logos, branding visibility, real MP4 looping, idle, queue announcement, playback, pause/resume, defer, stop and audience clock.

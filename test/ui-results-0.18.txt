@@ -1,0 +1,1 @@
+Chromium mocked IPC/audio: compact toolbar, icon actions, settings state, hidden audience toolbar, native drag both directions, deferral in preview and queue, countdown reset, manual start, preserved singer/rate/key, disabled last item, audience no DJ controls: PASS

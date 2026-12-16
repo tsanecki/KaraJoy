@@ -1,0 +1,6 @@
+Mixed 440 Hz / 880 Hz peaks (dB): [-31.900882720947266, -32.13256072998047]
+Second stem at 25% (dB): [-31.900863647460938, -44.17379379272461]
+Second stem at 0% (dB): [-31.900867462158203, -136.59521484375]
+Only 880 Hz: [-139.88623046875, -26.111967086791992]
+Seek and rate drift (s): 0.0015420000000005984
+Real Chromium Web Audio mix / toggle / rate / seek / pause / cleanup: PASS

@@ -1,0 +1,2 @@
+Chromium mocked IPC/audio: add/edit, per-performance tempo/key, first countdown, manual next, space with input focus, auto advance, audience overlay: PASS
+Chromium UI mock IPC: groups/search, settings navigation, save, directories add/remove, play invocation, lyric clock, audience layout: PASS

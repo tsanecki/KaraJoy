@@ -1,0 +1,2 @@
+Device - Close My Eyes Forever (feat. Lzzy Hale).kfn: 14 line endpoints corrected; 289 segment starts unchanged; assets and integrity verified; output Device-Close-My-Eyes-Forever-v05.kj
+Theatre of Tragedy - Machine.kfn: 4 line endpoints corrected; 228 segment starts unchanged; assets and integrity verified; output Theatre-of-Tragedy-Machine-v05.kj

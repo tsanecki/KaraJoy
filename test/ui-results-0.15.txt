@@ -1,0 +1,1 @@
+Chromium UI mock IPC: groups/search, settings navigation, save, directories add/remove, play invocation, lyric clock, audience layout: PASS

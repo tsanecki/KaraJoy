@@ -16,7 +16,12 @@ function scanLibrary(){if(scanJob)return scanJob.promise;const rev=revision,dire
 
 const read=async p=>{if((await fs.stat(p)).size>MAX)throw Error('Plik przekracza 256 MiB');return fs.readFile(p)};
 function make(view){const w=new BrowserWindow({width:1150,height:790,backgroundColor:'#101624',icon:path.join(__dirname,'assets','karajoy-icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault());w.loadFile(path.join(__dirname,'index.html'),{query:{view}});return w}
-function info(){if(!current)return null;return {manifest:current.k.manifest,scene:current.k.scene,base:'kjmedia://song/'+current.token+'/'}}
+const SongBackground=require('./background.js');
+ipcMain.handle('settings:background',(e,value)=>{
+  trusted(e,main);
+  return settings.update(s=>({...s,background:SongBackground.normalize(value)}));
+});
+function info(){if(!current)return null;return {background:settings.get().background,manifest:current.k.manifest,scene:current.k.scene,base:'kjmedia://song/'+current.token+'/'}}
 function install(k){K.validate(k);current={k,token:randomUUID()};const d=info();audience?.webContents.send('song',d);return d}
 const videoMime={MP4:'video/mp4',MOV:'video/quicktime',MKV:'video/x-matroska',AVI:'video/x-msvideo',WEBM:'video/webm',WMV:'video/x-ms-wmv'};
 async function installVideo(entry){const p=await Library.checkedFile(entry.path),mime=videoMime[entry.format];if(!mime)throw Error('Nieobsługiwany format video');const asset={id:'a0',path:'assets/a0.'+entry.format.toLowerCase(),name:path.basename(p),mime,size:(await fs.stat(p)).size};const k={manifest:{format:'KJ',version:'1.3',title:entry.title,artist:entry.artist,scene:'scene.json',assets:[asset],audio:[{asset:'a0',role:'primary',gain:1}],requiredFeatures:[],extensions:{source:{format:'VIDEO',name:path.basename(p)}}},scene:{width:1280,height:720,background:'#10182c',layers:[{id:'video',type:'video',asset:'a0',x:640,y:360,width:1280,height:720,fit:'contain'}]},files:new Map()};current={k,token:randomUUID(),videoPath:p};const d=info();audience?.webContents.send('song',d);return d;}
@@ -58,6 +63,6 @@ ipcMain.handle('audience:fullscreen',e=>{
  if(e.sender===main?.webContents){if(!audience||audience.isDestroyed())openAudience(true);else Fullscreen.toggleFullscreen(audience);return;}
  trusted(e,audience);Fullscreen.toggleFullscreen(audience);
 });
-ipcMain.on('clock',(e,d)=>{if(e.sender===main?.webContents&&d&&current&&d.songBase===info()?.base&&Number.isFinite(d.t)&&d.t>=0&&typeof d.playing==='boolean'&&Number.isFinite(d.rate)&&d.rate>=.5&&d.rate<=2)audience?.webContents.send('clock',{t:d.t,playing:d.playing,stageIdle:typeof d.stageIdle==='boolean'?d.stageIdle:!d.playing,rate:d.rate,lyricPreferences:LyricGuides.normalize(d.lyricPreferences),durationMs:Number.isFinite(d.durationMs)&&d.durationMs>0?d.durationMs:null,songBase:d.songBase,...(d.visualAudio?{visualAudio:MilkDrop.audioFrame(d.visualAudio)}:{})})});
+ipcMain.on('clock',(e,d)=>{if(e.sender===main?.webContents&&d&&current&&d.songBase==='kjmedia://song/'+current.token+'/'&&Number.isFinite(d.t)&&d.t>=0&&typeof d.playing==='boolean'&&Number.isFinite(d.rate)&&d.rate>=.5&&d.rate<=2)audience?.webContents.send('clock',{background:SongBackground.normalize(d.background),samples:SongBackground.samples(d.samples),t:d.t,playing:d.playing,stageIdle:typeof d.stageIdle==='boolean'?d.stageIdle:!d.playing,rate:d.rate,lyricPreferences:LyricGuides.normalize(d.lyricPreferences),durationMs:Number.isFinite(d.durationMs)&&d.durationMs>0?d.durationMs:null,songBase:d.songBase,...(d.visualAudio?{visualAudio:MilkDrop.audioFrame(d.visualAudio)}:{})})});
 const startup=process.argv.slice(1).find(p=>p.toLowerCase().endsWith('.kj'));if(startup)main.webContents.once('did-finish-load',async()=>{try{main?.webContents.send('song',install(K.decode(await read(startup))))}catch(e){dialog.showErrorBox('KaraJoy',e.message)}});
 });

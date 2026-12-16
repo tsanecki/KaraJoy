@@ -1,0 +1,5 @@
+{
+  "baseUrl": "https://example.org/updates/stable",
+  "remoteDir": "/srv/www/updates/stable",
+  "sshPort": 22
+}

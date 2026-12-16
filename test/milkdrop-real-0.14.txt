@@ -1,0 +1,14 @@
+Real Studio embedded demo: roundtrip 1.5 profile true
+Preset name: Eo.S. - magnetosphere 03.milk size 14658 raw bytes equal: true
+Active custom waves: 3 per-frame statements: 7 point statements: [ 35, 35, 35 ]
+Warnings: per_pixel mesh warp not rendered; video echo/postprocessing not rendered
+Evaluated real preset for 31 frames with synthetic audio features: PASS (not visual comparison)
+Import diagnostics: eff2: MilkDrop wave mode Random retained in source; not mapped | eff2: experimental MilkDrop 1 subset; filter alpha, coordinates and timing are provisional | eff2: Eo.S. - magnetosphere 03.milk: per_pixel mesh warp not rendered | eff2: Eo.S. - magnetosphere 03.milk: video echo/postprocessing not rendered
+Older KJ decode PASS: Device-Close-My-Eyes-Forever-v05.kj
+Older KJ decode PASS: Device-Close-My-Eyes-Forever.kj
+Older KJ decode PASS: Lysy-Wojownik-v07.kj
+Older KJ decode PASS: Moonspell-Love-Crimes-v07.kj
+Older KJ decode PASS: Theatre-of-Tragedy-Machine-v05.kj
+Older KJ decode PASS: Theatre-of-Tragedy-Machine.kj
+Older KJ decode PASS: Upiorny-Twist-fixed.kj
+Generated demo: KJ 1.5 presets 2 PASS

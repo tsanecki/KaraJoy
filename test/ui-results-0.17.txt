@@ -1,0 +1,2 @@
+Chromium mocked IPC/audio: native drag both directions, deferral in preview and queue, countdown reset, manual start, preserved singer/rate/key, disabled last item, audience no DJ controls: PASS
+Chromium mocked IPC/audio: add/edit, per-performance tempo/key, first countdown, manual next, space with input focus, auto advance, audience overlay: PASS

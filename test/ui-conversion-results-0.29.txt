@@ -1,0 +1,1 @@
+PASS: opt-in checkbox, independent double-click setting, stored preference on restart, truthful conversion progress.
