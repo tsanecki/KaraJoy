@@ -4,7 +4,7 @@ if(!audience){
  let librarySaveSequence=0;
  const list=$('library-list'),search=$('library-search'),more=$('library-more'),dirList=$('directory-list');
  function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;}
- function page(settings){$('dj-page').hidden=settings;$('settings-page').hidden=!settings;$('settings-open').setAttribute('aria-pressed',String(settings));(settings?$('settings-back'):search).focus();}
+ function page(settings){$('dj-page').hidden=settings;$('settings-page').hidden=!settings;if(!settings&&typeof resetStageSurface==='function')resetStageSurface();$('settings-open').setAttribute('aria-pressed',String(settings));(settings?$('settings-back'):search).focus();}
  $('settings-open').onclick=()=>page($('settings-page').hidden);$('settings-back').onclick=()=>page(false);$('library-settings').onclick=()=>page(true);
  function busy(){
   const blocked=!settingsReady||!!queueTransport?.sessionBusy();

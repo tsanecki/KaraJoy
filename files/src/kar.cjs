@@ -94,22 +94,51 @@ function selectTrack(parsed,encoding){
  }
  return choices.sort((a,b)=>b.score-a.score||a.index-b.index)[0]||null;
 }
+// Some sequencers emit one word per event, with a final hyphen marking
+// the syllables which continue into the next event. They omit ALL spaces.
+// Detect positive evidence of this convention within a line. Do not guess
+// word boundaries for ordinary syllable tracks (especially Soft Karaoke).
+const lineBreak=/^[\/\\\r\n]+$/u;
+const syllableEnd=/(?<=[\p{L}\p{M}])[-]$/u;
+function spacingMode(events){
+ let explicitSpace=false,continuations=0,previous='';
+ for(const e of events)for(const text of e.text.split(/([\/\\\r\n]+)/u)){
+  if(lineBreak.test(text)){previous='';continue;}
+  if(!text)continue;
+  if(/\s/u.test(text))explicitSpace=true;
+  if(syllableEnd.test(previous)&&/^[\p{L}\p{M}]/u.test(text))continuations++;
+  previous=text;
+ }
+ return !explicitSpace&&continuations>0?'hyphenated-words':'literal';
+}
 function lyrics(parsed,meta){
- const choice=selectTrack(parsed,meta.encoding);if(!choice)return {lines:[],track:null,kind:null};
- const raw=[];let row=[],length=0;
- function flush(){if(row.some(s=>s.text.trim()))raw.push(row);row=[];length=0;}
+ const choice=selectTrack(parsed,meta.encoding);if(!choice)return {lines:[],track:null,kind:null,spacing:'literal'};
+ const spacing=spacingMode(choice.events),explicitLines=choice.events.some(e=>/[\/\\\r\n]/u.test(e.text)),raw=[];let row=[],length=0,continuing=false;
+ function flush(){if(row.some(s=>s.text.trim()))raw.push(row);row=[];length=0;continuing=false;}
  function add(text,start){
   text=text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,'');
   if(!text)return;
-  // Some MIDI lyric tracks omit line delimiters. Wrap at word starts.
-  if((row.length&&start-row.at(-1).start>5000)||(length>=36&&(/^\s/u.test(text)||length>=56)&&text.trim()))flush();
+  if(row.length&&start-row.at(-1).start>5000)flush();
+  // This format uses a single trailing hyphen as a control character.
+  // Punctuation before the marker (e.g. "word,-") ends a word/line.
+  // Hyphens inside a single event and literal double hyphens are untouched.
+  if(spacing==='hyphenated-words'){
+   const joinNext=syllableEnd.test(text),marker=/(?<=[\p{L}\p{M}\p{N}\p{P}])(?<!-)-$/u.test(text);
+   if(marker)text=text.slice(0,-1);
+   if(!text)return;
+   const attach=/^[,.;:!?%)\]}…]/u.test(text);
+   const newWord=!!row.length&&!continuing&&!attach;
+   if(!explicitLines&&length>=36&&newWord)flush();
+   else if(newWord)text=' '+text;
+   continuing=joinNext;
+  }else if(length>=36&&(/^\s/u.test(text)||length>=56)&&text.trim())flush();
   const previous=row.at(-1);
   if(previous?.start===start)previous.text+=text;else row.push({text,start});
   length+=[...text].length;
  }
  for(const e of choice.events){
   const t=parsed.time(e.tick);
-  for(const s of e.text.split(/([\/\\\r\n]+)/u)){if(/^[\/\\\r\n]+$/u.test(s))flush();else add(s,t);}
+  for(const s of e.text.split(/([\/\\\r\n]+)/u)){if(lineBreak.test(s))flush();else add(s,t);}
  }
  flush();
  if(raw.length>10000||raw.reduce((n,r)=>n+r.length,0)>50000)bad('za dużo wierszy lub sylab');
@@ -123,9 +152,9 @@ function lyrics(parsed,meta){
   });
   return {start:segments[0].start,end:segments.at(-1).end,segments};
  });
- return {lines,track:choice.index,kind:choice.type===5?'lyric':'text'};
+ return {lines,track:choice.index,kind:choice.type===5?'lyric':'text',spacing};
 }
-function inspect(bytes,name){const parsed=parse(bytes),meta=metadata(parsed,name),l=lyrics(parsed,meta);return {...meta,durationMs:parsed.duration,notes:parsed.notes,lyricTrack:l.track,lyricEvent:l.kind,lines:l.lines};}
+function inspect(bytes,name){const parsed=parse(bytes),meta=metadata(parsed,name),l=lyrics(parsed,meta);return {...meta,durationMs:parsed.duration,notes:parsed.notes,lyricTrack:l.track,lyricEvent:l.kind,lyricSpacing:l.spacing,lines:l.lines};}
 function build(bytes,name,info,rendered){
  const k=K.create(info.title,info.artist),warnings=[];
  const audio=K.asset(k,rendered.filename,rendered.bytes);
@@ -135,12 +164,13 @@ function build(bytes,name,info,rendered){
   const longest=Math.max(1,...info.lines.map(r=>[...r.segments.map(s=>s.text).join('')].length));
   const fontSize=Math.max(12,Math.min(56,Math.floor(1130/(longest*.7))));
   k.scene.layers.push({id:'lyrics',type:'lyrics',x:640,y:360,fontSize,fontWeight:'bold',fontFamily:'Arial',alignment:'center',fill:'#ffffff',highlight:'#ffe25a',outline:'#000000',outlineWidth:4,lookAhead:2500,hold:200,pagination:{lineCount:2,fixed:true,preview:true},lines:info.lines});
+  if(info.lyricSpacing==='hyphenated-words')warnings.push('KAR: odtworzono odstępy na podstawie znaczników sylab w źródle.');
   warnings.push('KAR: czasy początku sylab pochodzą z MIDI; końce i podział stron są przybliżone.');
  }else warnings.push('KAR: w pliku źródłowym nie znaleziono rozpoznawalnego zsynchronizowanego tekstu; zaimportowano wyłącznie podkład MIDI.');
  if(rendered.warning)warnings.push(rendered.warning);
  k.files.set('source/original.kar',bytes);
  k.manifest.extensions.source={format:'KAR',name,originalKar:'source/original.kar',warnings};
- k.manifest.extensions.karMetadata={language:info.language,legacyEncoding:info.encoding,lyricTrack:info.lyricTrack,lyricEvent:info.lyricEvent,durationMs:info.durationMs,synth:rendered.synth,soundfont:rendered.soundfont};
+ k.manifest.extensions.karMetadata={language:info.language,legacyEncoding:info.encoding,lyricTrack:info.lyricTrack,lyricEvent:info.lyricEvent,lyricSpacing:info.lyricSpacing||'literal',durationMs:info.durationMs,synth:rendered.synth,soundfont:rendered.soundfont};
  return k;
 }
 function importKar(bytes,name,options={},report=()=>{}){

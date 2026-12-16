@@ -10,7 +10,7 @@ const MilkDropRender=(()=>{
  const tinted=document.createElement('canvas');tinted.width=canvas.width;tinted.height=canvas.height;const tg=tinted.getContext('2d');
  function filtered(frame,s){if(!s.grayscale&&s.tint.toUpperCase()==='#FFFFFF')return frame;tg.clearRect(0,0,tinted.width,tinted.height);tg.save();tg.filter=`grayscale(${s.grayscale})`;tg.drawImage(frame,0,0,tinted.width,tinted.height);tg.filter='none';tg.globalCompositeOperation='multiply';tg.fillStyle=s.tint;tg.fillRect(0,0,tinted.width,tinted.height);tg.restore();return tinted;}
  return {render,filtered};}
- function draw(ctx,l,t,w,h,m,a,playing){const s=MilkDrop.state(l.visualization,t),frame=m?.render(s,t,a,playing);if(!frame||s.opacity<=0)return;ctx.save();ctx.globalCompositeOperation=s.blend;ctx.globalAlpha*=s.opacity;ctx.translate(s.offsetX,s.offsetY);ctx.beginPath();ctx.rect(-w/2,-h/2,w,h);ctx.clip();ctx.scale(s.zoom*s.aspect,s.zoom);ctx.drawImage(m.filtered(frame,s),-w/2,-h/2,w,h);
- ctx.restore();}
+ function draw(ctx,l,t,w,h,m,a,playing){const s=MilkDrop.state(l.visualization,t),frame=m?.render(s,t,a,playing);if(!frame||s.opacity<=0)return;ctx.save();try{ctx.globalCompositeOperation=s.blend;ctx.globalAlpha*=s.opacity;ctx.translate(s.offsetX,s.offsetY);ctx.beginPath();ctx.rect(-w/2,-h/2,w,h);ctx.clip();ctx.scale(s.zoom*s.aspect,s.zoom);ctx.drawImage(m.filtered(frame,s),-w/2,-h/2,w,h);
+ }finally{ctx.restore()}}
  return {create,draw};
 })();

@@ -125,3 +125,16 @@
 /* Make the seek bar easier to grab and keep lyric blocks visible above its native track. */
 .seek-wrap #seek{height:14px;cursor:pointer}
 .seek-lyric-marker{z-index:3;height:10px}
+
+/* DJ preview uses its stage's aspect-ratio box, NOT a cyclic percentage-sized
+   grid item. Audience has a definite viewport-sized box already. */
+body:not(.audience) .dj-player .stage{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:57vh;min-height:0;isolation:isolate}
+body:not(.audience) .dj-player .stage>#stage{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;z-index:0}
+body:not(.audience) .dj-player .stage>#idle-background{z-index:1}
+body:not(.audience) .dj-player .stage>#announcement{z-index:2}
+/* A stale announcement or idle-video frame must not cover an active performance. */
+body:not(.audience) .stage.kara-playing #idle-background,body:not(.audience) .stage.kara-playing #announcement{display:none!important}
+.stage-diagnostic{width:min(720px,92vw);max-height:90vh;background:#172132;color:#e7edf7;border:1px solid #53667c;border-radius:12px;padding:20px;z-index:1000}
+.stage-diagnostic textarea{display:block;width:100%;height:min(52vh,440px);resize:vertical;background:#101624;color:#e7edf7;border:1px solid #344057;padding:10px;font:12px monospace;white-space:pre}
+.stage-diagnostic-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stage-diagnostic::backdrop{background:#0008}

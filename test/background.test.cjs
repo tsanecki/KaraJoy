@@ -104,7 +104,7 @@ test('Isolated operator and audience loops keep the gap timing without a visuali
       remoteDuration:5000,remoteRate:1.2,mixer:{sync(){}},pitch:{time:()=>1},AudioOutput:{visualTime:t=>t},
       audioPreferences:{delayMs:0},audio:{duration:5,readyState:4,playbackRate:1.2},lastSent:0,
       $:()=>({hidden:true}),IdleBackground:{isIdle:()=>false},idleBackground:{show(){}},
-      lyricPreferences:{breakMin:15},breakTimeline:[],render:()=>true,requestAnimationFrame(){},
+      lyricPreferences:{breakMin:15},breakTimeline:[],renderStage:()=>true,requestAnimationFrame(){},
       InstrumentalBreaks:{state:(_,t,opts)=>{calls.push([t,opts.durationMs,opts.rate,opts.visibleLyrics])}},
       status:m=>assert.fail(m),window:{kara:{clock(){}}},queueTransport:null,fmt:String});
     vm.runInNewContext(isolated('loop'),s);

@@ -33,18 +33,19 @@ function butterPreset(p, mode = -1) {
 }
 
 function createSongVisuals(report) {
-  const names = Object.keys(KaraPresets);
+  const names = typeof KaraPresets==='undefined'?[]:Object.keys(KaraPresets);
   const bytes = new Uint8Array(1024).fill(128);
   const audioLevels = {timeByteArray:bytes,timeByteArrayL:bytes,timeByteArrayR:bytes};
   const engines = new Map();
   const background = Symbol('background');
   let prefs = SongBackground.normalize(), choice = {mode:'none'}, token = '', scene = null, format;
-  let plasma, embedded = false, ignoresFile = false;
-  function stop() { if (plasma && !plasma.paused) plasma.pause(); }
+  let plasma, plasmaFailed=false, captureFailed=false, embedded = false, ignoresFile = false;
+  function stop() { if (plasma && !plasma.paused) {try{plasma.pause();}catch{}} }
   function release(id) {
     const state = engines.get(id);
-    state?.gl?.getExtension('WEBGL_lose_context')?.loseContext();
     engines.delete(id);
+    // Cleanup must never abort the next frame or the next song.
+    try{state?.gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch{}
   }
   function configure(value,force=false) {
     const next = SongBackground.normalize(value);
@@ -61,6 +62,8 @@ function createSongVisuals(report) {
   function load(song) {
     stop();
     for (const key of engines.keys()) release(key);
+    if(plasmaFailed){plasma=null;plasmaFailed=false;}
+    captureFailed=false;
     token = song.base;
     scene = song.scene;
     format = song.manifest?.extensions?.source?.format;
@@ -112,31 +115,58 @@ function createSongVisuals(report) {
       return null;
     }
   }
+  // The visualization is optional. In particular a failed drawImage (e.g.
+  // a decoded video frame has just become unavailable) must not prevent
+  // the text layer from drawing or leave a pushed/transparent stage state.
+  function paint(ctx,image) {
+    ctx.save();
+    try {
+      ctx.globalAlpha=0.65;
+      ctx.drawImage(image,0,0,ctx.canvas.width,ctx.canvas.height);
+    } finally {ctx.restore();}
+  }
   function draw(ctx,t) {
     if (choice.mode==='none') return;
-    let image = choice.mode==='preset' && frame(background,choice.preset,KaraPresets[choice.preset],t);
-    if (!image) {
+    if (choice.mode==='preset') {
+      const key=choice.preset,image=frame(background,key,KaraPresets[key],t);
+      if (image) {
+        try {paint(ctx,image);return;}
+        catch(error) {
+          release(background);
+          engines.set(background,{key,failed:true});
+          report('Butterchurn: '+error.message+' • Włączono animację KaraJoy.');
+        }
+      }
+    }
+    if(plasmaFailed)return;
+    try {
       if (!plasma) {
         plasma=document.createElement('video');
         plasma.loop=plasma.muted=plasma.playsInline=true;
         plasma.src='assets/plasma.mp4';
-        plasma.onerror=()=>report('Nie można odtworzyć animacji KaraJoy.');
+        const video=plasma;
+        video.onerror=()=>{if(video===plasma){plasmaFailed=true;report('Nie można odtworzyć animacji KaraJoy.');}};
       }
       if (plasma.paused && !plasma.error && !plasma.blocked) {
-        plasma.play().catch(e=>{if(e.name!=='AbortError'){plasma.blocked=true;report(e.message);}});
+        const video=plasma;
+        video.play().catch(e=>{if(e.name!=='AbortError'){video.blocked=true;if(video===plasma){plasmaFailed=true;report('Animacja KaraJoy: '+e.message);}}});
       }
       if (plasma.readyState<2) return;
-      image=plasma;
+      paint(ctx,plasma);
+    } catch(error) {
+      // Even if both visualizers fail, keep lyrics, playback and clock alive.
+      plasmaFailed=true;stop();report('Animacja KaraJoy: '+error.message+' • Tekst pozostaje widoczny.');
     }
-    ctx.save();
-    ctx.globalAlpha=0.65;
-    ctx.drawImage(image,0,0,ctx.canvas.width,ctx.canvas.height);
-    ctx.restore();
   }
   function capture(analyser) {
     if (!embedded && choice.mode!=='preset') return;
-    if (analyser) analyser.getByteTimeDomainData(bytes);
-    else bytes.fill(128);
+    try {
+      if (analyser) analyser.getByteTimeDomainData(bytes);
+      else bytes.fill(128);
+    } catch(error) {
+      bytes.fill(128);
+      if(!captureFailed){captureFailed=true;report('Wizualizacja: nie można pobrać próbek audio: '+error.message);}
+    }
   }
   function receive(data) {
     configure(data.background);
