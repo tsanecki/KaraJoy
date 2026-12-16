@@ -65,7 +65,7 @@ test('Legacy settings retain their exact shape until the user chooses a backgrou
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const file=path.join(dir,'settings.json');
   const expected={version:1,directories:[dir],lyrics:{fill:'block',guide:'both',breakMin:15},
-    queue:{mode:'auto',seconds:20},library:{doubleClick:'queue',saveConverted:false},audio:{deviceId:'',delayMs:0}};
+    queue:{mode:'auto',seconds:20},library:{doubleClick:'queue',saveConverted:false},audio:{deviceId:'',hideTrackNames:true,delayMs:0}};
   await settings.createStore(file).update(s=>({...s,lyrics:expected.lyrics,directories:[dir,dir]}));
   const next=settings.createStore(file);
   await next.load();
