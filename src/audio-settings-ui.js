@@ -9,10 +9,10 @@ const AudioSettingsUI=audience?null:(()=>{
  async function persist(){const seq=++save,p={...audioPreferences};saved.textContent='Zapisywanie…';try{await window.kara.saveAudio(p);if(seq===save)saved.textContent='Zapisano.';}catch(e){if(seq===save)saved.textContent='Nie zapisano ustawień: '+e.message;}}
  function setDelay(){audioPreferences=AudioOutput.normalize({...audioPreferences,delayMs:+delay.value});displayDelay();}
  delay.oninput=setDelay;delay.onchange=()=>{setDelay();persist();};reset.onclick=()=>{delay.value='0';setDelay();persist();};
- select.onchange=()=>{audioPreferences=AudioOutput.normalize({...audioPreferences,deviceId:select.value});pitch.output.select(audioPreferences.deviceId);persist();};refresh.onclick=()=>enumerate(true);
+ select.onchange=()=>{audioPreferences=AudioOutput.normalize({...audioPreferences,deviceId:select.value});pitch.output.select(audioPreferences.deviceId);globalThis.breakPlayer?.output(audioPreferences.deviceId);persist();};refresh.onclick=()=>enumerate(true);
  navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(ready)enumerate(true);});
  function displayOutput(r){lastResult=r;const label=[...select.options].find(o=>o.value===r.deviceId)?.textContent||'wybrane urządzenie';message.textContent=({pending:'Wyjście zostanie zastosowane przy rozpoczęciu odtwarzania.',active:'Aktywne wyjście: '+label,unsupported:'Wybór wyjścia nie jest obsługiwany. Używane jest urządzenie systemowe.',fallback:'Wybrane urządzenie niedostępne. Używane jest domyślne wyjście systemowe.',error:'Nie udało się przełączyć wyjścia audio: '+r.error})[r.state]||'';}
  window.addEventListener('kara-audio-output',e=>displayOutput(e.detail));
- function apply(value){audioPreferences=AudioOutput.normalize(value);ready=true;select.disabled=delay.disabled=reset.disabled=refresh.disabled=false;displayDelay();render();pitch.output.select(audioPreferences.deviceId);enumerate();}
+ function apply(value){audioPreferences=AudioOutput.normalize(value);ready=true;select.disabled=delay.disabled=reset.disabled=refresh.disabled=false;displayDelay();render();pitch.output.select(audioPreferences.deviceId);globalThis.breakPlayer?.output(audioPreferences.deviceId);enumerate();}
  return {apply};
 })();
