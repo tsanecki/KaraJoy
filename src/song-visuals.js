@@ -38,8 +38,8 @@ function createSongVisuals(report) {
   const audioLevels = {timeByteArray:bytes,timeByteArrayL:bytes,timeByteArrayR:bytes};
   const engines = new Map();
   const background = Symbol('background');
-  let prefs = SongBackground.normalize(), choice = {mode:'none'}, token = '', eligible = false;
-  let plasma, embedded = false;
+  let prefs = SongBackground.normalize(), choice = {mode:'none'}, token = '', scene = null, format;
+  let plasma, embedded = false, ignoresFile = false;
   function stop() { if (plasma && !plasma.paused) plasma.pause(); }
   function release(id) {
     const state = engines.get(id);
@@ -48,9 +48,13 @@ function createSongVisuals(report) {
   }
   function configure(value,force=false) {
     const next = SongBackground.normalize(value);
-    if (!force && next.mode===prefs.mode && next.preset===prefs.preset) return;
+    if (!force && next.mode===prefs.mode && next.preset===prefs.preset && next.source===prefs.source) return;
     prefs = next;
-    choice = eligible ? SongBackground.choose(prefs,token,names) : {mode:'none'};
+    const wasIgnoring = ignoresFile;
+    ignoresFile = SongBackground.ignoresFile(scene,prefs,format);
+    embedded = !ignoresFile && !!scene?.layers.some(l=>l.type==='visualization');
+    choice = SongBackground.eligible(scene,prefs,format) ? SongBackground.choose(prefs,token,names) : {mode:'none'};
+    if (ignoresFile && !wasIgnoring) for (const id of engines.keys()) if (id!==background) release(id);
     if (choice.mode !== 'preset') release(background);
     if (choice.mode !== 'plasma') stop();
   }
@@ -58,8 +62,8 @@ function createSongVisuals(report) {
     stop();
     for (const key of engines.keys()) release(key);
     token = song.base;
-    eligible = SongBackground.eligible(song.scene);
-    embedded = song.scene.layers.some(l=>l.type==='visualization');
+    scene = song.scene;
+    format = song.manifest?.extensions?.source?.format;
     bytes.fill(128);
     configure(song.background,true);
   }
@@ -139,5 +143,6 @@ function createSongVisuals(report) {
   function packet(idle) {
     return {background:prefs,samples:!idle && (embedded || choice.mode==='preset') ? Array.from(bytes) : null};
   }
-  return {configure,load,draw,stop,frame,capture,receive,packet};
+  return {configure,load,draw,stop,frame,capture,receive,packet,
+    ignoresFileBackground:()=>ignoresFile, hideLayer:l=>ignoresFile && SongBackground.fileLayer(l)};
 }

@@ -38,19 +38,8 @@ function state(timeline,t,{minSeconds=10,durationMs=null,rate=1,visibleLyrics=fa
  const safeRate=Number.isFinite(rate)&&rate>0?rate:1;
  return {kind:next?(lo?'break':'intro'):'outro',start,end,progress:(t-start)/(end-start),remainingSeconds:Math.ceil((end-t)/1000/safeRate)};
 }
-function drawMinimal(ctx,width,height,s){
- const unit=Math.min(width/1280,height/720),w=width*.30,h=height*.064,x=(width-w)/2,y=height*.625-h/2;
- ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.shadowOffsetX=ctx.shadowOffsetY=0;
- ctx.globalAlpha=.78;ctx.fillStyle='#999999';ctx.fillRect(x,y,w,h);
- ctx.fillStyle='#a91218';ctx.fillRect(x,y,w*Math.max(0,Math.min(1,s.progress)),h);ctx.globalAlpha=1;
- if(s.kind!=='outro'&&s.remainingSeconds<=3&&s.remainingSeconds>0){
-  ctx.font=`bold ${96*unit}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.fillText(String(s.remainingSeconds),width/2,y+h/2);
- }
- ctx.restore();
-}
-function draw(ctx,width,height,s,style='standard'){
+function draw(ctx,width,height,s){
  if(!s||!(width>0&&height>0))return;
- if(style==='minimal')return drawMinimal(ctx,width,height,s);
  const unit=Math.min(width/1280,height/720),w=width*.6,h=12*unit,x=(width-w)/2,y=height*.83;
  ctx.save();
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.shadowOffsetX=ctx.shadowOffsetY=0;
