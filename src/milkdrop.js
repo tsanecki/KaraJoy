@@ -48,7 +48,8 @@ const MilkDrop=(()=>{
    shapes.push({id:i,values,init:script('shape_'+i+'_init'),frame:script('shape_'+i+'_per_frame')});
  }
  if([...m].some(([k,v])=>/^(warp|comp)_\d+$/.test(k)&&v.trim()))warnings.push('shader code not executed');
- return {base,waves,extra,pixel,shapes,init:script('per_frame_init_'),frame:script('per_frame_'),warnings};
+ const bundledName=/^\/\/ KJ-Butterchurn-1 ([^\r\n]{1,256})\r?$/m.exec(text)?.[1];
+ return {bundledName,base,waves,extra,pixel,shapes,init:script('per_frame_init_'),frame:script('per_frame_'),warnings};
  }
  const N=128, silence=()=>({wave:Array(N).fill(0),spectrum:Array(N).fill(0),bass:0,mid:0,treb:0});
  function audioFrame(a){if(!a||!Array.isArray(a.wave)||!Array.isArray(a.spectrum)||a.wave.length!==N||a.spectrum.length!==N)return silence();return {wave:a.wave.map(v=>clamp(safe(v),-1,1)),spectrum:a.spectrum.map(v=>clamp(safe(v),0,1)),...Object.fromEntries(['bass','mid','treb'].map(k=>[k,clamp(safe(a[k]),0,4)]))};}

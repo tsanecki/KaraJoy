@@ -1,5 +1,11 @@
 // Adapt the numeric MilkDrop 1 subset. Never evaluate text or shaders from a song.
 function butterPreset(p, mode = -1) {
+  // The KJ can select a trusted built-in preset. Never execute embedded JS or GLSL.
+  if (typeof p?.bundledName==='string' && typeof KaraPresets!=='undefined' && Object.hasOwn(KaraPresets,p.bundledName)) {
+    const preset=KaraPresets[p.bundledName]();
+    if(mode>=0)preset.baseVals.wave_mode=mode;
+    return preset;
+  }
   if (!p || p.warnings.length) return null;
   const equation = program => {
     if (program.some(([name])=>['constructor','prototype','megabuf','gmegabuf'].includes(name))) {
