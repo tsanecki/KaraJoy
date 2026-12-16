@@ -3,7 +3,7 @@
 const fills=['file','wipe','block','none'],guides=['off','ball','start','both'];
 const breakThresholds=[0,5,10,15,20,30];
 const defaults=Object.freeze({fill:'file',guide:'off',breakMin:10});
-function normalize(p){return {fill:fills.includes(p?.fill)?p.fill:defaults.fill,guide:guides.includes(p?.guide)?p.guide:defaults.guide,breakMin:breakThresholds.includes(p?.breakMin)?p.breakMin:defaults.breakMin};}
+function normalize(p){return {fill:fills.includes(p?.fill)?p.fill:defaults.fill,guide:guides.includes(p?.guide)?p.guide:defaults.guide,breakMin:breakThresholds.includes(p?.breakMin)?p.breakMin:defaults.breakMin,...(p?.kfnPresentation==='minimal'?{kfnPresentation:'minimal'}:{})};}
 function mode(p,source){const {fill}=normalize(p);return fill==='file'?(source==='block'?'block':'wipe'):fill;}
 // Absolute song time and measured glyph width, no accumulated frame state.
 function ball(segment,t,width,size){if(!segment||!Number.isFinite(t)||t<segment.start||t>=segment.end||segment.end<=segment.start||!Number.isFinite(width)||width<=0||!segment.text.trim())return null;const p=(t-segment.start)/(segment.end-segment.start);return {x:width*p,y:-size*(.72+.48*4*p*(1-p)),radius:Math.max(3,size*.105)};}
