@@ -1,4 +1,5 @@
 const {contextBridge,ipcRenderer,webUtils}=require('electron');contextBridge.exposeInMainWorld('kara',{
+  version:()=>ipcRenderer.invoke('app:version'),
   youtubeInspect:(prefs,full)=>ipcRenderer.invoke('youtube:inspect',prefs,full),
   youtubePick:()=>ipcRenderer.invoke('youtube:pick'),
   youtubeSave:prefs=>ipcRenderer.invoke('youtube:save',prefs),
@@ -58,10 +59,4 @@ window.addEventListener('DOMContentLoaded', async () => {
   ipcRenderer.on('updates:state', (_event,state) => render(state));
   button.onclick = () => action('check');
   arm.onchange = () => action(arm.checked);
-});
-window.addEventListener('DOMContentLoaded',()=>{
-  ipcRenderer.invoke('app:version').then(version=>{
-    const label=document.getElementById('app-version');
-    if(label)label.textContent='/ '+version;
-  }).catch(()=>{});
 });
