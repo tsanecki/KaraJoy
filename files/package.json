@@ -1,0 +1,86 @@
+{
+  "name": "karajoy",
+  "version": "0.42.0",
+  "private": true,
+  "description": "Offline KJ karaoke player and converter",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "build": "electron-builder --linux AppImage",
+    "build:win": "node scripts/prepare-fluidsynth.cjs && node scripts/prepare-youtube.cjs && electron-builder --win nsis portable --x64",
+    "build:mac": "electron-builder --mac",
+    "convert": "node src/cli.cjs",
+    "build:deb": "electron-builder --linux deb"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "org.karajoy.player",
+    "productName": "KaraJoy",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "src/assets/karajoy-icon.png"
+    },
+    "fileAssociations": [
+      {
+        "ext": "kj",
+        "name": "KaraJoy song",
+        "mimeType": "application/x-karajoy"
+      }
+    ],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "extraResources": [
+        {
+          "from": "vendor/ffmpeg",
+          "to": "ffmpeg"
+        },
+        {
+          "from": "vendor/youtube",
+          "to": "youtube",
+          "filter": ["yt-dlp.exe", "deno.exe", "versions.json", "licenses/**/*"]
+        },
+        {
+          "from": "vendor/fluidsynth",
+          "to": "fluidsynth"
+        }
+      ],
+      "icon": "src/assets/karajoy-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "KaraJoy-${version}-Setup-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "KaraJoy-${version}-Portable-${arch}.${ext}"
+    },
+    "asarUnpack": [
+      "src/assets/plasma.mp4"
+    ]
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  }
+}

@@ -2,7 +2,7 @@
 
 Requires Windows, Node.js 22+, npm and internet access on the build machine.
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\build-windows.ps1`.
-The script downloads FFmpeg essentials from Gyan, runs tests and builds NSIS and portable targets in dist/. Existing vendor/ffmpeg binaries are reused. Keep their license and corresponding source information when redistributing; review FFmpeg GPL obligations before public distribution. Downloads are not pinned or checksum-verified. Builds are unsigned; SmartScreen may warn. Windows packaging and GUI have not been tested in the Linux preparation environment. Linux build remains unchanged.
+The script downloads FFmpeg essentials from Gyan, runs tests and builds NSIS and portable targets in dist/. Windows builds also stage and bundle the official FluidSynth 2.5.7 x64 distribution (pinned SHA-256, all runtime libraries and licenses). It is used for offline KAR conversion; no SoundFont is redistributed. Automatic mode tries the Windows GM DLS bank and other available defaults. A custom SF2/SF3/DLS may be selected under MIDI / KAR. Before redistribution review FluidSynth and third-party LGPL/license requirements. For an offline build, point KARAJOY_FLUIDSYNTH_ZIP at the exact pinned official ZIP; the build still verifies its digest. Existing vendor/ffmpeg binaries are reused. Keep their license and corresponding source information when redistributing; review FFmpeg GPL obligations before public distribution. Downloads are not pinned or checksum-verified. Builds are unsigned; SmartScreen may warn. Windows packaging and GUI have not been tested in the Linux preparation environment. Linux build remains unchanged.
 
 ## Cross-build on Linux x86_64
 

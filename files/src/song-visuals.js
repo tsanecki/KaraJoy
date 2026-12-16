@@ -69,7 +69,7 @@ function createSongVisuals(report) {
   }
   function frame(id,key,factory,t) {
     let state = engines.get(id);
-    if (state && (state.key!==key || t<state.time || t-state.time>500) && !state.failed) {
+    if (state && (state.key!==key || t<state.time-32 || t-state.time>500) && !state.failed) {
       release(id);
       state = null;
     }
@@ -83,7 +83,10 @@ function createSongVisuals(report) {
         }
         const surface = document.createElement('canvas');
         surface.width=960; surface.height=540;
-        const gl = surface.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
+        // Butterchurn draws into WebGL, but the stage is a separate 2D
+        // canvas (also in the audience window). Keep the rendered buffer
+        // available for the copy, including on drivers that discard it.
+        const gl = surface.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:true});
         state = {key,surface,gl,time:-Infinity};
         engines.set(id,state);
         if (!gl) throw Error('Brak WebGL 2');
@@ -97,6 +100,7 @@ function createSongVisuals(report) {
       if (state.gl.isContextLost()) throw Error('Utracono kontekst WebGL');
       if (t-state.time>=32) {
         state.visualizer.render({audioLevels});
+        if (state.gl.isContextLost()) throw Error('Utracono kontekst WebGL');
         state.ctx.drawImage(state.surface,0,0);
         state.time=t;
       }

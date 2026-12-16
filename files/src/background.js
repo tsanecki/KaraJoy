@@ -8,15 +8,20 @@ const SongBackground = (() => {
   // Same background layers as the original eligibility check. Sprites and
   // text are overlays, not backgrounds; CDG and standalone video are protected.
   const fileLayer = layer => ['video','image','visualization','solid'].includes(layer.type);
+  // KAR and MID are audio (optionally with lyrics), not authored video.
+  // Recognize their origin even if the song has no lyrics layer at all.
+  const midiFormat = format => format==='KAR' || format==='MID';
   function ignoresFile(scene, settings, format) {
     return !!scene && normalize(settings).source==='none' && format!=='VIDEO' &&
       !scene.layers.some(l=>l.type==='cdg') &&
-      (format==='KFN' || scene.layers.some(l=>l.type==='lyrics'));
+      (format==='KFN' || midiFormat(format) || scene.layers.some(l=>l.type==='lyrics'));
   }
   function eligible(scene, settings, format) {
     if (!scene || format==='VIDEO' || scene.layers.some(l=>l.type==='cdg')) return false;
     // Default: respect author backgrounds even when they start later.
-    return ignoresFile(scene,settings,format) || !scene.layers.some(fileLayer);
+    // scene.background is just a base canvas color, not a file resource.
+    // In particular, an empty KAR/MID scene must not disable the fallback.
+    return !scene.layers.some(fileLayer) || ignoresFile(scene,settings,format);
   }
   function choose(settings, token, names) {
     const {mode,preset} = normalize(settings);

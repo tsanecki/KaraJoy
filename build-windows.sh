@@ -92,7 +92,8 @@ fi
 
 # --exe prepares the same files via npm run build:win.
 if [[ $mode != --exe ]]; then
-  step 'Prepare Windows yt-dlp and Deno'
+  step 'Prepare Windows FluidSynth, yt-dlp and Deno'
+  node scripts/prepare-fluidsynth.cjs
   node scripts/prepare-youtube.cjs
 fi
 
@@ -107,6 +108,7 @@ if [[ $mode == --release ]]; then
   node release.cjs prepare
   ./node_modules/.bin/electron-builder --config release-config.cjs --win nsis --x64 --publish never
   node scripts/prepare-youtube.cjs --check dist/windows-release/win-unpacked
+  node scripts/prepare-fluidsynth.cjs --check dist/windows-release/win-unpacked
   node release.cjs sign
   echo 'Ready in dist/windows-release. Run bash publish-windows.sh SSH_ALIAS separately.'
   exit 0
@@ -120,6 +122,7 @@ if [[ $mode == --zip ]]; then
     --config.win.signAndEditExecutable=false --config.directories.output="$output"
   step 'Validate package and create ZIP'
   node scripts/prepare-youtube.cjs --check "$output/win-unpacked"
+  node scripts/prepare-fluidsynth.cjs --check "$output/win-unpacked"
   python3 - "$output" "$version" <<'PYZIP'
 import pathlib, sys, zipfile
 out=pathlib.Path(sys.argv[1]); version=sys.argv[2]; app=out/'win-unpacked'
@@ -154,6 +157,7 @@ done
 npm run build:win -- --publish never --config.directories.output="$output"
 step 'Check output files and generate checksums'
 node scripts/prepare-youtube.cjs --check "$output/win-unpacked"
+node scripts/prepare-fluidsynth.cjs --check "$output/win-unpacked"
 (
   cd "$output"
   for name in Setup Portable; do

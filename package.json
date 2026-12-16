@@ -8,7 +8,7 @@
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
     "build": "electron-builder --linux AppImage",
-    "build:win": "node scripts/prepare-youtube.cjs && electron-builder --win nsis portable --x64",
+    "build:win": "node scripts/prepare-fluidsynth.cjs && node scripts/prepare-youtube.cjs && electron-builder --win nsis portable --x64",
     "build:mac": "electron-builder --mac",
     "convert": "node src/cli.cjs",
     "build:deb": "electron-builder --linux deb"
@@ -55,6 +55,10 @@
           "from": "vendor/youtube",
           "to": "youtube",
           "filter": ["yt-dlp.exe", "deno.exe", "versions.json", "licenses/**/*"]
+        },
+        {
+          "from": "vendor/fluidsynth",
+          "to": "fluidsynth"
         }
       ],
       "icon": "src/assets/karajoy-icon.ico"

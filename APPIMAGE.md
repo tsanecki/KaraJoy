@@ -45,3 +45,7 @@ przy zamknięciu i zamknij program. Przygotowanie zweryfikowanej kopii obok
 działającego pliku wymaga dodatkowego miejsca na pełny obraz. Dopiero po
 weryfikacji SHA-512 następuje podmiana. Uruchom ponownie i sprawdź wersję,
 ustawienia, odtwarzanie i kolejkę. W logach Apache sprawdź transfer i odpowiedzi 206.
+
+## KAR / MIDI
+
+Konwersja KAR wymaga lokalnego FluidSynth i banku GM. Na Debianie/Ubuntu: `sudo apt install fluidsynth fluid-soundfont-gm`. AppImage wykrywa zainstalowany silnik i banki systemowe, pozwala też wskazać własny SF2/SF3. Zainstalowany FFmpeg umożliwia bezstratną kompresję FLAC; inaczej powstaje WAV. Do odtwarzania przekonwertowanych KJ nie są potrzebne te narzędzia.

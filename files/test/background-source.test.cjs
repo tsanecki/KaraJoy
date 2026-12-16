@@ -7,16 +7,16 @@ const song=(background,format='KFN',s=scene)=>({base:'same-song',manifest:{exten
 const none={source:'none',mode:'none'},file={source:'file',mode:'plasma'};
 const plain=x=>JSON.parse(JSON.stringify(x));
 function visualHarness(){
- const created=[],drawn=[],chosen=[],errors=[];
+ const created=[],drawn=[],chosen=[],errors=[],contexts=[],copies=[],frames=[];
  const gl={getExtension:()=>null,isContextLost:()=>false};
  const env={SongBackground:B,Uint8Array,KaraPresets:{Alpha:()=>({name:'Alpha'}),Beta:()=>({name:'Beta'})},
-   butterchurn:{default:{createVisualizer:()=>({loadPreset(p){chosen.push(p.name)},render(){}})}},
+   butterchurn:{default:{createVisualizer:()=>({loadPreset(p){chosen.push(p.name)},render(){frames.push(true)}})}},
    document:{createElement(type){
-    const o={kind:type,paused:true,readyState:2,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true},getContext:k=>k==='webgl2'?gl:{drawImage(){}}};created.push(o);return o;
+    const o={kind:type,paused:true,readyState:2,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true},getContext(k,options){if(k==='webgl2'){contexts.push(options);return gl;}return {drawImage(surface){copies.push(surface);}}}};created.push(o);return o;
    }}};
  vm.createContext(env);vm.runInContext(source('song-visuals.js'),env);
  const v=env.createSongVisuals(e=>errors.push(e)),ctx={canvas:{width:1280,height:720},save(){},restore(){},drawImage(o){drawn.push(o.kind)}};
- return {v,ctx,drawn,created,chosen,errors};
+ return {v,ctx,drawn,created,chosen,errors,contexts,copies,frames};
 }
 test('background source is separate from visualization mode and preserves legacy defaults',()=>{
  assert.deepEqual(B.normalize(),{mode:'plasma',preset:''});
@@ -100,4 +100,58 @@ test('settings UI saves the source and mode together, and rolls both back on fai
  assert.equal(get('background-source').value,'file');assert.equal(get('background-mode').value,'preset');assert.equal(get('background-source').disabled,false);
  get('background-source').value='none';await get('background-source').onchange();assert.deepEqual(requests[0],{source:'none',mode:'preset',preset:'Alpha'});assert.equal(configs[0].source,'none');
  fail=true;get('background-source').value='file';get('background-mode').value='none';await get('background-source').onchange();assert.equal(get('background-source').value,'none');assert.equal(get('background-mode').value,'preset');assert.match(get('background-message').textContent,/Nie zapisano/);
+});
+
+test('KAR/MID use the configured fallback with or without lyrics, including saved songs in both windows',()=>{
+ const K=require('../src/kj.cjs'),Kar=require('../src/kar.cjs');
+ // Minimal SMF 0 with one note; optional FF05 timed lyric, not a graphics resource.
+ const header=Buffer.from('4d546864000000060000000101e0','hex');
+ const pair=Buffer.from('00903c64','hex'),end=Buffer.from('8360803c0000ff2f00','hex');
+ for(const hasLyrics of [false,true])for(const ext of ['kar','mid']){
+  const events=Buffer.concat([pair,...(hasLyrics?[Buffer.from('00ff05024869','hex')]:[]),end]);
+  const chunk=Buffer.alloc(8);chunk.write('MTrk');chunk.writeUInt32BE(events.length,4);
+  const bytes=Buffer.concat([header,chunk,events]),name='test.'+ext;
+  const k=K.decode(K.encode(Kar.build(bytes,name,Kar.inspect(bytes,name),{filename:'midi.wav',bytes:Buffer.from('WAV fixture'),synth:'test',soundfont:'test.sf2'})));
+  assert.equal(k.scene.layers.length,hasLyrics?1:0);
+  assert.equal(k.manifest.extensions.source.format,'KAR');
+  assert.ok(k.manifest.assets.every(a=>a.mime.startsWith('audio/')));
+  // A canvas color (including black) is not an authored background layer.
+  k.scene.background='#000000';
+  const a=visualHarness(),b=visualHarness(),d={...k,base:'same-midi',background:{source:'file',mode:'preset',preset:'Alpha'}};
+  // Switching from a song with an author background must not carry its state over.
+  a.v.load(song(file));a.v.load(d);b.v.load(d);
+  a.v.capture({getByteTimeDomainData:x=>x.fill(143)});
+  const packet=plain(a.v.packet(false));assert.equal(packet.samples[0],143);
+  b.v.receive(packet);
+  a.v.draw(a.ctx,1000);b.v.draw(b.ctx,1000);
+  assert.deepEqual(a.chosen,['Alpha']);assert.deepEqual(a.chosen,b.chosen);
+  assert.deepEqual(a.drawn,['canvas']);assert.deepEqual(a.drawn,b.drawn);
+  assert.equal(a.contexts[0].preserveDrawingBuffer,true);assert.equal(b.contexts[0].preserveDrawingBuffer,true);
+  for(const source of ['file','none'])for(const mode of ['none','plasma','preset','random']){
+   const count=a.drawn.length;a.v.configure({source,mode,preset:'Beta'});a.v.draw(a.ctx,1100+count*40);
+   assert.equal(a.drawn.length,count+(mode==='none'?0:1));
+   if(mode==='plasma')assert.equal(a.drawn.at(-1),'video');
+   if(mode==='preset'||mode==='random')assert.equal(a.drawn.at(-1),'canvas');
+  }
+  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+ }
+});
+test('MIDI-origin songs without lyrics may ignore an edited KJ background, but preserve it in file mode',()=>{
+ for(const format of ['KAR','MID']){
+  const s={background:'#000000',layers:[solid]},h=visualHarness();
+  h.v.load(song({mode:'preset',preset:'Alpha'},format,s));
+  h.v.draw(h.ctx,100);assert.equal(h.drawn.length,0);assert.equal(h.v.hideLayer(solid),false);
+  h.v.configure({source:'none',mode:'preset',preset:'Alpha'});
+  h.v.draw(h.ctx,200);assert.deepEqual(h.drawn,['canvas']);assert.equal(h.v.hideLayer(solid),true);
+  h.v.configure({mode:'preset',preset:'Alpha'});
+  h.v.draw(h.ctx,300);assert.equal(h.drawn.length,1);assert.equal(h.v.hideLayer(solid),false);
+ }
+});
+test('MilkDrop copies a retained WebGL frame and tolerates small backwards clock jitter without recreating the visualizer',()=>{
+ const h=visualHarness();h.v.load(song({mode:'preset',preset:'Alpha'},'KAR',{layers:[]}));
+ h.v.draw(h.ctx,1000);assert.equal(h.contexts.length,1);assert.equal(h.contexts[0].preserveDrawingBuffer,true);
+ assert.equal(h.contexts[0].premultipliedAlpha,false);assert.equal(h.copies.length,1);assert.equal(h.frames.length,1);
+ h.v.draw(h.ctx,990);assert.equal(h.contexts.length,1);assert.equal(h.copies.length,1);assert.equal(h.drawn.length,2);
+ h.v.draw(h.ctx,1034);assert.equal(h.frames.length,2);assert.equal(h.copies.length,2);
+ h.v.draw(h.ctx,0);assert.equal(h.contexts.length,2);assert.equal(h.copies.length,3);assert.deepEqual(h.errors,[]);
 });
