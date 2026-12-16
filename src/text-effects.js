@@ -22,9 +22,63 @@ function movingRowOffsets(active,l,t){
  let before=0,after=weights.reduce((sum,w)=>sum+w,0);
  return weights.map(w=>{after-=w;const offset=(before-after)/2;before+=w;return offset;});
 }
-function segmentTransform(c,p,t){if(!c||t<p.start||t>=p.end)return transform([0,0,0,0]);const elapsed=t-p.start;const phase=c.repeat==='repeat'?(elapsed%c.duration)/c.duration:clamp(elapsed/c.duration);return transform(sample(c,phase));}
+// KFN reference measurements in scene pixels and song milliseconds.
+// Keep layout independent of frame rate, seeking and the number of neighbours.
+function kfnRows(l,t){
+ const rows=l.lines,kind=l.kfnLayout;
+ if(!rows.length)return [];
+ if(kind==='caption'){
+  const start=rows[0].start-1500,end=rows.at(-1).end+600;
+  if(t<start||t>end)return [];
+  const step=l.fontSize*1.5;
+  return rows.map((row,i)=>({row,y:(i-(rows.length-1)/2-(l.lineCount>rows.length ? 0.5 : 0))*step,
+   opacity:clamp(Math.min(t-start,end-t)/600)}));
+ }
+ const result=[];
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],last=row.segments.at(-1);
+  if(!last)continue;
+  if(kind==='scroll'){
+   const speed=number(l.kfnSpeed)?clamp(l.kfnSpeed,.25,4):1;
+   const delta=((row.start+last.start)/2-t)*speed;
+   if(Math.abs(delta)>5000)continue;
+   result.push({row,y:delta*.048-36,opacity:l.fadeIn||l.fadeOut?clamp((5000-Math.abs(delta))/600):1});
+  }else if(kind==='voice'){
+   const prev=rows[i-1]?.segments.at(-1),next=rows[i+1];
+   const start=Math.max(row.start-1500,prev?(prev.start+row.start)/2:-Infinity);
+   const end=Math.min(last.start+1500,next?(last.start+next.start)/2:Infinity);
+   if(t<start||t>=end)continue;
+   const fade=Math.min(500,(end-start)/2);
+   result.push({row,y:0,opacity:clamp(Math.min(t-start,end-t)/fade)});
+  }
+ }
+ return result;
+}
+// The next vocal onset can be minutes away. Bound the final colour sweep
+// without changing the note data used by the timing guides.
+function kfnHighlight(kind,p,row,t){
+ // The moving preset switches whole syllables close to the next cue,
+ // whereas the stationary second voice fills progressively.
+ if(kind==='scroll')return t>=Math.max(p.start-200,Math.min(p.end,p.start+650)-220)?1:0;
+ const duration=Math.min(p.end-p.start,p===row.segments.at(-1)?800:Infinity);
+ return clamp((t+300-p.start)/Math.max(1,duration));
+}
+// A repeating cue may outlive the inferred note-off before a long rest.
+// Only the last syllable can continue, through its visible tail. Never
+// reactivate an earlier word when the selected effect changes.
+function lyricTransform(l,row,p,t){
+ const c=l.activeEffect;
+ if(l.kfnLayout==='scroll'&&c?.repeat==='repeat'){
+  const event=l.textEffects?.events?.find(e=>e.property==='activeEffect'&&e.value===c);
+  if(event&&event.t>p.start)return transform([0,0,0,0]);
+  if(event&&p===row.segments.at(-1))
+   return segmentTransform(c,p,t,Math.max(p.end,(row.start+p.start)/2+l.lookAhead));
+ }
+ return segmentTransform(c,p,t);
+}
+function segmentTransform(c,p,t,end=p.end){if(!c||t<p.start||t>=end)return transform([0,0,0,0]);const elapsed=t-p.start;const phase=c.repeat==='repeat'?(elapsed%c.duration)/c.duration:clamp(elapsed/c.duration);return transform(sample(c,phase));}
 function mix(a,b,f){if(number(a)&&number(b))return a+(b-a)*f;if(color(a)&&color(b)){const x=a.slice(1).padEnd(8,'F'),y=b.slice(1).padEnd(8,'F');return '#'+[0,2,4,6].map(i=>Math.round(parseInt(x.slice(i,i+2),16)*(1-f)+parseInt(y.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');}return f>=1?b:a;}
 function style(l,t){const p=l.textEffects;if(!p)return l;const s={...l};for(const k of [...Object.keys(styles),'frame','lineCount'])if(Object.hasOwn(p,k))s[k]=p[k];const defaults={aspectRatio:1,depth:0,offsetX:0,offsetY:0,highlightMode:'wipe',fill:'#ffffff',highlight:'#ffe25a',outline:'#000000',activeOutline:'#000000'};const running=new Map();const at=(r,time)=>mix(r.from,r.to,ease(r.duration?clamp((time-r.t)/r.duration):1,r.easing));for(const e of p.events||[]){if(e.t>t)break;const prev=running.get(e.property);running.set(e.property,{from:prev?at(prev,e.t):s[e.property]??defaults[e.property],to:e.value,t:e.t,duration:e.duration,easing:e.easing});}for(const [k,r] of running)s[k]=at(r,t);return s;}
 const highlight=(mode,p,t)=>mode==='block'?(t>=p.start?1:0):clamp((t-p.start)/Math.max(1,p.end-p.start));
-const api={validate,sample,project,rowTransform,movingRowOffsets,segmentTransform,style,highlight,ease,easingNames};if(typeof module!=='undefined')module.exports=api;else root.TextEffects=api;
+const api={lyricTransform,kfnRows,kfnHighlight,validate,sample,project,rowTransform,movingRowOffsets,segmentTransform,style,highlight,ease,easingNames};if(typeof module!=='undefined')module.exports=api;else root.TextEffects=api;
 })(globalThis);

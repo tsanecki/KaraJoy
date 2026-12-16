@@ -16,7 +16,38 @@ function tokens(l){return [...l.matchAll(/([^ /]+)([ /]*)/g)].map(([,w,s])=>w===
 // KFN colors are interpreted as RRGGBB[AA]; pixel/layout mapping is approximate.
 function color(value,fallback){return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value||'')?value.toUpperCase():fallback}
 function on(value){return value==='1'||value==='-1'}
-function lyricStyle(s,index){const [family,rawSize]= (s.get('font')||'').split('*');const size=Number(rawSize);const offsetX=Number(s.get('offsetx')||0),offsetY=Number(s.get('offsety')||0);const frame=/^Frame(\d+)$/i.exec(s.get('frametype')||'');const credits=s.get('id')==='2';const trajectory=(s.get('trajectory')||'').split('*')[0];return {x:640+(Number.isFinite(offsetX)?offsetX:0),y:Math.max(70,Math.min(650,(credits?360:360+index*110)+(Number.isFinite(offsetY)?offsetY:0))),fontSize:Number.isFinite(size)&&size>0?Math.min(160,Math.max(12,size*2.5)):56,...(family&&/^[\p{L}\p{N} _.-]{1,80}$/u.test(family)?{fontFamily:family}:{}),fill:color(s.get('inactivecolor'),'#FFFFFF'),highlight:color(s.get('activecolor'),'#FFE25A'),outline:color(s.get('inactiveframecolor')||s.get('framecolor'),'#000000'),activeOutline:color(s.get('framecolor'),'#000000'),outlineWidth:frame?Math.min(12,+frame[1]*2):5,alignment:({left:'left',right:'right',center:'center'})[(s.get('alignment')||'').toLowerCase()]||'center',lookAhead:1500,hold:200,...(on(s.get('isfade'))?{fadeIn:400,fadeOut:200}:{}),...(trajectory==='PlainBottomToTop'?{enterOffsetY:50,exitOffsetY:-50}:{}),...(credits?{lookAhead:0}: {})}}
+// Calibrated against a 1280x720-normalized KFN capture. Do not override
+// changes to the trajectory itself or normal paged lyrics.
+function kfnLayout(s){
+ const events=[...s].filter(([key])=>/^anim\d+$/.test(key));
+ if(Number(s.get('nbanim')||0)!==events.length)return;
+ if(events.length&&(s.get('id')!=='1'||events.some(([,raw])=>
+    !raw.split('|').slice(1).every(a=>/^(ChgColActiveColor:|ChgSelTextEffect:Trajectory=(LittleShake|NoEffect)(\*|$))/.test(a)))))return;
+ if(s.get('id')==='1'){
+  const [name,...args]=(s.get('trajectory')||'').split('*');
+  if(name==='PlainBottomToTop'&&Number(args[0]??1)>=.25&&Number(args[0]??1)<=4&&args.slice(1).every(x=>Number(x)===1)&&
+     !['linecount','preview','fixed'].some(k=>s.has(k))&&
+     (!s.has('seltexteffect')||s.get('seltexteffect').split('*')[0]==='NoEffect'))return 'scroll';
+ }
+ if(s.get('id')!=='2'||s.get('fixed')!=='0'||s.get('preview')!=='0'||s.has('trajectory'))return;
+ const count=Number(s.get('linecount'));
+ if(count===1&&s.has('activecolor')&&s.get('activecolor')!==s.get('inactivecolor'))return 'voice';
+ if(count>1&&count<=64&&s.has('activecolor')&&s.get('activecolor')===s.get('inactivecolor')&&
+    indexed(s,'text').filter(x=>x.trim()).length<=count)return 'caption';
+}
+function lyricStyle(s,index){
+ const style=baseLyricStyle(s,index),layout=kfnLayout(s);
+ if(!layout)return style;
+ const offset=Number(s.get('offsety')||0);
+ style.y=Math.max(60,Math.min(660,360-(Number.isFinite(offset)?offset:0)*1.5));
+ style.fontWeight='normal';
+ style.fontSize=Math.max(12,style.fontSize*.8);
+ style.kfnLayout=layout;
+ if(layout==='scroll')style.kfnSpeed=Number(s.get('trajectory').split('*')[1]??1);
+ style.lookAhead=layout==='scroll'?Math.round(5000/style.kfnSpeed):1500;
+ return style;
+}
+function baseLyricStyle(s,index){const [family,rawSize]= (s.get('font')||'').split('*');const size=Number(rawSize);const offsetX=Number(s.get('offsetx')||0),offsetY=Number(s.get('offsety')||0);const frame=/^Frame(\d+)$/i.exec(s.get('frametype')||'');const credits=s.get('id')==='2';const trajectory=(s.get('trajectory')||'').split('*')[0];return {x:640+(Number.isFinite(offsetX)?offsetX:0),y:Math.max(70,Math.min(650,(credits?360:360+index*110)+(Number.isFinite(offsetY)?offsetY:0))),fontSize:Number.isFinite(size)&&size>0?Math.min(160,Math.max(12,size*2.5)):56,...(family&&/^[\p{L}\p{N} _.-]{1,80}$/u.test(family)?{fontFamily:family}:{}),fill:color(s.get('inactivecolor'),'#FFFFFF'),highlight:color(s.get('activecolor'),'#FFE25A'),outline:color(s.get('inactiveframecolor')||s.get('framecolor'),'#000000'),activeOutline:color(s.get('framecolor'),'#000000'),outlineWidth:frame?Math.min(12,+frame[1]*2):5,alignment:({left:'left',right:'right',center:'center'})[(s.get('alignment')||'').toLowerCase()]||'center',lookAhead:1500,hold:200,...(on(s.get('isfade'))?{fadeIn:400,fadeOut:200}:{}),...(trajectory==='PlainBottomToTop'?{enterOffsetY:50,exitOffsetY:-50}:{}),...(credits?{lookAhead:0}: {})}}
 // Legacy opacity-only helper retained for API/regression tests. The importer now uses kfn-media.cjs.
 function mediaOpacity(s,field,effect,n,warnings){
  const initial=color(s.get(field),'#FFFFFFFF');const alpha=c=>c.length===9?parseInt(c.slice(7),16)/255:1;
@@ -38,7 +69,8 @@ function mediaOpacity(s,field,effect,n,warnings){
 // A blank source row is a stronger break cue; do not cap intra-line notes,
 // static title/credit layers, native KJ, or normal short line transitions.
 function shortenKfnLineEnds(lines,rowIndices,rows,section){
- if(section.get('id')!=='1'||(section.get('trajectory')||'').split('*')[0]==='Still')return [];
+ const voice=kfnLayout(section)==='voice';
+ if(!voice&&(section.get('id')!=='1'||(section.get('trajectory')||'').split('*')[0]==='Still'))return [];
  const changes=[];
  for(let i=0;i<lines.length;i++){
   const r=lines[i],last=r.segments.at(-1),next=lines[i+1];
