@@ -5,7 +5,7 @@ const AudioOutput=(()=>{
   const id=raw?.deviceId;
   const deviceId=typeof id==='string'&&id.length<=512&&!/[\x00-\x1f\x7f]/.test(id)&&id!=='default'?id:'';
   const n=typeof raw?.delayMs==='number'&&Number.isFinite(raw.delayMs)?raw.delayMs:0;
-  return {deviceId,delayMs:Math.max(-limit,Math.min(limit,Math.round(n/step)*step))};
+  return {deviceId,hideTrackNames:raw?.hideTrackNames!==false,delayMs:Math.max(-limit,Math.min(limit,Math.round(n/step)*step))};
  }
  // Delay is real-world milliseconds: positive means picture follows late sound.
  function visualTime(ms,delayMs,rate=1,duration=Infinity){return Math.max(0,Math.min(Number.isFinite(duration)&&duration>=0?duration:Infinity,(Number.isFinite(ms)?ms:0)-normalize({delayMs}).delayMs*(Number.isFinite(rate)&&rate>0?rate:1)));}

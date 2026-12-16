@@ -10,7 +10,7 @@ port=${2-$default_port}
 node release.cjs verify
 version=$(node -p 'require("./package.json").version')
 exe="KaraJoy-$version-Setup-x64.exe"
-cd dist/windows-x86
+cd dist/windows-release
 ssh -p "$port" "$host" "mkdir -p '$remote' && mkdir '$remote/.publish-lock'"
 cleanup() { ssh -p "$port" "$host" "rmdir '$remote/.publish-lock'" || true; }
 trap cleanup EXIT
