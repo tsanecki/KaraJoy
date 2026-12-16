@@ -108,3 +108,16 @@
 #yt-form>div{text-align:right}
 #yt-message{color:#ffd39e;overflow-wrap:anywhere}
 #yt-add{background:#137b6b}
+
+.yt-config{display:grid;gap:12px;max-width:860px;margin-top:12px}
+.yt-config small,.yt-heading{color:#afbed8}
+.yt-actions,.yt-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.yt-heading{justify-content:space-between}
+#yt-path{flex:1 1 270px;min-width:0;padding:9px;border:1px solid #455979;border-radius:6px;color:#e3edff;background:#10182c;font:13px monospace}
+.yt-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.yt-tools div{background:#10182c;padding:10px 12px;border-radius:8px;font-size:13px;color:#b5c5df}
+.yt-tools output{display:block;margin-top:5px;font-weight:600;overflow-wrap:anywhere}
+#yt-check{background:#137b6b;margin-left:auto}
+.yt-tools output,#yt-config-status{color:#55dfc1;font-variant-numeric:tabular-nums}
+#yt-config-status{margin:0;font-size:13px}
+#yt-settings .failed{color:#ffb6a4}

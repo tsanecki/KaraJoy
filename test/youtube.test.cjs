@@ -79,6 +79,9 @@ test('abort pending, delete partial and failed downloads, retry',async t=>{
 test('subprocess uses canonical URL and private cwd, no shell; file removed on close',
   {skip: process.platform==='win32'},async t=>{
   const dir=await temp(t);
+  const previous=process.env.KARAJOY_YTDLP;
+  process.env.KARAJOY_YTDLP=path.join(dir,'yt-dlp');
+  t.after(()=>{if(previous===undefined)delete process.env.KARAJOY_YTDLP;else process.env.KARAJOY_YTDLP=previous;});
   const old=process.env.PATH;
   t.after(()=>{process.env.PATH=old;});
   await fs.writeFile(path.join(dir,'yt-dlp'),`#!/usr/bin/env node
@@ -98,6 +101,9 @@ fs.writeFileSync('video.mp4',JSON.stringify(process.argv.slice(2)));
 test('yt-dlp diagnostics include exit status and cause, redact URLs, distinguish skipped files',
   {skip: process.platform==='win32'}, async t=>{
   const dir=await temp(t);
+  const previous=process.env.KARAJOY_YTDLP;
+  process.env.KARAJOY_YTDLP=path.join(dir,'yt-dlp');
+  t.after(()=>{if(previous===undefined)delete process.env.KARAJOY_YTDLP;else process.env.KARAJOY_YTDLP=previous;});
   const old=process.env.PATH;
   t.after(()=>{process.env.PATH=old;});
   process.env.PATH=dir+path.delimiter+old;

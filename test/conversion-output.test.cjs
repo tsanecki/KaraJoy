@@ -13,8 +13,19 @@ test('main IPC honors export setting for library playback and legacy open withou
  const source=path.join(songs,'demo.kfn'),audio=path.join(songs,'Artist - Title.mp3'),cdg=path.join(songs,'Artist - Title.cdg');await fs.copyFile(path.join(__dirname,'../examples/demo.kfn'),source);await fs.writeFile(audio,'abc');await fs.writeFile(cdg,Buffer.alloc(24));await fs.writeFile(path.join(config,'settings.json'),JSON.stringify({directories:[songs]}));
  const Module=require('node:module'),original=Module._load,handlers=new Map(),events=[];let ready,main,selected;
  class Window{constructor(){main=this;this.webContents={setWindowOpenHandler(){},on(){},once(){},send(name,d){events.push({name,d});}};}on(){}loadFile(){}isDestroyed(){return false;}}
- const electron={app:{whenReady:()=>({then:fn=>{ready=fn;}}),getPath:()=>config,quit(){}},BrowserWindow:Window,dialog:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]}),showSaveDialog:async()=>{throw Error('unexpected save dialog');}},ipcMain:{handle:(name,fn)=>handlers.set(name,fn),on(){}},protocol:{registerSchemesAsPrivileged(){},handle(){}},screen:{}};
+ const appEvents=new (require('node:events').EventEmitter)();
+ const electron={app:Object.assign(appEvents,{whenReady:()=>({then:fn=>{ready=fn;}}),getPath:()=>config,quit(){appEvents.emit('quit');}}),BrowserWindow:Window,dialog:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]}),showSaveDialog:async()=>{throw Error('unexpected save dialog');}},ipcMain:{handle:(name,fn)=>handlers.set(name,fn),on(){}},protocol:{registerSchemesAsPrivileged(){},handle(){}},screen:{}};
  const mainPath=require.resolve('../src/main.cjs');try{Module._load=function(name,...args){return name==='electron'?electron:original.call(this,name,...args)};require(mainPath);}finally{Module._load=original;}t.after(()=>delete require.cache[mainPath]);await ready();
+ assert.ok(appEvents.listenerCount('before-quit')>0);
+ t.after(async()=>{
+   let prevented=false;
+   const quit=require('node:events').once(appEvents,'quit',{signal:AbortSignal.timeout(5000)});
+   appEvents.emit('before-quit',{preventDefault(){prevented=true;}});
+   assert.equal(prevented,true);
+   await quit;
+   // The second quit request must pass through without another cleanup cycle.
+   appEvents.emit('before-quit',{preventDefault(){assert.fail('recursive quit');}});
+ });
  const invoke=(name,...args)=>handlers.get(name)({sender:main.webContents},...args),done=()=>events.filter(x=>x.name==='import-progress'&&x.d.stage==='done').at(-1)?.d.output;
  assert.equal((await invoke('settings:get')).library.saveConverted,false);const library=await invoke('library:scan'),kfn=library.songs.find(s=>s.format==='KFN'),cd=library.songs.find(s=>s.format==='CDG');assert.ok(kfn&&cd);
  await invoke('library:play',kfn.id);assert.equal(done().state,'disabled');await assert.rejects(fs.stat(path.join(songs,'demo.kj')),{code:'ENOENT'});

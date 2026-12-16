@@ -31,7 +31,9 @@ function trusted(e,w){if(!w||e.sender!==w.webContents)throw Error('Unauthorized 
 const Youtube=require('./youtube.cjs');
 app.whenReady().then(async()=>{
  const root=path.join(app.getPath('userData'),'youtube-temp');
- const cache=Youtube.createCache(root);
+ const Tools=require('./youtube-tools.cjs');
+ const cache=Youtube.createCache(root,(key,dir,signal)=>
+   Youtube.download(key,dir,signal,settings.get().youtube));
  const ready=Youtube.sweep(root).then(()=>true,()=>false);
  let closing=false;
  app.on('before-quit',e=>{
@@ -91,6 +93,36 @@ ipcMain.on('queue-session:save',(e,data)=>{try{trusted(e,main);queueSession.save
 ipcMain.handle('queue-session:confirm-clear',async(e,count)=>{trusted(e,main);if(!Number.isInteger(count)||count<1||count>1000)throw Error('Nieprawidłowa liczba występów');const answer=await dialog.showMessageBox(main,{type:'warning',buttons:['Wyczyść','Anuluj'],defaultId:1,cancelId:1,message:'Wyczyścić kolejkę?',detail:`Usunięte zostaną wszystkie oczekujące występy (${count}). Bieżący występ i pliki utworów pozostaną bez zmian.`});return answer.response===0;});
 ipcMain.handle('queue-session:export',async(e,data)=>{trusted(e,main);const clean=Queue.session(data);const d=await dialog.showSaveDialog(main,{title:'Zapisz kolejkę występów',defaultPath:'KaraJoy-kolejka.kjq',filters:[{name:'Kolejka KaraJoy',extensions:['kjq']}]});if(d.canceled||!d.filePath)return false;Sessions.write(d.filePath,clean);return true;});
 ipcMain.handle('queue-session:import',async(e,replace)=>{trusted(e,main);const d=await dialog.showOpenDialog(main,{title:'Wczytaj kolejkę występów',properties:['openFile'],filters:[{name:'Kolejka KaraJoy',extensions:['kjq','json']}]});if(d.canceled)return null;const data=Sessions.read(d.filePaths[0]);if(replace===true){const answer=await dialog.showMessageBox(main,{type:'question',buttons:['Wczytaj i zastąp','Anuluj'],defaultId:1,cancelId:1,message:'Zastąpić bieżącą kolejkę wczytaną kolejką?',detail:'Dotychczasowe oczekujące występy zostaną zastąpione.'});if(answer.response!==0)return null;}return data;});
+// Only a native file selection can introduce a new executable path.
+let pickedYoutube='';
+function youtubePrefs(e,value){
+  trusted(e,main);
+  const saved=Tools.preferences(settings.get().youtube);
+  if(value==null)return saved;
+  const prefs=Tools.preferences(value);
+  if(prefs.path && prefs.path!==pickedYoutube && prefs.path!==saved.path)
+    throw Error('Wybierz program przyciskiem „Wybierz plik”.');
+  return prefs;
+}
+ipcMain.handle('youtube:pick',async e=>{
+  trusted(e,main);
+  const d=await dialog.showOpenDialog(main,{title:'Wybierz yt-dlp',properties:['openFile'],
+    ...(process.platform==='win32'?{filters:[{name:'yt-dlp',extensions:['exe']}]}:{})});
+  if(d.canceled)return null;
+  const file=d.filePaths[0];
+  if(!/^yt-dlp(?:[_-][a-z0-9._-]+)?(?:\.exe)?$/i.test(path.basename(file)))
+    throw Error('Wybierz plik wykonywalny yt-dlp lub yt-dlp.exe.');
+  pickedYoutube=file;
+  return file;
+});
+ipcMain.handle('youtube:inspect',(e,value,full)=>Tools.inspect(youtubePrefs(e,value),full===true));
+ipcMain.handle('youtube:save',async(e,value)=>{
+  const prefs=youtubePrefs(e,value);
+  const before=Tools.preferences(settings.get().youtube);
+  await settings.update(s=>({...s,youtube:prefs}));
+  if(before.path!==prefs.path||before.quality!==prefs.quality)cache.refreshPending();
+  return prefs;
+});
 ipcMain.handle('settings:get',e=>{trusted(e,main);return {...settings.get(),warning:settingsWarning};});
 ipcMain.handle('settings:audio',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,audio:require('./audio-output.js').normalize(value)}));});
 ipcMain.handle('settings:lyrics',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,lyrics:LyricGuides.normalize(value)}));});

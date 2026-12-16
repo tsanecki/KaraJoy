@@ -36,7 +36,7 @@ test('paste, drag, persistence, mixed MP4 and YouTube controls and cleanup',asyn
     async youtubeRetain(a,b){retained.push([a,b]);},
     async youtubePlay(key){played.push(key);return manifest(key);},
     async playLibrary(key){played.push(key);return manifest();}};
-  const context=vm.createContext({window,document:{body:el('body'),getElementById:el,
+  const context=vm.createContext({window,document:{body:el('body'),getElementById:el,querySelector:el,
     createElement:()=>new Element(),addEventListener(){}},location:{search:''},URLSearchParams,
     HTMLVideoElement:Element,Event,CustomEvent,performance,setInterval(){},requestAnimationFrame(){},
     IdleBackground:{create(){}},MilkDrop:{silence(){}},InstrumentalBreaks:{compile(){}},

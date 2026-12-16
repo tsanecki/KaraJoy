@@ -52,27 +52,14 @@ function diagnostic(text) {
   return (errors.length ? errors : lines).slice(-2).join(' · ').slice(-700);
 }
 
-async function executable() {
-  const override = process.env.KARAJOY_YTDLP;
-  if (override && !path.isAbsolute(override))
-    throw Error('KARAJOY_YTDLP musi zawierać pełną ścieżkę do programu.');
-  const name = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
-  const dirs = (process.env.PATH || '').split(path.delimiter).filter(d=>path.isAbsolute(d));
-  if (process.platform === 'linux') dirs.unshift(path.join(require('node:os').homedir(),'.local','bin'));
-  for (const candidate of override ? [override] : dirs.map(d=>path.join(d,name))) {
-    try {
-      if (!(await fs.stat(candidate)).isFile()) continue;
-      await fs.access(candidate,fs.constants.X_OK);
-      return candidate;
-    } catch { /* try next directory */ }
-  }
-  throw Error(override ? 'Brak pliku lub uprawnień do wykonania: '+override : 'Nie znaleziono yt-dlp w PATH.');
-}
+const Tools=require('./youtube-tools.cjs');
 
 // Only a reconstructed watch URL ever reaches the subprocess. No shell or user config.
-async function download(key, dir, signal) {
+async function download(key, dir, signal, prefs={}) {
   const url = canonical(key);
-  const bin = await executable();
+  const tools=await Tools.resolve(prefs);
+  const bin=tools.yt;
+  if(!bin)throw Error('Nie znaleziono yt-dlp. Sprawdź Ustawienia → YouTube.');
   signal.throwIfAborted();
   console.info('[KaraJoy YT] '+bin);
   return new Promise((resolve, reject) => {
@@ -80,12 +67,7 @@ async function download(key, dir, signal) {
       '--match-filter','!is_live & !is_upcoming',
       '--socket-timeout','20','--retries','2','--fragment-retries','2',
       '--max-filesize','1G','--abort-on-unavailable-fragments',
-      '-f',[
-        'bv[ext=mp4][vcodec^=avc1][height<=1080]+ba[ext=m4a]',
-        'b[ext=mp4][vcodec^=avc1]',
-        'bv[ext=webm][height<=1080]+ba[ext=webm]',
-        'b[ext=webm]','b[ext=mp4]'
-      ].join('/'),
+      ...Tools.options(tools,prefs.quality),
       '-o','video.%(ext)s','--',url];
     const child = spawn(bin, args, {cwd:dir, windowsHide:true, stdio:['ignore','pipe','pipe'],
       detached:process.platform !== 'win32'});
@@ -149,6 +131,13 @@ async function sweep(root) {
 }
 function createCache(root, run = download) {
   const jobs = new Map(), disposing = new Set();
+  let activeKey=null,nextKey=null;
+  function refreshPending(){
+    if(nextKey && nextKey!==activeKey){
+      release(nextKey);
+      get(nextKey).catch(()=>{});
+    }
+  }
   function release(key) {
     const job = jobs.get(key);
     if (!job) return;
@@ -186,6 +175,7 @@ function createCache(root, run = download) {
   function retain(active,next) {
     if (active) canonical(active);
     if (next) canonical(next);
+    activeKey=active;nextKey=next;
     for (const key of jobs.keys()) if (key !== active && key !== next) release(key);
     if (next && next !== active) get(next).catch(()=>{}); // retry on demand
   }
@@ -193,6 +183,6 @@ function createCache(root, run = download) {
     retain(null,null);
     await Promise.all([...disposing]);
   }
-  return {get,retain,release,close};
+  return {get,retain,release,close,refreshPending};
 }
-module.exports = {videoId,canonical,resolve,createCache,sweep};
+module.exports = {videoId,canonical,resolve,createCache,sweep,download};

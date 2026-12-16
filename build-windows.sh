@@ -90,6 +90,12 @@ PY
   cp -a "$tmp/vendor/." "$vendor/"
 fi
 
+# --exe prepares the same files via npm run build:win.
+if [[ $mode != --exe ]]; then
+  step 'Prepare Windows yt-dlp and Deno'
+  node scripts/prepare-youtube.cjs
+fi
+
 step 'Install Node dependencies'
 if [[ -f package-lock.json ]]; then npm ci --include=dev; else npm install --include=dev; fi
 step 'Run host regression tests'
@@ -100,6 +106,7 @@ if [[ $mode == --release ]]; then
   step 'Build NSIS x64 for signed differential updates'
   node release.cjs prepare
   ./node_modules/.bin/electron-builder --config release-config.cjs --win nsis --x64 --publish never
+  node scripts/prepare-youtube.cjs --check dist/windows-release/win-unpacked
   node release.cjs sign
   echo 'Ready in dist/windows-release. Run bash publish-windows.sh SSH_ALIAS separately.'
   exit 0
@@ -112,6 +119,7 @@ if [[ $mode == --zip ]]; then
   ./node_modules/.bin/electron-builder --win --x64 --dir --publish never \
     --config.win.signAndEditExecutable=false --config.directories.output="$output"
   step 'Validate package and create ZIP'
+  node scripts/prepare-youtube.cjs --check "$output/win-unpacked"
   python3 - "$output" "$version" <<'PYZIP'
 import pathlib, sys, zipfile
 out=pathlib.Path(sys.argv[1]); version=sys.argv[2]; app=out/'win-unpacked'
@@ -145,6 +153,7 @@ for name in Setup Portable; do
 done
 npm run build:win -- --publish never --config.directories.output="$output"
 step 'Check output files and generate checksums'
+node scripts/prepare-youtube.cjs --check "$output/win-unpacked"
 (
   cd "$output"
   for name in Setup Portable; do

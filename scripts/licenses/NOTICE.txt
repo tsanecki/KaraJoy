@@ -1,0 +1,10 @@
+yt-dlp.exe (2026.12.12) is the upstream standalone Windows release.
+The packaged executable includes GPLv3+ components. See GPL-3.txt and the
+upstream release and dependency notices. The Unlicense in yt-dlp.txt applies
+to the project's own code.
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12
+https://github.com/yt-dlp/yt-dlp/tree/2026.12.12#license
+
+Deno v2.9.9 (Windows x64), MIT. See Deno.txt.
+https://github.com/denoland/deno/tree/v2.9.9
+https://github.com/denoland/deno/releases/tag/v2.9.9

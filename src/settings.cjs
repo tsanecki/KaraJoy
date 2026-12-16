@@ -5,7 +5,7 @@ const AudioOutput=require('./audio-output.js');
 const LyricGuides=require('./lyric-guides.js');const Queue=require('./queue.js');const LibraryView=require('./library-view.js');
 function normalize(raw={}){
  const directories=[...new Set((Array.isArray(raw?.directories)?raw.directories:[]).filter(p=>typeof p==='string'&&path.isAbsolute(p)&&!p.includes('\0')).map(p=>path.normalize(p)))].slice(0,128);
- return {version:1,directories,...(raw?.background==null?{}:{background:require('./background.js').normalize(raw.background)}),lyrics:LyricGuides.normalize(raw?.lyrics),queue:Queue.preferences(raw?.queue),library:LibraryView.preferences(raw?.library),audio:AudioOutput.normalize(raw?.audio)};
+ return {version:1,directories,...(raw?.youtube?{youtube:require('./youtube-tools.cjs').preferences(raw.youtube)}:{}),...(raw?.background==null?{}:{background:require('./background.js').normalize(raw.background)}),lyrics:LyricGuides.normalize(raw?.lyrics),queue:Queue.preferences(raw?.queue),library:LibraryView.preferences(raw?.library),audio:AudioOutput.normalize(raw?.audio)};
 }
 function createStore(file){
  let value=normalize(),queue=Promise.resolve();

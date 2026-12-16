@@ -1,4 +1,7 @@
 const {contextBridge,ipcRenderer,webUtils}=require('electron');contextBridge.exposeInMainWorld('kara',{
+  youtubeInspect:(prefs,full)=>ipcRenderer.invoke('youtube:inspect',prefs,full),
+  youtubePick:()=>ipcRenderer.invoke('youtube:pick'),
+  youtubeSave:prefs=>ipcRenderer.invoke('youtube:save',prefs),
   youtubeResolve:url=>ipcRenderer.invoke('youtube:resolve',url),
   youtubeRetain:(active,next)=>ipcRenderer.invoke('youtube:retain',active,next),
   youtubeCancel:id=>ipcRenderer.invoke('youtube:cancel',id),
