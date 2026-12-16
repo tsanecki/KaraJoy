@@ -24,11 +24,51 @@ ipcMain.handle('settings:background',(e,value)=>{
 function info(){if(!current)return null;return {background:settings.get().background,manifest:current.k.manifest,scene:current.k.scene,base:'kjmedia://song/'+current.token+'/'}}
 function install(k){K.validate(k);current={k,token:randomUUID()};const d=info();audience?.webContents.send('song',d);return d}
 const videoMime={MP4:'video/mp4',MOV:'video/quicktime',MKV:'video/x-matroska',AVI:'video/x-msvideo',WEBM:'video/webm',WMV:'video/x-ms-wmv'};
-async function installVideo(entry){const p=await Library.checkedFile(entry.path),mime=videoMime[entry.format];if(!mime)throw Error('Nieobsługiwany format video');const asset={id:'a0',path:'assets/a0.'+entry.format.toLowerCase(),name:path.basename(p),mime,size:(await fs.stat(p)).size};const k={manifest:{format:'KJ',version:'1.3',title:entry.title,artist:entry.artist,scene:'scene.json',assets:[asset],audio:[{asset:'a0',role:'primary',gain:1}],requiredFeatures:[],extensions:{source:{format:'VIDEO',name:path.basename(p)}}},scene:{width:1280,height:720,background:'#10182c',layers:[{id:'video',type:'video',asset:'a0',x:640,y:360,width:1280,height:720,fit:'contain'}]},files:new Map()};current={k,token:randomUUID(),videoPath:p};const d=info();audience?.webContents.send('song',d);return d;}
+async function installVideo(entry,youtube=null){const p=await Library.checkedFile(entry.path),mime=videoMime[entry.format];if(!mime)throw Error('Nieobsługiwany format video');const asset={id:'a0',path:'assets/a0.'+entry.format.toLowerCase(),name:path.basename(p),mime,size:(await fs.stat(p)).size};const k={manifest:{format:'KJ',version:'1.3',title:entry.title,artist:entry.artist,scene:'scene.json',assets:[asset],audio:[{asset:'a0',role:'primary',gain:1}],requiredFeatures:[],extensions:{source:{format:'VIDEO',name:path.basename(p),...(youtube?{youtube}:{})}}},scene:{width:1280,height:720,background:'#10182c',layers:[{id:'video',type:'video',asset:'a0',x:640,y:360,width:1280,height:720,fit:'contain'}]},files:new Map()};current={k,token:randomUUID(),videoPath:p,youtube};const d=info();audience?.webContents.send('song',d);return d;}
 function convert(data,report){return new Promise((resolve,reject)=>{const worker=new Worker(path.join(__dirname,'import-worker.cjs'),{workerData:data});let done=false;worker.on('message',m=>{if(done)return;if(m.progress){report(m.progress);return}done=true;if(m.error)reject(Error(m.error));else if(m.out)resolve(Buffer.from(m.out));else reject(Error('Invalid import worker response'))});worker.once('error',e=>{done=true;reject(e)});worker.once('exit',code=>{if(!done)reject(Error('Import worker exited: '+code))})})}
 let opening=false;
 function trusted(e,w){if(!w||e.sender!==w.webContents)throw Error('Unauthorized IPC')}
-app.whenReady().then(async()=>{settings=createStore(path.join(app.getPath('userData'),'settings.json'));const settingsWarning=await settings.load();queueSession=Sessions.createStore(path.join(app.getPath('userData'),'queue-session.json'));const breakFiles=require('./break-files.cjs').createStore(path.join(app.getPath('userData'),'break-playlist.json'));
+const Youtube=require('./youtube.cjs');
+app.whenReady().then(async()=>{
+ const root=path.join(app.getPath('userData'),'youtube-temp');
+ const cache=Youtube.createCache(root);
+ const ready=Youtube.sweep(root).then(()=>true,()=>false);
+ let closing=false;
+ app.on('before-quit',e=>{
+   if(closing)return;
+   e.preventDefault();closing=true;
+   cache.close().finally(()=>app.quit());
+ });
+ ipcMain.handle('youtube:resolve',(e,url)=>{
+   trusted(e,main);
+   return Youtube.resolve(url);
+ });
+ ipcMain.handle('youtube:retain',async(e,active,next)=>{
+   trusted(e,main);
+   if(!await ready||closing)return;
+   if(current?.youtube && current.youtube!==active){
+     current=null;
+     audience?.webContents.send('song',null);
+   }
+   cache.retain(active,next);
+ });
+ ipcMain.handle('youtube:cancel',(e,id)=>{
+   trusted(e,main);
+   Youtube.canonical(id);
+   cache.release(id);
+ });
+ ipcMain.handle('youtube:play',async(e,id,title)=>{
+   trusted(e,main);
+   Youtube.canonical(id);
+   if(!await ready||closing)throw Error('Katalog tymczasowy niedostępny.');
+   if(opening)throw Error('Trwa wczytywanie utworu.');
+   opening=true;
+   try{
+     const file=await cache.get(id);
+     return await installVideo({...file,artist:'YouTube',title:String(title).slice(0,240)},id);
+   }finally{opening=false;}
+ });
+ settings=createStore(path.join(app.getPath('userData'),'settings.json'));const settingsWarning=await settings.load();queueSession=Sessions.createStore(path.join(app.getPath('userData'),'queue-session.json'));const breakFiles=require('./break-files.cjs').createStore(path.join(app.getPath('userData'),'break-playlist.json'));
 ipcMain.handle('break:load',e=>{trusted(e,main);return breakFiles.load();});
 ipcMain.handle('break:save',(e,value)=>{trusted(e,main);breakFiles.save(value);});
 ipcMain.handle('break:add',async(e,paths)=>{

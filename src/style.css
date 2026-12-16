@@ -98,3 +98,13 @@
 #break-panel.over{background:#1b3440;outline:1px solid #55dfc1}
 #break-list li.after{border-bottom-color:#55dfc1}
 @media(max-width:850px){.dj-side{grid-template-rows:auto auto auto}}
+
+#yt-dialog{width:min(420px,85vw);color:#eaf1ff;background:#152039;border:1px solid #536682;border-radius:12px;padding:22px}
+#yt-dialog::backdrop{background:#050a16b8}
+#yt-form{display:grid;gap:14px}
+#yt-form h3,#yt-message{margin:0}
+#yt-form label{display:grid;gap:5px}
+#yt-form input{width:100%;box-sizing:border-box;padding:9px}
+#yt-form>div{text-align:right}
+#yt-message{color:#ffd39e;overflow-wrap:anywhere}
+#yt-add{background:#137b6b}

@@ -6,11 +6,13 @@ function performance(v){return {singer:str(v?.singer,100),rate:clamp(v?.rate??10
 function announcement(v){if(!v||!['loading','waiting','starting','error'].includes(v.phase))return null;return {phase:v.phase,artist:str(v.artist),title:str(v.title),singer:str(v.singer,100),remaining:v.remaining==null?null:clamp(v.remaining,0,120,20)};}
 // Library IDs are persisted; external entries also retain their source path and are revalidated before playback.
 const SESSION_MAX=1001;
-const formats=new Set(['KJ','KFN','CDG','MP4','MOV','MKV','AVI','WEBM','WMV']);
+const formats=new Set(['KJ','KFN','CDG','MP4','MOV','MKV','AVI','WEBM','WMV','YOUTUBE']);
 function session(raw){
  if(!raw||raw.version!==1||!Array.isArray(raw.entries)||raw.entries.length>SESSION_MAX)throw Error('Nieprawidłowy format kolejki (wymagana wersja 1).');
  const entries=raw.entries.map(x=>{
   if(!x||typeof x.songId!=='string'||!x.songId||x.songId.length>256||!formats.has(x.format)||typeof x.artist!=='string'||x.artist.length>240||typeof x.title!=='string'||x.title.length>240||typeof x.singer!=='string'||x.singer.length>100||x.sourcePath!==undefined&&(typeof x.sourcePath!=='string'||x.sourcePath.length>4096)||!Number.isInteger(x.rate)||x.rate<75||x.rate>125||!Number.isInteger(x.key)||x.key< -6||x.key>6)throw Error('Nieprawidłowa pozycja kolejki.');
+  if(x.format==='YOUTUBE'&&(!/^yt:[\w-]{11}$/.test(x.songId)||x.sourcePath!==undefined))
+    throw Error('Nieprawidłowa pozycja YouTube.');
   return {songId:x.songId,artist:str(x.artist),title:str(x.title),format:x.format,...performance(x),...(x.sourcePath?{sourcePath:str(x.sourcePath,4096)}:{})};
  });return {version:1,entries};
 }
