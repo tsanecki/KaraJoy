@@ -111,5 +111,6 @@ function attach(win, app, ipcMain, trusted) {
       require('electron').dialog.showErrorBox('KaraJoy','Nie udało się podmienić AppImage. Sprawdź wolne miejsce i prawa do katalogu.');
     }
   });
+  return true;
 }
 module.exports = {controller, attach, payload, digest};
