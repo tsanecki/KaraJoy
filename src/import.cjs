@@ -31,7 +31,10 @@ function kfnLayout(s){
  }
  if(s.get('id')!=='2'||s.get('fixed')!=='0'||s.get('preview')!=='0'||s.has('trajectory'))return;
  const count=Number(s.get('linecount'));
- if(count===1&&s.has('activecolor')&&s.get('activecolor')!==s.get('inactivecolor'))return 'voice';
+ if(s.has('activecolor')&&s.get('activecolor')!==s.get('inactivecolor')){
+  if(count===1)return 'voice';
+  if(count===2&&s.has('inactivecolor')&&on(s.get('isfill')))return 'voicePair';
+ }
  if(count>1&&count<=64&&s.has('activecolor')&&s.get('activecolor')===s.get('inactivecolor')&&
     indexed(s,'text').filter(x=>x.trim()).length<=count)return 'caption';
 }
@@ -69,7 +72,7 @@ function mediaOpacity(s,field,effect,n,warnings){
 // A blank source row is a stronger break cue; do not cap intra-line notes,
 // static title/credit layers, native KJ, or normal short line transitions.
 function shortenKfnLineEnds(lines,rowIndices,rows,section){
- const voice=kfnLayout(section)==='voice';
+ const voice=['voice','voicePair'].includes(kfnLayout(section));
  if(!voice&&(section.get('id')!=='1'||(section.get('trajectory')||'').split('*')[0]==='Still'))return [];
  const changes=[];
  for(let i=0;i<lines.length;i++){

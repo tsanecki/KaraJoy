@@ -120,3 +120,39 @@ test('visible repeated tail survives inferred end, without shaking a previous ro
  const old={start:10000,end:11000};
  assert.equal(T.lyricTransform(a,{start:10000,segments:[old]},old,10600).x,0);
 });
+test('two-line backing voice keeps completed lines and changes whole pages',()=>{
+ const ini=`[General]
+[Eff1]
+ID=2
+Font=Verdana*22
+OffsetY=-180
+Preview=0
+Fixed=0
+LineCount=2
+IsFill=1
+ActiveColor=#80FF00FF
+InactiveColor=#FFFFFFFF
+Text0=aa bb
+Text1=cc dd
+Text2=ee ff
+Text3=gg hh
+Text4=ii jj
+Sync0=1000,1100,1500,1600,1800,1900,2100,2200,4000,4100`;
+ function layer(config){
+  const k=importKfn(pack(new Map([['Song.ini',Buffer.from(config)],['a.mp3',Buffer.from('ID3')]])),'pair.kfn');
+  return T.style(K.decode(K.encode(k)).scene.layers.find(l=>l.type==='lyrics'),0);
+ }
+ const l=layer(ini);
+ assert.equal(l.kfnLayout,'voicePair');
+ const page=t=>T.kfnRows(l,t);
+ assert.deepEqual(page(9400).map(x=>x.row.start),[10000,15000]);
+ assert.deepEqual(page(15800).map(x=>x.y+l.y),[597,663]);
+ assert.equal(T.kfnHighlight('voicePair',l.lines[0].segments[1],l.lines[0],15800),1);
+ assert.ok(page(16800).every(x=>x.opacity<1));
+ assert.deepEqual(page(17300).map(x=>x.row.start),[18000,21000]);
+ assert.equal(page(30000).length,0);
+ assert.equal(page(40000)[0].y,0);
+ assert.equal(page(15800)[0].row,l.lines[0]);
+ for(const flag of ['Preview','Fixed'])assert.equal(layer(ini.replace(flag+'=0',flag+'=1')).kfnLayout,undefined);
+ assert.equal(layer(ini.replace('IsFill=1','IsFill=0')).kfnLayout,undefined);
+});

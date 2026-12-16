@@ -24,9 +24,28 @@ function movingRowOffsets(active,l,t){
 }
 // KFN reference measurements in scene pixels and song milliseconds.
 // Keep layout independent of frame rate, seeking and the number of neighbours.
+function voicePairRows(l,t){
+ // Adjacent lines form a page. Share a transition between pages based on
+ // vocal onsets, not the inferred end of a potentially very long last note.
+ const rows=l.lines;
+ for(let i=0;i<rows.length;i+=2){
+  const first=rows[i],second=rows[i+1],last=(second||first).segments.at(-1);
+  if(!last)continue;
+  const prev=rows[i-1]?.segments.at(-1),next=rows[i+2];
+  const start=Math.max(first.start-1300,prev?(prev.start+first.start)/2:-Infinity);
+  const end=Math.min(last.start+1500,next?(last.start+next.start)/2:Infinity);
+  if(t<start||t>=end)continue;
+  const fade=Math.min(450,(end-start)/2);
+  const opacity=clamp(Math.min(t-start,end-t)/fade);
+  const step=Math.min(l.fontSize*0.75,Math.max(0,720-l.y-l.fontSize/2));
+  return second?[{row:first,y:-step,opacity},{row:second,y:step,opacity}]:[{row:first,y:0,opacity}];
+ }
+ return [];
+}
 function kfnRows(l,t){
  const rows=l.lines,kind=l.kfnLayout;
  if(!rows.length)return [];
+ if(kind==='voicePair')return voicePairRows(l,t);
  if(kind==='caption'){
   const start=rows[0].start-1500,end=rows.at(-1).end+600;
   if(t<start||t>end)return [];

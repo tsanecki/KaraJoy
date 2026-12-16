@@ -30,7 +30,7 @@ function text(layer,t){
  const font=size=>`${l.fontWeight||'bold'} ${size}px ${l.fontAsset?'kj-'+l.fontAsset+', sans-serif':l.fontFamily?'"'+l.fontFamily+'", sans-serif':'sans-serif'}`;
  ctx.font=font(nominal);ctx.textBaseline='middle';ctx.textAlign='start';ctx.lineJoin='round';ctx.lineWidth=l.frame==='none'?0:l.outlineWidth??4;
  const imported=song.manifest.extensions?.source?.format==='KFN';
- const layout=imported&&['scroll','voice','caption'].includes(l.kfnLayout)?l.kfnLayout:null;
+ const layout=imported&&['scroll','voice','voicePair','caption'].includes(l.kfnLayout)?l.kfnLayout:null;
  const active=layout?TextEffects.kfnRows(l,t):Pagination.layout(l,t);if(!active.length)return false;let visible=false;
  const movingOffsets=!layout&&l.trajectory&&!l.pagination?TextEffects.movingRowOffsets(active,l,t):null;
  const prefs=LyricGuides.normalize(lyricPreferences),mode=LyricGuides.mode(prefs,l.highlightMode),showBall=prefs.guide==='ball'||prefs.guide==='both',showStart=prefs.guide==='start'||prefs.guide==='both';

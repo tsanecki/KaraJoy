@@ -6,7 +6,7 @@ preview=pathlib.Path(os.environ.get('KJ_PREVIEW_DIR',str(pathlib.Path.cwd()/'ui-
 preview.mkdir(parents=True,exist_ok=True)
 mock=r'''(() => {
  let dirs=['/muzyka/karaoke','/muzyka/metal'], lyrics={fill:'file',guide:'off',breakMin:10};
- let librarySettings={doubleClick:'queue'};let calls=[];window.calls=calls;window.playCount=0;window.lastClock=null;let paused=true;let qsettings={mode:'auto',seconds:20};Object.defineProperty(HTMLAudioElement.prototype,'src',{set(v){this._src=v},get(){return this._src||''}});Object.defineProperty(HTMLAudioElement.prototype,'paused',{get(){return paused}});Object.defineProperty(HTMLAudioElement.prototype,'pause',{value:function(){paused=true}});
+ let librarySettings={doubleClick:'play'};let calls=[];window.calls=calls;window.playCount=0;window.lastClock=null;let paused=true;let qsettings={mode:'auto',seconds:20};Object.defineProperty(HTMLAudioElement.prototype,'src',{set(v){this._src=v},get(){return this._src||''}});Object.defineProperty(HTMLAudioElement.prototype,'paused',{get(){return paused}});Object.defineProperty(HTMLAudioElement.prototype,'pause',{value:function(){paused=true}});
  Object.defineProperty(HTMLAudioElement.prototype,'play',{value:function(){window.playCount++;paused=false;return Promise.resolve()}});
  window.kara={clock:d=>{window.lastClock=d}, onSong:()=>{},onClock:()=>{},onImportProgress:()=>{},onLibraryProgress:()=>{},onLibraryUpdated:()=>{}, audience:async()=>{calls.push(['audience'])},audienceFullscreen:async()=>{calls.push(['fullscreen'])},open:async()=>null,
  settings:async()=>({directories:dirs,lyrics,queue:qsettings,library:librarySettings}),saveLibrary:async p=>{librarySettings=p;calls.push(['libraryPrefs',p]);},saveQueue:async p=>{qsettings=p;calls.push(['queuePrefs',p]);},announcement:a=>{window.lastAnnouncement=a;calls.push(['announce',a]);},onAnnouncement:fn=>{window.receiveAnnouncement=fn},saveLyrics:async p=>{lyrics=p;calls.push(['prefs',p]);return {directories:dirs,lyrics}},addDirectories:async()=>{dirs=[...dirs,'/nowy/katalog'];return {directories:dirs,lyrics}},removeDirectory:async i=>{dirs=dirs.filter((_,j)=>i!==j);return {directories:dirs,lyrics}},
@@ -23,19 +23,20 @@ def setup(page,view):
  page.set_content(html)
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage']);page=browser.new_page(viewport={'width':1360,'height':1200});page.set_default_timeout(5000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)));setup(page,'operator');page.wait_for_selector('.song-row');page.evaluate('pitch.prepare=async()=>true')
- # Test double-click and independent explicit controls on a separate operator page.
+ # Legacy direct playback settings must not bypass the queue.
  d=browser.new_page(viewport={'width':1360,'height':1000});d.set_default_timeout(5000);d.on('pageerror',lambda e:errors.append(str(e)));setup(d,'operator');d.wait_for_selector('.song-row');d.evaluate('pitch.prepare=async()=>true')
- title=d.locator('.song-title').filter(has_text='Love Crimes');add=d.get_by_role('button',name='Dodaj do kolejki: Moonspell – Love Crimes',exact=True);play=d.get_by_role('button',name='Odtwórz Moonspell – Love Crimes',exact=True)
+ title=d.locator('.song-title').filter(has_text='Love Crimes');add=d.get_by_role('button',name='Dodaj do kolejki: Moonspell – Love Crimes',exact=True);assert d.locator('.song-play,#library-double-click').count()==0
  title.click();assert d.evaluate('performanceQueue.snapshot().pending.length')==0;assert d.evaluate('playCount')==0
  title.dblclick();assert d.evaluate('performanceQueue.snapshot().pending.length')==1;assert d.evaluate('playCount')==0
  title.press('Enter');assert d.evaluate('performanceQueue.snapshot().pending.length')==2
  add.click();assert d.evaluate('performanceQueue.snapshot().pending.length')==3
- d.locator('#settings-open').click();pref=d.locator('#library-double-click');assert pref.input_value()=='queue';d.screenshot(path=str(preview/'KaraJoy-0.24-settings-preview.png'));pref.select_option('play');d.wait_for_function("calls.some(c=>c[0]==='libraryPrefs' && c[1].doubleClick==='play')");assert d.locator('#library-prefs-status').inner_text()=='Zapisano.';d.locator('#settings-back').click()
- title.click();assert d.evaluate('playCount')==0;title.dblclick();d.wait_for_function('playCount===1');assert d.evaluate('performanceQueue.snapshot().pending.length')==3;assert d.evaluate("calls.filter(c=>c[0]==='play').length") == 1
- add.click();assert d.evaluate('performanceQueue.snapshot().pending.length')==4
- d.locator('#settings-open').click();pref.select_option('queue');d.wait_for_function("calls.some(c=>c[0]==='libraryPrefs' && c[1].doubleClick==='queue')");d.locator('#settings-back').click();play.click();d.wait_for_function('playCount===2');assert d.evaluate('performanceQueue.snapshot().pending.length')==4
- d.locator('#queue-start').click();d.wait_for_function("performanceQueue.phase()==='waiting'");assert play.is_disabled();assert title.is_enabled();before=d.evaluate('performanceQueue.snapshot().pending.length');title.dblclick();assert d.evaluate('performanceQueue.snapshot().pending.length')==before+1;assert d.evaluate('playCount')==2
- d.locator('#settings-open').click();pref.select_option('play');d.locator('#settings-back').click();assert title.is_disabled();assert add.is_enabled();before=d.evaluate('performanceQueue.snapshot().pending.length');add.click();assert d.evaluate('performanceQueue.snapshot().pending.length')==before+1;assert d.evaluate('playCount')==2
+ assert d.evaluate("calls.filter(c=>c[0]==='play').length")==0
+ d.locator('#queue-start').click();d.wait_for_function("performanceQueue.phase()==='waiting'")
+ assert title.is_enabled() and add.is_enabled()
+ title.dblclick();assert d.evaluate('performanceQueue.snapshot().pending.length')==3
+ d.locator('#play').click();d.wait_for_function("performanceQueue.phase()==='playing'")
+ add.click();title.press('Enter');assert d.evaluate('performanceQueue.snapshot().pending.length')==5
+ assert d.evaluate('playCount')==1 and d.evaluate("calls.filter(c=>c[0]==='play').length")==1
  d.close();assert not errors,errors
  # Configured directories hide the shortcut, even when search is empty.
  shortcut=page.locator('#library-settings');assert not shortcut.is_visible()
