@@ -1,9 +1,35 @@
 const $=id=>document.getElementById(id),canvas=$('stage'),ctx=canvas.getContext('2d'),audio=$('audio');const audience=new URLSearchParams(location.search).get('view')==='audience';if(audience)document.body.classList.add('audience');let song=null,media=new Map(),seq=0,clock=0,remotePlaying=false,remoteRate=1,lastSent=0;let visualAudio=MilkDrop.silence(),visualEnabled=false,standaloneVideo=false;let remoteStageIdle=true;const idleBackground=IdleBackground.create($('idle-background'),$('idle-video'));let audioPreferences=AudioOutput.normalize();let lyricPreferences=LyricGuides.normalize(),breakTimeline=null,remoteDuration=null;
 const status=s=>$('status').textContent=s;const songVisuals=typeof createSongVisuals==='function'?createSongVisuals(status):null;let pitchFailed=false;const mixer=audience?null:KaraMixer.create(audio,{onError:status,onChange:indices=>{for(const box of $('track').querySelectorAll('input[type=checkbox]')){box.checked=indices.includes(+box.value);box.disabled=box.checked&&indices.length===1;const row=box.closest('.track-row');row.querySelector('input[type=range]').disabled=!box.checked;row.classList.toggle('track-muted',!box.checked);}}});mixer?.setVolume(.8);const pitch=audience?null:KaraPitch.create(audio,e=>{pitchFailed=true;setPitch(0);status('Zmiana tonacji niedostępna: '+e.message)},mixer,result=>window.dispatchEvent(new CustomEvent('kara-audio-output',{detail:result})));function setPitch(n){if(!pitch)return;const v=pitch.set(pitchFailed?0:n);$('pitch-value').textContent=KaraPitch.format(v);$('pitch-down').disabled=pitchFailed||v<=-6;$('pitch-up').disabled=pitchFailed||v>=6;$('pitch-reset').disabled=pitchFailed||v===0;}setPitch(0);const url=id=>song.base+encodeURIComponent(id);
+let lyricMarkerDuration=0;
+function lyricMarkerIntervals(layers,durationMs){
+ if(!Number.isFinite(durationMs)||durationMs<=0)return [];
+ const ranges=[];
+ for(const layer of layers||[]){
+  if(layer?.type!=='lyrics')continue;
+  const lookAhead=Number.isFinite(layer.lookAhead)?Math.max(0,layer.lookAhead):1000,hold=Number.isFinite(layer.hold)?Math.max(0,layer.hold):200;
+  for(const line of layer.lines||[]){
+   if(!Number.isFinite(line?.start)||!Number.isFinite(line?.end))continue;
+   const start=Math.max(0,line.start-lookAhead),end=Math.min(durationMs,line.end+hold);
+   if(end>start)ranges.push({start,end});
+  }
+ }
+ ranges.sort((a,b)=>a.start-b.start||a.end-b.end);const merged=[];
+ for(const range of ranges){const last=merged.at(-1);if(last&&range.start<=last.end)last.end=Math.max(last.end,range.end);else merged.push({...range});}
+ return merged;
+}
+function renderLyricMarkers(durationMs){
+ const input=$('seek');if(!input)return;
+ let wrap=input.closest('.seek-wrap');
+ if(!wrap){wrap=document.createElement('div');wrap.className='seek-wrap';input.replaceWith(wrap);wrap.append(input);}
+ if(!wrap.querySelector('#seek-lyrics')){const markers=document.createElement('div');markers.id='seek-lyrics';markers.setAttribute('aria-hidden','true');wrap.insertBefore(markers,input);}
+ const markers=wrap.querySelector('#seek-lyrics');markers.replaceChildren();
+ for(const range of lyricMarkerIntervals(song?.scene?.layers,durationMs)){const marker=document.createElement('span');marker.className='seek-lyric-marker';marker.style.left=`${range.start/durationMs*100}%`;marker.style.width=`${(range.end-range.start)/durationMs*100}%`;markers.append(marker);}
+}
 function trackLabel(track,i){
  const fallback=`Ścieżka ${i+1}`;
  return audioPreferences.hideTrackNames?fallback:track.name||track.role||fallback;
 }
+audio.addEventListener('loadedmetadata',()=>{lyricMarkerDuration=audio.duration;renderLyricMarkers(audio.duration*1000);});
 function updateTrackLabels(){
  if(!song||audience)return;
  $('track').querySelectorAll('.track-row').forEach((row,i)=>{
@@ -51,14 +77,28 @@ function text(layer,t){
   for(const p of r.segments){
    const width=ctx.measureText(p.text).width,ratio=mode==='none'?0:
     layout&&mode==='wipe'&&prefs.fill==='file'?TextEffects.kfnHighlight(layout,p,r,t):TextEffects.highlight(mode,p,t),a=Timeline.state(p,t),e=TextEffects.lyricTransform(l,r,p,t);
-   ctx.save();ctx.translate(x+a.x+e.x+width/2,a.y+e.y);ctx.rotate((a.rotation+e.rotation)*Math.PI/180);ctx.scale(a.scaleX*e.scale,a.scaleY*e.scale);ctx.translate(-width/2,0);ctx.globalAlpha*=Math.max(0,Math.min(1,a.opacity));
+   const ball=p===singing?LyricGuides.ball(p,t,width,size):null;
+   // Escape zoom uses the stage's vertical centre as its projection origin.
+   // Convert the screen-space displacement back into the row's local axes;
+   // the guide below remains outside this syllable-only transformation.
+   if(l.activeEffect?.hideAfter&&e.scale>1){
+    const theta=m.rotation*Math.PI/180,layerY=Timeline.state(layer,t).y;
+    const stageY=layerY+(l.offsetY??0)+y+m.y+
+     Math.sin(theta)*(x+a.x+width/2)*aspect*depth*m.scale+
+     Math.cos(theta)*a.y*depth*m.scale;
+    const shift=(stageY-(canvas.height??720)/2)*(e.scale-1);
+    e.x+=Math.sin(theta)*shift/(aspect*depth*m.scale);
+    e.y+=Math.cos(theta)*shift/(depth*m.scale);
+   }
+   ctx.save();ctx.translate(x+a.x+e.x+width/2,a.y+e.y);ctx.rotate((a.rotation+e.rotation)*Math.PI/180);ctx.scale(a.scaleX*e.scale,a.scaleY*e.scale);ctx.translate(-width/2,0);ctx.globalAlpha*=Math.max(0,Math.min(1,a.opacity*(e.opacity??1)));
    if(ctx.globalAlpha>0&&p.text.trim())visible=true;
    if(l.frame==='shadow'||l.frame==='glow'){ctx.shadowColor=l.outline||'#000';ctx.shadowBlur=l.frame==='glow'?Math.max(4,size*.2):Math.max(2,size*.06);ctx.shadowOffsetX=l.frame==='shadow'?size*.06:0;ctx.shadowOffsetY=ctx.shadowOffsetX;}
    ctx.strokeStyle=l.outline||'#000';if(ctx.lineWidth>0&&l.frame!=='none'&&l.frame!=='shadow'&&l.frame!=='glow')ctx.strokeText(p.text,0,0);
    ctx.fillStyle=p.fill||l.fill||'#fff';ctx.fillText(p.text,0,0);
    if(ratio>0){ctx.save();ctx.beginPath();ctx.rect(-ctx.lineWidth,-size*1.5,width*ratio+ctx.lineWidth+(ratio===1?ctx.lineWidth:0),size*3);ctx.clip();if(l.activeOutline&&ctx.lineWidth>0&&l.frame!=='none'&&l.frame!=='shadow'&&l.frame!=='glow'){ctx.strokeStyle=l.activeOutline;ctx.strokeText(p.text,0,0)}ctx.fillStyle=p.highlight||l.highlight||'#ffe25a';ctx.fillText(p.text,0,0);ctx.restore()}
-   if(p===singing){const b=LyricGuides.ball(p,t,width,size);if(b)LyricGuides.drawBall(ctx,b);}
-   ctx.restore();x+=width;
+   ctx.restore();
+   if(ball)LyricGuides.drawBall(ctx,{...ball,x:x+a.x+ball.x,y:a.y+ball.y});
+   x+=width;
   }ctx.restore();
  }
  return visible;

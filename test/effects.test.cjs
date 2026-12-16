@@ -8,6 +8,24 @@ for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.kfn'))){test('KJ 1.
 });}
 const fixture=()=>I.importKfn(Z.pack(new Map([['Song.ini',Buffer.from('[Eff1]\nID=1\nTrajectory=Still\nSelTextEffect=NoEffect\nAspectRatio=1.66\nIsFill=0\nFrameType=Neon\nOffsetZ=30\nText0=Ka/ra\nSync0=100,200\nAnim0=150|ChgFloatAspectRatio:TargetFloat=1.2,TransTime=1,TransType=Linear\nAnim1=200|ChgColActiveColor:TargetColor=#FF0000FF,TransTime=1,TransType=Linear\nAnim2=300|ChgBoolIsFill:TargetBool=1\nAnim3=400|ChgTrajectory:TargetTrajectory=StarWars\nAnim4=500|ChgSelTextEffect:TargetEffect=JumpOneTime')],['test.mp3',Buffer.from('abc')]])),'style.kfn');
 test('native style events, aspect ratio, colors, glow, block and wipe, dynamic preset switch',()=>{const l=K.decode(K.encode(fixture())).scene.layers[0];assert.equal(T.style(l,0).frame,'glow');assert.equal(T.style(l,0).highlightMode,'block');assert.equal(T.style(l,1500).aspectRatio,1.66);assert.ok(Math.abs(T.style(l,2000).aspectRatio-1.43)<1e-9);assert.equal(T.style(l,2500).aspectRatio,1.2);assert.equal(T.style(l,3000).highlight.toUpperCase(),'#FF0000FF');assert.equal(T.style(l,3000).highlightMode,'wipe');assert.equal(T.style(l,4000).trajectory.duration,5000);assert.equal(T.style(l,5000).activeEffect.duration,100);assert.equal(T.style(l,0).trajectory.duration,500);assert.equal(T.highlight('block',{start:100,end:200},100),1);assert.equal(T.highlight('wipe',{start:100,end:200},150),.5);});
+test('KFN diagonal trajectories follow their named corner direction',()=>{
+ const cases=[['BottomRightToTopLeft',[1,1],[-1,-1]],['BottomLeftToTopRight',[-1,1],[1,-1]],['TopRightToBottomLeft',[1,-1],[-1,1]],['TopLeftToBottomRight',[-1,-1],[1,1]]];
+ for(const [name,start,end] of cases){const c=F.compile(name,'trajectory');assert.deepEqual(T.sample(c,0).slice(0,2),start.map(v=>v*50));assert.deepEqual(T.sample(c,1).slice(0,2),end.map(v=>v*50));}
+});
+test('KFN zoom in/out effects return to neutral at both ends',()=>{
+ const c=F.compile('ZoomInAndOut','activeEffect');assert.equal(c.duration,800);assert.equal(c.hideAfter,true);assert.ok(T.sample(c,0).every(v=>Math.abs(v)<1e-9));assert.ok(T.sample(c,.25)[2]<0);assert.ok(T.sample(c,.75)[2]<T.sample(c,.25)[2]);assert.ok(T.sample(c,1)[2]<-150);
+ const other=F.compile('ZoomOutAndIn','activeEffect');assert.equal(other.duration,800);assert.notEqual(T.sample(other,1)[2],0);
+});
+test('zoomed KFN syllable disappears after the one-shot effect',()=>{
+ const c=F.compile('ZoomInAndOut','activeEffect'),p={start:1000,end:3000};
+ assert.equal(T.lyricTransform({activeEffect:c},p,p,1500).opacity,1);
+ const at=t=>T.lyricTransform({activeEffect:c},p,p,t);
+ assert.ok(at(1790).scale>at(1700).scale);
+ assert.ok(at(1799).scale>100);
+ assert.equal(at(1800).opacity,0);
+ assert.equal(at(3100).opacity,0);
+ assert.equal(T.lyricTransform({activeEffect:c},p,p,2500).opacity,0);
+});
 test('interrupted style transitions use sampled prior value and seeking is deterministic',()=>{const l={textEffects:{aspectRatio:1,events:[{property:'aspectRatio',value:3,t:0,duration:1000,easing:'linear'},{property:'aspectRatio',value:4,t:500,duration:1000,easing:'linear'}]}};assert.equal(T.style(l,1000).aspectRatio,3);assert.equal(T.style(l,500).aspectRatio,2);assert.equal(T.style(l,1000).aspectRatio,3);});
 test('all 10 interpolation curves finite, exact endpoints',()=>{for(const e of T.easingNames){assert.equal(T.ease(0,e),0);assert.equal(T.ease(1,e),1);assert.ok(Array.from({length:101},(_,i)=>T.ease(i/100,e)).every(Number.isFinite));}});
 test('reject malformed native curves and missing required profile',()=>{const k=fixture();k.manifest.requiredFeatures=k.manifest.requiredFeatures.filter(x=>x!=='text-effects-v1');assert.throws(()=>K.encode(k),/feature/);k.manifest.requiredFeatures.push('text-effects-v1');k.scene.layers[0].textEffects.trajectory.points[1][0]=0;assert.throws(()=>K.encode(k),/text effect/);});

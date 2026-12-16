@@ -134,6 +134,7 @@ ipcMain.handle('youtube:save',async(e,value)=>{
   if(before.path!==prefs.path||before.quality!==prefs.quality)cache.refreshPending();
   return prefs;
 });
+ipcMain.handle('app:version',()=>app.getVersion());
 ipcMain.handle('settings:get',e=>{trusted(e,main);return {...settings.get(),warning:settingsWarning};});
 ipcMain.handle('settings:audio',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,audio:require('./audio-output.js').normalize(value)}));});
 ipcMain.handle('settings:lyrics',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,lyrics:LyricGuides.normalize(value)}));});

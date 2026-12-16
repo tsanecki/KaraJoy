@@ -59,3 +59,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   button.onclick = () => action('check');
   arm.onchange = () => action(arm.checked);
 });
+window.addEventListener('DOMContentLoaded',()=>{
+  ipcRenderer.invoke('app:version').then(version=>{
+    const label=document.getElementById('app-version');
+    if(label)label.textContent='/ '+version;
+  }).catch(()=>{});
+});

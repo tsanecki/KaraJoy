@@ -40,7 +40,9 @@ function kfnLayout(s){
 }
 function lyricStyle(s,index){
  const style=baseLyricStyle(s,index),layout=kfnLayout(s);
- if(!layout)return style;
+ // Large serialized Studio font values are not pixel sizes. Reference
+ // footage for the diagonal text preset gives approximately 42 scene pixels.
+ if(!layout){if(Number((s.get('font')||'').split('*')[1])>160)style.fontSize=42;return style;}
  const offset=Number(s.get('offsety')||0);
  style.y=Math.max(60,Math.min(660,360-(Number.isFinite(offset)?offset:0)*1.5));
  style.fontWeight='normal';
