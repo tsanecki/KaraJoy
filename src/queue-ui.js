@@ -548,6 +548,7 @@ if (!audience) {
       singerWrap.className = "singer-autocomplete";
       singerWrap.append(singer, addProfile, datalist);
       field("Śpiewa", singerWrap);
+      if (p.format !== "EXTERNAL") {
       const rate = document.createElement("input");
       rate.id = "queue-rate-" + p.id;
       rate.type = "range";
@@ -590,6 +591,7 @@ if (!audience) {
         }).key;
       };
       field("Tonacja (półtony)", keyInput);
+      }
       panel.append(fields);
       const actions = document.createElement("div");
       actions.className = "queue-editor-actions";
@@ -702,7 +704,7 @@ if (!audience) {
     }[s.phase];
     $("queue-current").hidden = !current;
     $("queue-current").textContent = current
-      ? `${queueSongTitle(current)} · Śpiewa: ${current.singer || "—"} · ${current.rate}% · ${KaraPitch.format(current.key)} półtonów`
+      ? `${queueSongTitle(current)} · Śpiewa: ${current.singer || "—"}${current.format === "EXTERNAL" ? "" : ` · ${current.rate}% · ${KaraPitch.format(current.key)} półtonów`}`
       : "";
     $("queue-start").hidden = active && s.phase !== "error";
     $("queue-start").textContent =
@@ -745,6 +747,9 @@ if (!audience) {
     const locked = ["loading", "waiting", "starting", "error"].includes(
       s.phase,
     );
+    const external = current?.format === "EXTERNAL";
+    $("rate").closest(".tempo-control").hidden = external;
+    $("pitch-down").closest(".pitch-control").hidden = external;
     $("seek").disabled = locked;
     $("track").disabled = ["loading", "starting", "error"].includes(s.phase);
     $("rate").disabled = locked;

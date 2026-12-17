@@ -533,6 +533,8 @@ body.audience .dj-player canvas {
   flex-direction: column;
   gap: 8px;
   max-height: 42vh;
+  min-height: 0;
+  overflow: auto;
 }
 #queue-panel h2 {
   margin: 0;
@@ -603,6 +605,7 @@ body.audience .dj-player canvas {
   font: inherit;
 }
 .queue-actions {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -740,6 +743,7 @@ body.audience .dj-side {
   min-height: 0;
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 #queue-list {
   flex: 1;
@@ -855,9 +859,7 @@ body.audience .dj-side {
 .queue-editor-actions button:last-child {
   margin-left: auto;
 }
-.queue-workspace:has(#queue-editor:not([hidden])) {
-  min-height: min(142px, 100%);
-}
+
 
 .transport-actions {
   display: flex;
@@ -1015,9 +1017,7 @@ body.audience .dj-side {
 #queue-editor .queue-tempo + label {
   grid-column: 1/-1;
 }
-.queue-workspace:has(#queue-editor:not([hidden])) {
-  min-height: min(174px, 100%);
-}
+
 
 .settings-card .lyric-controls label.save-converted-option {
   display: flex;
