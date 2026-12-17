@@ -1,3 +1,4 @@
+function queueSongTitle(p){return p.format === "EXTERNAL" ? p.title : `${p.artist || "Nieznany artysta"} – ${p.title}`;}
 // Announcement is independent of the song clock; it can be shown before any song is loaded.
 function showAnnouncement(value) {
   const a = KaraQueue.announcement(value);
@@ -5,7 +6,8 @@ function showAnnouncement(value) {
   if (!a) return;
   $("announce-label").textContent =
     a.phase === "error" ? "WYSTĘP WSTRZYMANY" : "NASTĘPNY WYSTĘP";
-  $("announce-artist").textContent = a.artist || "Nieznany artysta";
+  $("announce-artist").textContent = a.external ? "" : a.artist || "Nieznany artysta";
+  $("announce-artist").hidden = !!a.external;
   $("announce-title").textContent = a.title || "Bez tytułu";
   $("announce-singer").textContent = "Śpiewa: " + (a.singer || "—");
   let media = $("announce-singer-media");
@@ -56,7 +58,8 @@ function showAnnouncement(value) {
   if (!a) return;
   $("announce-label").textContent =
     a.phase === "error" ? "WYSTĘP WSTRZYMANY" : "NASTĘPNY WYSTĘP";
-  $("announce-artist").textContent = a.artist || "Nieznany artysta";
+  $("announce-artist").textContent = a.external ? "" : a.artist || "Nieznany artysta";
+  $("announce-artist").hidden = !!a.external;
   $("announce-title").textContent = a.title || "Bez tytułu";
   $("announce-singer").textContent = a.singerId
     ? "Śpiewa:"
@@ -266,6 +269,26 @@ if (!audience) {
   const ytOpen = $("yt-open");
   ytOpen.textContent = "+YT";
   document.querySelector(".queue-file-actions").append(ytOpen);
+  const extOpen = document.createElement("button");
+  extOpen.textContent = "+EXT";
+  extOpen.title = "Dodaj utwór odtwarzany w zewnętrznej aplikacji";
+  ytOpen.after(extOpen);
+  extOpen.onclick = () => {
+    if (sessionDialog) return;
+    const modal=document.createElement("dialog"), form=document.createElement("form"), label=document.createElement("label"), input=document.createElement("input"), add=document.createElement("button"), cancel=document.createElement("button");
+    modal.id="ext-dialog";modal.setAttribute("aria-labelledby","ext-heading");form.id="ext-form";
+    const heading=document.createElement("h3"),hint=document.createElement("p"),actions=document.createElement("div");heading.id="ext-heading";heading.textContent="Dodaj utwór zewnętrzny";hint.textContent="Odtwórz utwór w innej aplikacji. Po występie wybierz Koniec w KaraJoy.";hint.className="ext-hint";input.placeholder="Tytuł utworu";
+    label.textContent="Tytuł utworu";input.required=true;input.maxLength=240;input.type="text";label.append(input);
+    add.id="ext-add";add.textContent="Dodaj do kolejki";add.type="submit";cancel.textContent="Anuluj";cancel.type="button";
+    cancel.onclick=()=>modal.close();actions.append(cancel,add);form.append(heading,hint,label,actions);modal.append(form);document.body.append(modal);
+    modal.addEventListener("close",()=>modal.remove());
+    form.onsubmit=e=>{e.preventDefault();const title=input.value.trim();if(!title)return;
+      if(addToQueue({id:"ext:"+crypto.randomUUID(),title,artist:"",format:"EXTERNAL"})){
+        selectPending(performanceQueue.snapshot().pending.at(-1).id);modal.close();
+      }
+    };
+    modal.showModal();input.focus();
+  };
   const dialog = $("yt-dialog"),
     form = $("yt-form");
   let request = 0,
@@ -480,7 +503,7 @@ if (!audience) {
       panel.append(head);
       const title = document.createElement("p");
       title.className = "queue-editor-title";
-      title.textContent = `${p.artist || "Nieznany artysta"} – ${p.title}`;
+      title.textContent = queueSongTitle(p);
       title.title = title.textContent;
       panel.append(title);
       const fields = document.createElement("div");
@@ -609,7 +632,7 @@ if (!audience) {
         const title = button("", () => selectPending(p.id));
         title.className = "queue-select";
         title.setAttribute("aria-controls", "queue-editor");
-        title.title = `${p.artist || "Nieznany artysta"} – ${p.title}`;
+        title.title = queueSongTitle(p);
         const number = document.createElement("span");
         number.className = "queue-number";
         number.textContent = `${i + 1}.`;
@@ -671,7 +694,7 @@ if (!audience) {
           : "Wczytywanie następnego utworu…",
       waiting:
         s.remaining === null
-          ? "Naciśnij PLAY lub spację."
+          ? (current?.format === "EXTERNAL" ? "Utwór w zewnętrznej aplikacji — naciśnij Koniec po występie." : "Naciśnij PLAY lub spację.")
           : `Start za ${s.remaining} s`,
       starting: "Rozpoczynanie odtwarzania…",
       playing: "Trwa występ.",
@@ -679,7 +702,7 @@ if (!audience) {
     }[s.phase];
     $("queue-current").hidden = !current;
     $("queue-current").textContent = current
-      ? `${current.artist || "Nieznany artysta"} – ${current.title} · Śpiewa: ${current.singer || "—"} · ${current.rate}% · ${KaraPitch.format(current.key)} półtonów`
+      ? `${queueSongTitle(current)} · Śpiewa: ${current.singer || "—"} · ${current.rate}% · ${KaraPitch.format(current.key)} półtonów`
       : "";
     $("queue-start").hidden = active && s.phase !== "error";
     $("queue-start").textContent =
@@ -773,6 +796,8 @@ if (!audience) {
     persist: persistSession,
     pause: () => audio.pause(),
     load: async (p) => {
+      singerPlayback = null;
+      if (p.format === "EXTERNAL") { audio.pause(); return; }
       const ok = await openOperator(
         () =>
           p.format === "YOUTUBE"
@@ -794,6 +819,7 @@ if (!audience) {
       );
     },
     play: async (p) => {
+      if (p.format === "EXTERNAL") return;
       const ok = await pitch.prepare();
       if (p.key !== 0 && (!ok || pitchFailed))
         throw Error(
@@ -814,6 +840,7 @@ if (!audience) {
       ),
     active: () => performanceQueue.phase() !== "idle",
     label: () =>
+      (performanceQueue.snapshot().current?.format === "EXTERNAL" && performanceQueue.phase() === "waiting" ? "Koniec" : null) ||
       ({
         loading: "Wczytywanie…",
         waiting: "▶ Rozpocznij występ",
@@ -822,6 +849,11 @@ if (!audience) {
       })[performanceQueue.phase()],
     handlePlay: () => {
       const phase = performanceQueue.phase();
+      if (phase === "waiting" && performanceQueue.snapshot().current?.format === "EXTERNAL") {
+        const p = performanceQueue.snapshot().current;
+        void (async()=>{if(await performanceQueue.start()){await countSinger(p);if(performanceQueue.snapshot().current?.id===p.id)await performanceQueue.next();}})();
+        return true;
+      }
       if (phase === "waiting") {
         performanceQueue.start();
         return true;

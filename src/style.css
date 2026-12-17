@@ -1572,7 +1572,8 @@ body.audience .dj-side {
   }
 }
 
-#yt-dialog {
+#yt-dialog,
+#ext-dialog {
   width: min(420px, 85vw);
   color: #eaf1ff;
   background: #152039;
@@ -1580,10 +1581,12 @@ body.audience .dj-side {
   border-radius: 12px;
   padding: 22px;
 }
-#yt-dialog::backdrop {
+#yt-dialog::backdrop,
+#ext-dialog::backdrop {
   background: #050a16b8;
 }
-#yt-form {
+#yt-form,
+#ext-form {
   display: grid;
   gap: 14px;
 }
@@ -1591,23 +1594,27 @@ body.audience .dj-side {
 #yt-message {
   margin: 0;
 }
-#yt-form label {
+#yt-form label,
+#ext-form label {
   display: grid;
   gap: 5px;
 }
-#yt-form input {
+#yt-form input,
+#ext-form input {
   width: 100%;
   box-sizing: border-box;
   padding: 9px;
 }
-#yt-form > div {
+#yt-form > div,
+#ext-form > div {
   text-align: right;
 }
 #yt-message {
   color: #ffd39e;
   overflow-wrap: anywhere;
 }
-#yt-add {
+#yt-add,
+#ext-add {
   background: #137b6b;
 }
 
@@ -1849,3 +1856,7 @@ body:not(.audience) .stage.kara-playing #announcement {
 .queue-conversion[data-state="error"] {
   color: #ff9c9c;
 }
+
+.ext-hint { margin: 0; color: #b7c5df; font-size: 13px; line-height: 1.5; }
+#ext-form > div { display: flex; justify-content: flex-end; gap: 8px; }
+#ext-heading { margin: 0; }

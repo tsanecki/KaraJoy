@@ -366,3 +366,13 @@ test("deferral pauses before loading, blocks double clicks and does not discard 
   assert.deepEqual(q.snapshot().current, b);
   assert.deepEqual(q.snapshot().pending, [a]);
 });
+
+test('external performances persist and wait for explicit completion even in automatic mode',async()=>{
+ let clock=0,loads=0,plays=0;
+ const q=Q.create({now:()=>clock,load:async()=>{loads++;},play:async()=>{plays++;},pause(){},prefs:()=>({mode:'auto',seconds:0})});
+ q.add({id:'ext:test-1',title:'External song',artist:'',format:'EXTERNAL'},{singer:'Singer'});
+ assert.equal(Q.session(q.saved()).entries[0].format,'EXTERNAL');
+ await q.next();assert.equal(q.phase(),'waiting');assert.equal(q.snapshot().remaining,null);
+ clock=1000000;await q.tick();assert.equal(q.phase(),'waiting');assert.equal(plays,0);assert.equal(loads,1);
+ await q.start();await q.next();assert.equal(q.phase(),'idle');assert.equal(plays,1);
+});

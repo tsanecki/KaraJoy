@@ -35,6 +35,7 @@
     return {
       phase: v.phase,
       artist: str(v.artist),
+      ...(v.format === "EXTERNAL" || v.external === true ? {external: true} : {}),
       title: str(v.title),
       singer: str(v.singer, 100),
       ...(singerId ? { singerId } : {}),
@@ -57,6 +58,7 @@
     "WEBM",
     "WMV",
     "YOUTUBE",
+    "EXTERNAL",
   ]);
   function session(raw) {
     if (
@@ -94,6 +96,8 @@
         (!/^yt:[\w-]{11}$/.test(x.songId) || x.sourcePath !== undefined)
       )
         throw Error("Nieprawidłowa pozycja YouTube.");
+      if (x.format === "EXTERNAL" && (!/^ext:[a-zA-Z0-9-]+$/.test(x.songId) || !x.title.trim() || x.sourcePath !== undefined))
+        throw Error("Nieprawidłowa pozycja zewnętrzna.");
       return {
         songId: x.songId,
         artist: str(x.artist),
@@ -239,7 +243,7 @@
         if (token !== generation) return;
         phase = "waiting";
         const p = preferences(prefs());
-        deadline = p.mode === "auto" ? now() + p.seconds * 1000 : null;
+        deadline = current.format !== "EXTERNAL" && p.mode === "auto" ? now() + p.seconds * 1000 : null;
         emit();
         if (deadline !== null && deadline <= now()) await start();
       } catch (e) {
