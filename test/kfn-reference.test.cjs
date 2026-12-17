@@ -12,6 +12,7 @@ ID=1
 Font=Verdana*22
 IsFill=1
 IsFade=1
+ActiveColor=#80FF00FF
 Trajectory=PlainBottomToTop*1*1*1*1
 SelTextEffect=NoEffect*1*1*1*1
 ${extra}
@@ -111,6 +112,13 @@ test('scroll speed is independent of shake and colour events',()=>{
   assert.equal(l.kfnLayout,'scroll');
   assert.ok(Math.abs(T.kfnRows(l,10000)[0].y-T.kfnRows(l,11000)[0].y-67.88)<.01);
  }
+});
+test('active colour changes apply from the next syllable instead of recolouring earlier ones',()=>{
+ const [l]=fixture('NbAnim=1\nAnim0=1030|ChgColActiveColor:TargetColor=#FF8040FF,FadeTime=0');
+ const row=l.lines[0];
+ assert.equal(T.style(l,12000).highlight,'#ff8040ff');
+ assert.equal(T.style(l,row.segments[0].start).highlight,'#80FF00FF');
+ assert.equal(T.style(l,row.segments[2].start).highlight,'#ff8040ff');
 });
 test('visible repeated tail survives inferred end, without shaking a previous row',()=>{
  const [l]=fixture(shakePreset);
