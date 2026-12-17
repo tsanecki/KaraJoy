@@ -682,7 +682,7 @@ if (!audience) {
   function renderQueue(s) {
     syncYoutube(s);
     syncConversions(s);
-    globalThis.breakPlayer?.queuePhase(s.phase);
+    globalThis.breakPlayer?.queuePhase(s.phase, s.current?.format === "EXTERNAL");
     const active = s.phase !== "idle";
     const current = s.current;
     $("queue-count").textContent = `${s.pending.length} w kolejce`;

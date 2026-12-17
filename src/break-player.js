@@ -239,10 +239,13 @@ const BreakMusic = (() => {
       blocked = true;
       return sync();
     }
-    function queuePhase(next) {
-      if (next === phase) return;
-      phase = next;
-      if (["idle", "waiting", "error"].includes(next)) waiting();
+    function queuePhase(next, external = false) {
+      const state = next + (external ? ":external" : "");
+      if (state === phase) return;
+      phase = state;
+      if (external && ["loading", "waiting", "starting", "playing"].includes(next))
+        void beforeKaraoke();
+      else if (["idle", "waiting", "error"].includes(next)) waiting();
     }
     function play(id) {
       if (id) list.select(id);

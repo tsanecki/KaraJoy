@@ -226,3 +226,21 @@ test("Saving volume during a pending file import does not invalidate imported ID
   s.save({ ids: [a.id], volume: 0.6 });
   assert.equal(store().load().tracks[0].title, "one.mp3");
 });
+
+test('EXT announcement mutes break music immediately and the next native announcement restores it',async()=>{
+ const {player:p,media}=setup(),a=media[0];
+ a.currentTime=47;
+ p.queuePhase('waiting');
+ await wait(0);
+ assert.equal(a.paused,false);
+ p.queuePhase('waiting',true);
+ await wait(0);
+ assert.equal(p.blocked,true);assert.equal(a.paused,true);assert.equal(a.volume,0);
+ p.queuePhase('waiting',true);
+ assert.equal(a.paused,true);
+ p.queuePhase('waiting',false);
+ await wait(0);
+ assert.equal(a.paused,false);assert.equal(a.currentTime,47);assert.equal(a.volume,.6);
+ p.queuePhase('waiting',true);await wait(0);
+ p.queuePhase('idle');await wait(0);assert.equal(a.paused,false);
+});
