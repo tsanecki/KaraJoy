@@ -237,7 +237,16 @@
       const row = rows[i],
         last = row.segments.at(-1);
       if (!last) continue;
-      if (kind === "diagonal") {
+      if (kind === "perspective") {
+        const lead = l.lookAhead ?? 5000, end = row.end + (l.hold ?? 200);
+        if (t < row.start - lead || t > end) continue;
+        // Reference captures show future rows near the vanishing point and
+        // sung rows growing upwards, without neighbour-dependent slot shifts.
+        const delta = (t - row.start) / 1000;
+        const scale = clamp(1 / Math.max(0.125, 1 - delta * 0.65), 0.125, 8);
+        result.push({row, y: -70 * scale + 20, scale,
+          opacity: Math.min(clamp((t - row.start + lead) / 600), clamp((end - t) / 200))});
+      } else if (kind === "diagonal") {
         const lead = l.lookAhead ?? 5000,
           hold = l.hold ?? 200,
           start = row.start - lead,

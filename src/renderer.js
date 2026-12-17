@@ -416,7 +416,7 @@ function text(layer, t) {
   const imported = song.manifest.extensions?.source?.format === "KFN";
   const layout =
     imported &&
-    ["scroll", "voice", "voicePair", "caption", "diagonal"].includes(
+    ["scroll", "voice", "voicePair", "caption", "diagonal", "perspective"].includes(
       l.kfnLayout,
     )
       ? l.kfnLayout
@@ -476,7 +476,7 @@ function text(layer, t) {
           : Timeline.appearance(l, r, t),
       m =
         layout || preview
-          ? { x: 0, y: 0, rotation: 0, scale: 1 }
+          ? { x: 0, y: 0, rotation: 0, scale: appearance.scale ?? 1 }
           : TextEffects.rowTransform(l.trajectory, r, t, l.lookAhead, l.hold);
     const rowX =
       (l.alignment === "left"

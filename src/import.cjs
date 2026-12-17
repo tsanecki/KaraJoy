@@ -223,6 +223,7 @@ function kfnLayout(s) {
 // not a normalized interpolation over the length of each row. Limit this
 // calibration to static, standard Studio presets (no pagination/animations).
 const diagonalDirections = {
+  PlainTopToBottom: [0, -48],
   BottomRightToTopLeft: [32, 48],
   BottomLeftToTopRight: [-32, 48],
   TopRightToBottomLeft: [-32, -48],
@@ -287,6 +288,13 @@ function lyricStyle(s, index) {
     style.lookAhead = Math.round((5000 * 48) / Math.abs(motion.y));
     style.hold = 200;
     if (on(s.get("isfade"))) style.fadeIn = 600;
+    return style;
+  }
+  if (s.get("id") === "1" && (s.get("trajectory") || "").split("*")[0] === "BackToFront1") {
+    style.kfnLayout = "perspective";
+    style.y = 360;
+    style.lookAhead = 5000;
+    style.hold = 200;
     return style;
   }
   // Large serialized Studio font values are not pixel sizes. Reference
