@@ -50,6 +50,13 @@ if (!audience) {
   $("settings-open").onclick = () => page($("settings-page").hidden);
   $("settings-back").onclick = () => page(false);
   $("library-settings").onclick = () => page(true);
+  $("library-collapse").onclick = () => {
+    const collapsed=document.body.dataset.libraryCollapsed!=="true";
+    document.body.dataset.libraryCollapsed=String(collapsed);
+    const b=$("library-collapse");b.textContent=collapsed?"▸":"▾";
+    b.title=collapsed?"Przywróć bibliotekę":"Zwiń bibliotekę";
+    b.setAttribute("aria-label",b.title);b.setAttribute("aria-expanded",String(!collapsed));
+  };
   function busy() {
     const blocked = !settingsReady || !!queueTransport?.sessionBusy();
     for (const b of document.querySelectorAll(".song-add,.song-title"))

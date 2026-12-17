@@ -1013,6 +1013,16 @@ app.whenReady().then(async () => {
     refreshPrefetch();
     return result;
   });
+  const durationCache = new Map();
+  ipcMain.handle("library:duration", async(e,id,sourcePath)=>{
+    trusted(e,main);
+    let entry=catalog.get(id)||externalCatalog.get(id);
+    if(!entry&&sourcePath){entry=await Library.indexFile(sourcePath);if(entry.id!==id)return null;}
+    if(!entry)return null;
+    const stat=await fs.stat(entry.audio||entry.path),key=id+":"+stat.mtimeMs+":"+stat.size;
+    if(!durationCache.has(key))durationCache.set(key,require('./song-duration.cjs').duration(entry).catch(()=>null));
+    return durationCache.get(key);
+  });
   ipcMain.handle("library:play", async (e, id, sourcePath) => {
     trusted(e, main);
     let entry = catalog.get(id) || externalCatalog.get(id);

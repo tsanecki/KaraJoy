@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("kara", {
     ipcRenderer.invoke("youtube:inspect", prefs, full),
   youtubePick: () => ipcRenderer.invoke("youtube:pick"),
   youtubeSave: (prefs) => ipcRenderer.invoke("youtube:save", prefs),
+  songDuration: (id,sourcePath)=>ipcRenderer.invoke("library:duration",id,sourcePath),
   youtubeResolve: (url) => ipcRenderer.invoke("youtube:resolve", url),
   youtubeRetain: (active, next) =>
     ipcRenderer.invoke("youtube:retain", active, next),

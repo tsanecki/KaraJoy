@@ -679,13 +679,30 @@ if (!audience) {
       saveStatus("Nie zapisano kolejki: " + e.message, true);
     }
   }
+  const queueDurations=new Map();let probingDurations=false;
+  async function probeQueueDurations(){
+    if(probingDurations||!window.kara.songDuration)return;
+    probingDurations=true;
+    try{for(const p of performanceQueue.snapshot().pending){
+      if(p.format==='EXTERNAL'||queueDurations.has(p.songId))continue;
+      queueDurations.set(p.songId,null);
+      try{queueDurations.set(p.songId,await window.kara.songDuration(p.songId,p.sourcePath));}catch{}
+      renderQueue(performanceQueue.snapshot());
+    }}finally{probingDurations=false;}
+  }
+  function queueTime(items){
+    let ms=0,unknown=0;for(const p of items){const d=p.format==='EXTERNAL'?180000:queueDurations.get(p.songId);if(d>0)ms+=d/(p.format==='EXTERNAL'?1:p.rate/100);else unknown++;}
+    const minutes=Math.floor(ms/60000),seconds=Math.floor(ms/1000)%60;
+    return minutes+':'+String(seconds).padStart(2,'0')+(unknown?' + ?':'');
+  }
   function renderQueue(s) {
+    void probeQueueDurations();
     syncYoutube(s);
     syncConversions(s);
     globalThis.breakPlayer?.queuePhase(s.phase, s.current?.format === "EXTERNAL");
     const active = s.phase !== "idle";
     const current = s.current;
-    $("queue-count").textContent = `${s.pending.length} w kolejce`;
+    $("queue-count").textContent = `${s.pending.length} w kolejce (${queueTime(s.pending)})`;
     $("queue-status").textContent = {
       idle: s.pending.length
         ? "Gotowa do uruchomienia."
