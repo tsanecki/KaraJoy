@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld("kara", {
   exportQueueSession: (p) => ipcRenderer.invoke("queue-session:export", p),
   importQueueSession: (replace) =>
     ipcRenderer.invoke("queue-session:import", replace),
+  saveLanguage: (language) => ipcRenderer.invoke("settings:language", language),
   settings: () => ipcRenderer.invoke("settings:get"),
   saveSingers: (p) => ipcRenderer.invoke("settings:singers", p),
   saveSingerNicknames: (p) =>

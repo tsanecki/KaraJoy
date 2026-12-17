@@ -882,6 +882,10 @@ app.whenReady().then(async () => {
       audio: require("./audio-output.js").normalize(value),
     }));
   });
+  ipcMain.handle("settings:language", (e, language) => {
+    trusted(e, main);
+    return settings.update((s) => ({ ...s, language }));
+  });
   ipcMain.handle("settings:lyrics", (e, value) => {
     trusted(e, main);
     return settings.update((s) => ({

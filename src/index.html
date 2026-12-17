@@ -447,6 +447,18 @@
         <button id="settings-back">← Ekran DJ-a</button>
       </div>
       <section class="settings-card">
+        <h2>Język</h2>
+        <select id="ui-language" aria-label="Język">
+          <option value="auto">Automatycznie (język systemu)</option>
+          <option value="de">Deutsch</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="en-US">English (US)</option>
+          <option value="it">Italiano</option>
+          <option value="pl">Polski</option>
+          <option value="uk">Українська</option>
+        </select>
+      </section>
+      <section class="settings-card">
         <h2>Muzyka w przerwach</h2>
         <div class="lyric-controls">
           <label class="save-converted-option"
@@ -703,6 +715,8 @@
       </section>
     </main>
     <audio id="audio" crossorigin="anonymous" preload="metadata"></audio>
+    <script src="i18n-extra.js"></script>
+    <script src="i18n.js"></script>
     <script src="timeline.js"></script>
     <script src="text-effects.js"></script>
     <script src="text-particles.js"></script>

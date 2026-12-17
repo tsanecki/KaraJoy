@@ -32,6 +32,7 @@ function normalize(raw = {}) {
   const midi = MidiAudio.preferences(raw?.midi);
   return {
     version: 1,
+    language: ["pl", "en-US", "en-GB", "de", "uk", "it"].includes(raw?.language) ? raw.language : "auto",
     directories,
     ...(raw?.singers ? { singers: Singers.list(raw.singers) } : {}),
     singerNicknames: SingerNicknames.normalize(raw?.singerNicknames),
