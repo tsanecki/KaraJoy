@@ -376,3 +376,23 @@ test('external performances persist and wait for explicit completion even in aut
  clock=1000000;await q.tick();assert.equal(q.phase(),'waiting');assert.equal(plays,0);assert.equal(loads,1);
  await q.start();await q.next();assert.equal(q.phase(),'idle');assert.equal(plays,1);
 });
+
+test('shuffle preserves current performance and every queued item while separating singers',async()=>{
+ for(let attempt=0;attempt<30;attempt++){
+  const q=Q.create({load:async()=>{},play:async()=>{},pause(){},prefs:()=>({mode:'manual'})});
+  q.add(song('current'),{singerId:'a',singer:'Anna'});await q.next();
+  for(const [i,singer] of ['a','a','b','b','c','c'].entries())q.add(song(String(i)),{singerId:singer,singer});
+  const current=q.snapshot().current,ids=q.snapshot().pending.map(p=>p.id).sort();
+  assert.equal(q.shuffle(),true);assert.deepEqual(q.snapshot().current,current);
+  assert.deepEqual(q.snapshot().pending.map(p=>p.id).sort(),ids);
+  const all=[current,...q.snapshot().pending];for(let i=1;i<all.length;i++)assert.notEqual(all[i].singerId,all[i-1].singerId);
+  assert.equal(q.saved().entries.length,7);
+ }
+});
+test('shuffle tolerates unavoidable repetitions and treats normalized names as one singer',()=>{
+ const q=Q.create({pause(){}});
+ assert.equal(q.shuffle(),false);
+ for(const [i,singer] of [' Anna ','ANNA','anna','Bob'].entries())q.add(song(String(i)),{singer});
+ q.shuffle();const names=q.snapshot().pending.map(x=>x.singer.toLowerCase());
+ assert.equal(names.slice(1).filter((x,i)=>x===names[i]).length,1);
+});

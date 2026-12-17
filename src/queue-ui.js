@@ -714,6 +714,7 @@ if (!audience) {
       sessionDialog ||
       !queueLibraryReady ||
       (!current && !s.pending.length);
+    $("queue-shuffle").disabled = sessionDialog || s.pending.length < 2;
     $("queue-export").disabled =
       sessionDialog || !window.kara.exportQueueSession;
     $("queue-import").disabled =
@@ -869,6 +870,9 @@ if (!audience) {
       if (["waiting", "playing"].includes(performanceQueue.phase()))
         performanceQueue.fail(message);
     },
+  };
+  $("queue-shuffle").onclick = () => {
+    if (!sessionDialog) performanceQueue.shuffle();
   };
   $("queue-start").onclick = () => {
     if (operatorBusy || sessionDialog || !queueLibraryReady) return;

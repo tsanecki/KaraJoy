@@ -55,6 +55,7 @@ if (!audience) {
     for (const b of document.querySelectorAll(".song-add,.song-title"))
       b.disabled = blocked;
     $("library-save-converted").disabled = !settingsReady;
+    $("library-position").disabled = !settingsReady;
     $("directory-add").disabled = folderBusy || !settingsReady;
     for (const b of dirList.querySelectorAll("button")) b.disabled = folderBusy;
     $("library-refresh").disabled = scanning || folderBusy || !settingsReady;
@@ -97,11 +98,19 @@ if (!audience) {
   function applyLibraryPrefs(p) {
     const prefs = LibraryView.preferences(p);
     $("library-save-converted").checked = prefs.saveConverted;
+    $("library-position").value = prefs.position || "right";
+    if (document.body?.dataset) {
+      document.body.dataset.libraryPosition = prefs.position || "right";
+      const library = $("library-panel");
+      const parent = prefs.position ? $("dj-page") : document.querySelector(".dj-side");
+      if (library && parent && library.parentElement !== parent) parent.append(library);
+    }
     busy();
   }
-  $("library-save-converted").onchange = async () => {
+  $("library-position").onchange = $("library-save-converted").onchange = async () => {
     const p = LibraryView.preferences({
         saveConverted: $("library-save-converted").checked,
+        position: $("library-position").value,
       }),
       seq = ++librarySaveSequence;
     applyLibraryPrefs(p);

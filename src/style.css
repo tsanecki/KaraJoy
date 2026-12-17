@@ -1868,3 +1868,37 @@ body:not(.audience) .stage.kara-playing #announcement {
 #announcement .announce-inner { position: relative; z-index: 1; }
 @keyframes holiday-float { from { transform: translate(0,0) rotate(-18deg); } to { transform: translate(var(--drift),calc(-100cqh - 100px)) rotate(32deg); } }
 @media (prefers-reduced-motion: reduce) { .holiday-particles { display: none; } }
+
+/* Move only the library. Queue and intermission controls stay on the right. */
+body:not(.audience)[data-library-position="left"] #dj-page { grid-template-columns: minmax(220px, .85fr) minmax(300px, 1.3fr) minmax(280px, 1fr); }
+body:not(.audience)[data-library-position="left"] #library-panel { grid-column: 1; grid-row: 1; max-height: calc(100vh - 112px); }
+body:not(.audience)[data-library-position="left"] .dj-player { grid-column: 2; grid-row: 1; }
+body:not(.audience)[data-library-position="left"] .dj-side { grid-column: 3; grid-row: 1; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .dj-side { grid-template-rows: auto minmax(180px, 1fr); align-self: stretch; min-height: 0; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .dj-player .stage { max-height: 38vh; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) #controls { padding: 10px; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .transport { display: flex; flex-wrap: wrap; gap: 8px; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .transport > * { min-width: 0; max-width: 100%; }
+body:not(.audience)[data-library-position="bottom"] .dj-player { grid-column: 1; grid-row: 1; width: 100%; max-width: 760px; justify-self: center; }
+body:not(.audience)[data-library-position="bottom"] .dj-side { grid-column: 2; grid-row: 1; }
+body:not(.audience)[data-library-position="bottom"] #library-panel { grid-column: 1 / -1; grid-row: 2; max-height: 55vh; }
+@media (max-width: 1000px) {
+ body:not(.audience)[data-library-position="left"] #dj-page { grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); }
+ body:not(.audience)[data-library-position="left"] .dj-player { grid-column: 1; grid-row: 1; }
+ body:not(.audience)[data-library-position="left"] .dj-side { grid-column: 2; grid-row: 1; }
+ body:not(.audience)[data-library-position="left"] #library-panel { grid-column: 1 / -1; grid-row: 2; max-height: 55vh; }
+}
+@media (max-width: 650px) {
+ body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) #dj-page { grid-template-columns: minmax(0, 1fr); }
+ body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .dj-side { grid-column: 1; grid-row: 2; }
+ body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) #library-panel { grid-column: 1; grid-row: 3; }
+}
+
+/* With the library moved out, the queue owns the remaining sidebar height. */
+body:not(.audience)[data-library-position="left"] .dj-side { height: calc(100vh - 112px); }
+body:not(.audience)[data-library-position="bottom"] .dj-side { height: 100%; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) #queue-panel { max-height: none; min-height: 0; }
+body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .queue-workspace { flex: 1 1 0; }
+@media (max-width: 650px) {
+ body:not(.audience):is([data-library-position="left"], [data-library-position="bottom"]) .dj-side { height: min(650px, 75vh); }
+}

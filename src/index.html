@@ -410,8 +410,8 @@
               title="Wklej link lub przeciągnij go na kolejkę"
             >
               + YouTube</button
-            ><button id="queue-start">▶ Uruchom kolejkę</button
-            ><button id="queue-next" hidden>⏭ Pomiń</button
+            ><button id="queue-start">▶ Uruchom kolejkę</button><button id="queue-shuffle" type="button" title="Pomieszaj kolejkę, rozdzielając występy tych samych osób" aria-label="Pomieszaj kolejkę"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-6q2-2 4-2h3m-3-3 3 3-3 3"/></svg></button>
+            <button id="queue-next" hidden>⏭ Pomiń</button
             ><button id="yt-cancel" hidden>Anuluj pobieranie</button
             ><button id="queue-stop" hidden>Zatrzymaj kolejkę</button>
           </div>
@@ -707,6 +707,7 @@
       </section>
       <section class="settings-card">
         <h2>Biblioteka</h2>
+        <label>Pozycja biblioteki <select id="library-position"><option value="right">Z prawej (domyślnie)</option><option value="left">Z lewej</option><option value="bottom">Pod spodem</option></select></label>
         <div class="lyric-controls">
           <small
             >Utwór dodasz do kolejki przyciskiem ＋, dwuklikiem tytułu lub

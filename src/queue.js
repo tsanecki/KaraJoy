@@ -209,6 +209,38 @@
       emit();
       return true;
     }
+    function shuffle() {
+      if (pending.length < 2) return false;
+      const singer = x => x.singerId ? "id:" + x.singerId :
+        x.singer.trim() ? "name:" + x.singer.trim().normalize("NFKC").toLocaleLowerCase() : "unknown:" + x.id;
+      const groups = new Map();
+      for (const item of pending) {
+        const key = singer(item);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      // Randomize songs within each singer's group, then schedule the largest
+      // available group first to avoid leaving an avoidable repeated tail.
+      for (const items of groups.values()) for (let i=items.length-1;i>0;i--) {
+        const j=Math.floor(Math.random()*(i+1));
+        [items[i],items[j]]=[items[j],items[i]];
+      }
+      const result=[];
+      let previous=current ? singer(current) : null;
+      while (groups.size) {
+        let choices=[...groups.keys()].filter(key=>key!==previous);
+        if (!choices.length) choices=[...groups.keys()];
+        const largest=Math.max(...choices.map(key=>groups.get(key).length));
+        choices=choices.filter(key=>groups.get(key).length===largest);
+        const key=choices[Math.floor(Math.random()*choices.length)],items=groups.get(key);
+        result.push(items.pop());
+        if (!items.length) groups.delete(key);
+        previous=key;
+      }
+      pending=result;
+      emit();
+      return true;
+    }
     function remove(id) {
       pending = pending.filter((x) => x.id !== id);
       emit();
@@ -327,6 +359,7 @@
       edit,
       move,
       reorder,
+      shuffle,
       remove,
       clearPending,
       next,

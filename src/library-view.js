@@ -64,7 +64,7 @@
   }
   // Keep the legacy settings shape, but never restore direct playback.
   function preferences(raw) {
-    return { doubleClick: "queue", saveConverted: raw?.saveConverted === true };
+    return { doubleClick: "queue", saveConverted: raw?.saveConverted === true, ...(["left", "bottom"].includes(raw?.position) ? {position: raw.position} : {}) };
   }
   const api = { fold, prepare, groups, preferences };
   if (typeof module !== "undefined") module.exports = api;
