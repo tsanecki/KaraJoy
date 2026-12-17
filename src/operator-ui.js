@@ -95,6 +95,8 @@ if (!audience) {
     const p = LyricGuides.normalize(s.lyrics);
     $("lyric-fill").value = p.fill;
     $("lyric-guide").value = p.guide;
+    $("lyric-ball-style").value = p.ballStyle || "classic";
+    $("lyric-ball-style").disabled = !["ball","both"].includes(p.guide);
     $("break-min").value = String(p.breakMin);
     applyLyrics(p);
     applyQueuePrefs(s.queue);
@@ -136,14 +138,16 @@ if (!audience) {
     return LyricGuides.normalize({
       fill: $("lyric-fill").value,
       guide: $("lyric-guide").value,
+      ballStyle: $("lyric-ball-style").value,
       breakMin: Number($("break-min").value),
     });
   }
-  for (const id of ["lyric-fill", "lyric-guide", "break-min"])
+  for (const id of ["lyric-fill", "lyric-guide", "lyric-ball-style", "break-min"])
     $(id).onchange = async () => {
       const p = readPrefs(),
         seq = ++saveSequence;
       applyLyrics(p);
+      $("lyric-ball-style").disabled = !["ball","both"].includes(p.guide);
       $("settings-status").textContent = "Zapisywanie…";
       try {
         await window.kara.saveLyrics(p);

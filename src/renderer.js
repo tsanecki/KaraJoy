@@ -640,6 +640,8 @@ function text(layer, t) {
         if (ball)
           LyricGuides.drawBall(ctx, {
             ...ball,
+            style: prefs.ballStyle || "classic",
+            time: t,
             x: x + a.x + ball.x,
             y: a.y + ball.y,
           });

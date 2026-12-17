@@ -8,6 +8,7 @@
     return {
       fill: fills.includes(p?.fill) ? p.fill : defaults.fill,
       guide: guides.includes(p?.guide) ? p.guide : defaults.guide,
+      ...(["note","microphone","smiley","pac"].includes(p?.ballStyle) ? {ballStyle:p.ballStyle} : {}),
       breakMin: breakThresholds.includes(p?.breakMin)
         ? p.breakMin
         : defaults.breakMin,
@@ -62,6 +63,32 @@
     );
   }
   function drawBall(ctx, b) {
+    if (b.style && b.style !== "classic") {
+      ctx.save();
+      try {
+        ctx.translate(b.x,b.y);const r=b.radius*3.3;
+        ctx.fillStyle="#ffdf55";ctx.strokeStyle="#101624";ctx.lineWidth=Math.max(1,r*.14);
+        if(b.style==="pac") {
+          const mouth=.08+.65*(.5+.5*Math.sin((b.time||0)*.018));
+          ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,mouth,Math.PI*2-mouth);ctx.closePath();ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.arc(r*.05,-r*.55,r*.12,0,Math.PI*2);ctx.fillStyle="#101624";ctx.fill();
+        } else if(b.style==="smiley") {
+          ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.fillStyle="#101624";
+          for(const x of [-.35,.35]){ctx.beginPath();ctx.arc(x*r,-r*.28,r*.12,0,Math.PI*2);ctx.fill();}
+          ctx.beginPath();ctx.arc(0,0,r*.58,.15,Math.PI-.15);ctx.stroke();
+        } else if(b.style==="note") {
+          ctx.beginPath();ctx.ellipse(-r*.25,r*.55,r*.6,r*.4,-.3,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.strokeStyle="#ffdf55";ctx.lineWidth=r*.23;ctx.beginPath();ctx.moveTo(r*.26,r*.5);ctx.lineTo(r*.26,-r);ctx.lineTo(r*.9,-r*.65);ctx.stroke();
+        } else if(b.style==="microphone") {
+          ctx.rotate(.55);ctx.fillStyle="#cdddeb";
+          ctx.fillRect(-r*.24,-r*.1,r*.48,r*1.25);ctx.strokeRect(-r*.24,-r*.1,r*.48,r*1.25);
+          ctx.beginPath();ctx.arc(0,-r*.45,r*.65,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.beginPath();for(const y of [-.65,-.4]){ctx.moveTo(-r*.45,y*r);ctx.lineTo(r*.45,y*r);}ctx.stroke();
+        }
+      } finally {ctx.restore();}
+      return;
+    }
     ctx.save();
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
