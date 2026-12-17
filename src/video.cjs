@@ -1,6 +1,6 @@
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {spawnSync,spawn}=require('node:child_process');const {MAX}=require('./zip.cjs');
 // Import-time conversion. No shell, no external inputs, no audio duplication.
-function bundledTool(name){if(process.platform!=='win32'||!process.resourcesPath)return null;const p=path.join(process.resourcesPath,'ffmpeg',name+'.exe');return fs.existsSync(p)?p:null}
+function bundledTool(name){const resources=process.resourcesPath||process.env.KARAJOY_RESOURCES_PATH;if(process.platform!=='win32'||!resources)return null;const p=path.join(resources,'ffmpeg',name+'.exe');return fs.existsSync(p)?p:null}
 const ffmpeg=()=>process.env.KARAJOY_FFMPEG||bundledTool('ffmpeg')||'ffmpeg';
 function args(input,output){return ['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','file','-i',input,'-map','0:v:0','-an','-sn','-dn','-map_metadata','-1','-vf','scale=w=min(1280\\,iw):h=min(720\\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2','-c:v','libvpx','-deadline','realtime','-cpu-used','5','-threads','4','-b:v','1200k','-crf','12','-fs',String(MAX),'-f','webm',output]}
 function temp(bytes){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'karajoy-video-'));const input=path.join(dir,'input.bin'),output=path.join(dir,'output.webm');try{fs.writeFileSync(input,bytes);return {dir,input,output}}catch(e){fs.rmSync(dir,{recursive:true,force:true});throw e}}

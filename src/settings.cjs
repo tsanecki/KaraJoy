@@ -11,7 +11,7 @@ function normalize(raw={}){
    ?SongBackground.normalize({...raw?.background,source:'none'})
    :raw?.background==null?null:SongBackground.normalize(raw.background);
  const midi=MidiAudio.preferences(raw?.midi);
- return {version:1,directories,...(midi.soundfont?{midi}:{}),...(raw?.youtube?{youtube:require('./youtube-tools.cjs').preferences(raw.youtube)}:{}),...(background===null?{}:{background}),lyrics:LyricGuides.normalize(raw?.lyrics),queue:Queue.preferences(raw?.queue),library:LibraryView.preferences(raw?.library),audio:AudioOutput.normalize(raw?.audio)};
+ return {version:1,directories,...(midi.soundfont?{midi}:{}),...(raw?.youtube?{youtube:require('./youtube-tools.cjs').preferences(raw.youtube)}:{}),...(background===null?{}:{background}),lyrics:LyricGuides.normalize(raw?.lyrics),queue:Queue.preferences({...raw?.queue,backgroundConversion:raw?.queue?.backgroundConversion??raw?.library?.backgroundConversion}),library:LibraryView.preferences(raw?.library),audio:AudioOutput.normalize(raw?.audio)};
 }
 function createStore(file){
  let value=normalize(),queue=Promise.resolve();

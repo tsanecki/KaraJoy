@@ -44,6 +44,19 @@ test('main IPC honors export setting for library playback and legacy open withou
  assert.ok(events.slice(beforeChanged).some(x=>x.name==='import-progress'&&x.d.stage==='pack'));assert.equal(done().state,'saved');const output=path.join(songs,'Artist - Title.kj');assert.equal(K.decode(await fs.readFile(output)).manifest.title,loaded.manifest.title);assert.equal(loaded.manifest.artist,'Artist');
  await invoke('library:play',cd.id);assert.equal(done().state,'exists');const scanned=await invoke('library:scan'),kj=scanned.songs.find(s=>s.format==='KJ');assert.ok(kj);const before=events.length;await invoke('library:play',kj.id);assert.equal(events.length,before);
  selected=source;await invoke('open','kfn');assert.equal(done().state,'saved');await fs.unlink(path.join(songs,'demo.kj'));await invoke('settings:library',{doubleClick:'queue',saveConverted:false});await invoke('open','kfn');assert.equal(done().state,'disabled');await assert.rejects(fs.stat(path.join(songs,'demo.kj')),{code:'ENOENT'});
- await invoke('settings:library',{saveConverted:false,backgroundConversion:false});assert.deepEqual(states(),[]);
- assert.equal((await invoke('settings:get')).library.backgroundConversion,false);
+ await invoke('settings:queue',{backgroundConversion:false,conversionPriority:'low'});assert.deepEqual(states(),[]);
+ assert.equal((await invoke('settings:get')).queue.backgroundConversion,false);
+ await invoke('settings:library',{saveConverted:true});
+ const second=path.join(songs,'Fresh.cdg');await fs.writeFile(second,Buffer.alloc(24));await fs.writeFile(path.join(songs,'Fresh.mp3'),'audio');
+ const fresh=await invoke('queue:add-file',second);
+ await invoke('conversion:retain',[{songId:fresh.id,sourcePath:fresh.path}]);
+ assert.deepEqual(states(),[]);
+ const foregroundBefore=events.filter(x=>x.name==='import-progress').length;
+ await invoke('settings:queue',{backgroundConversion:true,conversionPriority:'low'});
+ for(let i=0;i<200&&states()[0]?.state!=='ready';i++)await new Promise(r=>setTimeout(r,10));
+ assert.equal(states()[0]?.state,'ready');
+ const sidecar=path.join(songs,'Fresh.kj');assert.equal(K.decode(await fs.readFile(sidecar)).manifest.title,fresh.title);
+ assert.equal(events.filter(x=>x.name==='import-progress').length,foregroundBefore);
+ await invoke('conversion:retain',[]);assert.ok((await fs.stat(sidecar)).isFile());
+
 });

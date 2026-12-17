@@ -1,7 +1,7 @@
 (function(root){
 const clamp=(n,min,max,def)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Math.round(Number(n)))):def;
 const str=(v,n=240)=>typeof v==='string'?v.trim().slice(0,n):'';
-function preferences(v){return {mode:v?.mode==='manual'?'manual':'auto',seconds:clamp(v?.seconds??20,0,120,20)};}
+function preferences(v){return {mode:v?.mode==='manual'?'manual':'auto',seconds:clamp(v?.seconds??20,0,120,20),backgroundConversion:v?.backgroundConversion!==false,conversionPriority:['high','medium','low'].includes(v?.conversionPriority)?v.conversionPriority:'medium'};}
 function performance(v){return {singer:str(v?.singer,100),rate:clamp(v?.rate??100,75,125,100),key:clamp(v?.key??0,-6,6,0)};}
 function announcement(v){if(!v||!['loading','waiting','starting','error'].includes(v.phase))return null;return {phase:v.phase,artist:str(v.artist),title:str(v.title),singer:str(v.singer,100),remaining:v.remaining==null?null:clamp(v.remaining,0,120,20)};}
 // Library IDs are persisted; external entries also retain their source path and are revalidated before playback.

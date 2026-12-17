@@ -64,3 +64,12 @@ test('closing rejects waiters and does not produce a disk file after close',asyn
  m.retain([spec('a')]);await wait(()=>!!release);const pending=m.get(spec('a'));const rejected=assert.rejects(pending,/zamykany/);
  await m.close();await rejected;release();await delay(20);assert.deepEqual(await fs.readdir(root),[]);
 });
+test('external results are retained on disk after eviction and never deleted by manager',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'kj-prefetch-external-'));t.after(()=>fs.rm(root,{force:true,recursive:true}));
+ let calls=0,states=[];const sidecar=path.join(root,'song.kj');
+ const m=create(path.join(root,'temp'),async()=>Buffer.from('kj'+ ++calls),s=>states=s,async(_s,data)=>{await fs.writeFile(sidecar,data);return sidecar;});t.after(()=>m.close());
+ m.retain([spec('a')]);for(let i=0;i<200&&states[0]?.state!=='ready';i++)await delay(5);
+ assert.equal(states[0]?.state,'ready');assert.equal((await m.get(spec('a'))).toString(),'kj1');
+ await fs.writeFile(sidecar,'different');assert.equal((await m.get(spec('a'))).toString(),'kj2');
+ m.retain([]);await m.close();assert.equal((await fs.readFile(sidecar)).toString(),'kj2');
+});

@@ -3,7 +3,7 @@ function showAnnouncement(value){const a=KaraQueue.announcement(value);$('announ
 if(audience){window.kara.onAnnouncement?.(showAnnouncement);}
 let queuePrefs=KaraQueue.preferences(),performanceQueue=null,queueLibraryReady=false,queueLibraryError=false;
 function setQueueLibraryReady(ready,failed=false){queueLibraryReady=ready;queueLibraryError=failed;window.dispatchEvent(new Event('kara-busy'));}
-function applyQueuePrefs(p){queuePrefs=KaraQueue.preferences(p);$('queue-mode').value=queuePrefs.mode;$('queue-seconds').value=queuePrefs.seconds;$('queue-seconds').disabled=queuePrefs.mode==='manual';}
+function applyQueuePrefs(p){queuePrefs=KaraQueue.preferences(p);$('queue-mode').value=queuePrefs.mode;$('queue-seconds').value=queuePrefs.seconds;$('queue-seconds').disabled=queuePrefs.mode==='manual';$('queue-background-conversion').checked=queuePrefs.backgroundConversion;$('queue-conversion-priority').value=queuePrefs.conversionPriority;$('queue-conversion-priority').disabled=!queuePrefs.backgroundConversion;}
 function addToQueue(s){if(queueTransport?.sessionBusy())return false;if(!performanceQueue?.add(s,{singer:'',rate:100,key:0})){status('Kolejka jest pełna.');return false;}return true;}
 
 if(!audience){
@@ -100,7 +100,7 @@ if(!audience){
      if(!p||!badge)continue;
      const state=conversionStates.get(p.songId);
      badge.hidden=!state;badge.dataset.state=state?.state||'';
-     badge.textContent=state?({queued:'Oczekuje',converting:state.percent==null?'Konwersja…':state.percent+'%',ready:'Gotowy',error:'Błąd'})[state.state]||'':'';
+     badge.textContent=state?({queued:'Oczekuje',converting:state.percent==null?'Konwersja…':ImportProgress.formatPercent(state.percent),ready:'Gotowy',error:'Błąd'})[state.state]||'':'';
      badge.title=state?.error||badge.textContent;
    }
  }
@@ -161,7 +161,7 @@ if(!audience){
  audio.addEventListener('ended',()=>{if(performanceQueue.phase()==='playing')performanceQueue.next();});
  window.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!$('settings-page').hidden||e.target.closest?.('input,textarea,select,button,[contenteditable=true]'))return;e.preventDefault();if(!$('play').disabled)$('play').click();});
  window.addEventListener('kara-busy',()=>renderQueue(performanceQueue.snapshot()));setInterval(()=>performanceQueue.tick(),200);
- for(const id of ['queue-mode','queue-seconds'])$(id).onchange=async()=>{applyQueuePrefs({mode:$('queue-mode').value,seconds:$('queue-seconds').value});const seq=++settingsSeq;$('queue-settings-status').textContent='Zapisywanie…';try{await window.kara.saveQueue(queuePrefs);if(seq===settingsSeq)$('queue-settings-status').textContent='Zapisano.';}catch(e){if(seq===settingsSeq)$('queue-settings-status').textContent='Nie zapisano: '+e.message;}};
+ for(const id of ['queue-mode','queue-seconds','queue-background-conversion','queue-conversion-priority'])$(id).onchange=async()=>{applyQueuePrefs({mode:$('queue-mode').value,seconds:$('queue-seconds').value,backgroundConversion:$('queue-background-conversion').checked,conversionPriority:$('queue-conversion-priority').value});const seq=++settingsSeq;$('queue-settings-status').textContent='Zapisywanie…';try{await window.kara.saveQueue(queuePrefs);if(seq===settingsSeq)$('queue-settings-status').textContent='Zapisano.';}catch(e){if(seq===settingsSeq)$('queue-settings-status').textContent='Nie zapisano: '+e.message;}};
  // Read the previous session before the library becomes interactive. Never auto-start on restore.
  if(window.kara.loadQueueSession){try{const restored=window.kara.loadQueueSession();if(restored?.error)throw Error(restored.error);performanceQueue.restore(restored.data,false);if(restored.warning)saveStatus(restored.warning,true);else if(restored.data.entries.length)saveStatus(`Przywrócono kolejkę (${restored.data.entries.length} występów).`);}catch(e){saveStatus('Nie przywrócono kolejki: '+e.message,true);}}
  async function fileAction(action){if(sessionDialog)return;sessionDialog=true;window.dispatchEvent(new Event('kara-busy'));try{await action();}catch(e){saveStatus(e.message,true);}finally{sessionDialog=false;window.dispatchEvent(new Event('kara-busy'));}}

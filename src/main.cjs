@@ -1,8 +1,8 @@
-const {app,BrowserWindow,dialog,ipcMain,protocol,screen}=require('electron');const path=require('node:path');const fs=require('node:fs/promises');const nativeFs=require('node:fs');const {Readable}=require('node:stream');const {randomUUID}=require('node:crypto');const {Worker}=require('node:worker_threads');const K=require('./kj.cjs');const LyricGuides=require('./lyric-guides.js');const {MAX}=require('./zip.cjs');const MilkDrop=require('./milkdrop.js');
+const {app,BrowserWindow,dialog,ipcMain,protocol,screen,utilityProcess}=require('electron');const path=require('node:path');const fs=require('node:fs/promises');const nativeFs=require('node:fs');const {Readable}=require('node:stream');const {randomUUID}=require('node:crypto');const {Worker}=require('node:worker_threads');const K=require('./kj.cjs');const LyricGuides=require('./lyric-guides.js');const {MAX}=require('./zip.cjs');const MilkDrop=require('./milkdrop.js');
 protocol.registerSchemesAsPrivileged([{scheme:'kjmedia',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);let main,audience,current=null;
 const Sessions=require('./queue-session.cjs');let queueSession;
 const Fullscreen=require('./audience-window.cjs');const Queue=require('./queue.js');let announcement=null;
-const {createStore}=require('./settings.cjs');const MidiAudio=require('./midi-audio.cjs');const {saveConverted}=require('./conversion-output.cjs');const Library=require('./library.cjs');const LibraryView=require('./library-view.js');let refreshPrefetch=()=>{};let settings,catalog=new Map(),externalCatalog=new Map(),scanJob=null,revision=0,libraryState=null,libraryWatchers=new Map(),libraryWatchTimers=new Map(),libraryUpdateQueue=Promise.resolve();
+const {createStore}=require('./settings.cjs');const MidiAudio=require('./midi-audio.cjs');const {saveWithFallback}=require('./conversion-output.cjs');const Library=require('./library.cjs');const LibraryView=require('./library-view.js');let refreshPrefetch=()=>{};let settings,catalog=new Map(),externalCatalog=new Map(),scanJob=null,revision=0,libraryState=null,libraryWatchers=new Map(),libraryWatchTimers=new Map(),libraryUpdateQueue=Promise.resolve();
 const cacheFile=()=>path.join(app.getPath('userData'),'library-index.json');
 function stopLibraryWatchers(){for(const w of libraryWatchers.values())w.close();libraryWatchers.clear();for(const t of libraryWatchTimers.values())clearTimeout(t);libraryWatchTimers.clear();}
 function under(p,dir){return p===dir||p.startsWith(dir+path.sep)}
@@ -39,22 +39,25 @@ const videoMime={MP4:'video/mp4',MOV:'video/quicktime',MKV:'video/x-matroska',AV
 async function installVideo(entry,youtube=null){const p=await Library.checkedFile(entry.path),mime=videoMime[entry.format];if(!mime)throw Error('Nieobsługiwany format video');const asset={id:'a0',path:'assets/a0.'+entry.format.toLowerCase(),name:path.basename(p),mime,size:(await fs.stat(p)).size};const k={manifest:{format:'KJ',version:'1.3',title:entry.title,artist:entry.artist,scene:'scene.json',assets:[asset],audio:[{asset:'a0',role:'primary',gain:1}],requiredFeatures:[],extensions:{source:{format:'VIDEO',name:path.basename(p),...(youtube?{youtube}:{})}}},scene:{width:1280,height:720,background:'#10182c',layers:[{id:'video',type:'video',asset:'a0',x:640,y:360,width:1280,height:720,fit:'contain'}]},files:new Map()};current={k,token:randomUUID(),videoPath:p,youtube};const d=info();audience?.webContents.send('song',d);return d;}
 function convert(data,report){return new Promise((resolve,reject)=>{const worker=new Worker(path.join(__dirname,'import-worker.cjs'),{workerData:data});let done=false;worker.on('message',m=>{if(done)return;if(m.progress){report(m.progress);return}done=true;if(m.error)reject(Error(m.error));else if(m.out)resolve(Buffer.from(m.out));else reject(Error('Invalid import worker response'))});worker.once('error',e=>{done=true;reject(e)});worker.once('exit',code=>{if(!done)reject(Error('Import worker exited: '+code))})})}
 const ConversionManager=require('./conversion-manager.cjs');
+const {convertBackground}=require('./background-import.cjs');
+const ConversionCache=require('./conversion-cache.cjs');
+const conversionVersion=require('../package.json').version;
 async function fileIdentity(p){const st=await fs.stat(p);return [p,st.size,st.mtimeMs,st.ctimeMs];}
-async function conversionSpec(kind,p,a,songId,midi){
+async function conversionSpec(kind,p,a,songId,midi,metadata=null){
  const files=await Promise.all([fileIdentity(p),a?fileIdentity(a):null,midi?.soundfont?fileIdentity(midi.soundfont).catch(()=>[midi.soundfont,'unavailable']):null]);
- return {key:JSON.stringify([kind,files,midi||null]),kind,p,a,songId,midi};
+ return {key:JSON.stringify([conversionVersion,kind,files,midi||null,metadata]),kind,p,a,songId,midi,metadata};
 }
-async function convertSpec(spec,report){
- const {kind,p,a,midi}=spec;
+async function convertSpec(spec,report,{background=false}={}){
+ const {kind,p,a,midi,metadata}=spec;
  report({stage:'read',percent:0});
- const out=await convert({kind,b:await read(p),name:path.basename(p),...(midi?{midi}:{}),...(a?{audio:await read(a),audioName:path.basename(a)}:{})},report);
- if((await conversionSpec(kind,p,a,spec.songId,midi)).key!==spec.key)throw Error('Plik zmienił się podczas konwersji. Ponów występ.');
+ const out=background?await convertBackground(spec,report,settings.get().queue.conversionPriority,utilityProcess,process.resourcesPath):await convert({kind,b:await read(p),name:path.basename(p),midi,metadata,...(a?{audio:await read(a),audioName:path.basename(a)}:{})},report);
+ if((await conversionSpec(kind,p,a,spec.songId,midi,metadata)).key!==spec.key)throw Error('Plik zmienił się podczas konwersji. Ponów występ.');
  return out;
 }
 function midiOptions(kind){return kind==='kar'?{...settings.get().midi,resourcesPath:process.resourcesPath}:null;}
 async function entrySpec(entry){
  const p=await Library.checkedFile(entry.path),a=entry.audio?await Library.checkedFile(entry.audio):null,kind=entry.format.toLowerCase();
- return conversionSpec(kind,p,a,entry.id,midiOptions(kind));
+ return conversionSpec(kind,p,a,entry.id,midiOptions(kind),{artist:entry.artist,title:entry.title});
 }
 let opening=false;
 function trusted(e,w){if(!w||e.sender!==w.webContents)throw Error('Unauthorized IPC')}
@@ -65,12 +68,23 @@ app.whenReady().then(async()=>{
  const cache=Youtube.createCache(root,(key,dir,signal)=>
    Youtube.download(key,dir,signal,settings.get().youtube));
  const ready=Youtube.sweep(root).then(()=>true,()=>false);
- const conversions=ConversionManager.create(path.join(app.getPath('userData'),'conversion-temp'),convertSpec,
-   states=>{if(main&&!main.isDestroyed())main.webContents.send('conversion:states',states);});
+ const diskCache=ConversionCache.create(path.join(app.getPath('userData'),'conversion-cache'));
+ const persistConversion=(spec,data,enabled,report)=>saveWithFallback(spec.p,data,enabled,diskCache,spec.key,report);
+ const conversions=ConversionManager.create(path.join(app.getPath('userData'),'conversion-temp'),async(spec,report,options)=>{
+   if(settings.get().library.saveConverted){
+     if(options.background){const cachePath=await diskCache.candidate(spec.key);return convertSpec({...spec,cachePath},report,options);}
+     const cached=await diskCache.read(spec.key);
+     if(cached)return cached;
+   }
+   return convertSpec(spec,report,options);
+ },states=>{if(main&&!main.isDestroyed())main.webContents.send('conversion:states',states);},async(spec,data,report)=>{
+   const output=await persistConversion(spec,data,settings.get().library.saveConverted,report);
+   return ['saved','cached'].includes(output.state)?output.path:null;
+ });
  let conversionEntries=[],conversionRevision=0;
  async function refreshConversions(){
    const rev=++conversionRevision;
-   if(settings.get().library.backgroundConversion===false){conversions.retain([]);return;}
+   if(settings.get().queue.backgroundConversion===false){conversions.retain([]);return;}
    const specs=[];
    for(const item of conversionEntries){
      if(rev!==conversionRevision)return;
@@ -184,14 +198,14 @@ ipcMain.handle('settings:midi-reset',async e=>{trusted(e,main);const next=await 
 ipcMain.handle('settings:audio',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,audio:require('./audio-output.js').normalize(value)}));});
 ipcMain.handle('settings:lyrics',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,lyrics:LyricGuides.normalize(value)}));});
 ipcMain.handle('settings:library',async(e,value)=>{trusted(e,main);const next=await settings.update(s=>({...s,library:LibraryView.preferences(value)}));await refreshConversions();return next;});
-ipcMain.handle('settings:queue',(e,value)=>{trusted(e,main);return settings.update(s=>({...s,queue:Queue.preferences(value)}));});
+ipcMain.handle('settings:queue',async(e,value)=>{trusted(e,main);const next=await settings.update(s=>({...s,queue:Queue.preferences(value)}));await refreshConversions();return next;});
 ipcMain.on('announcement',(e,value)=>{if(e.sender!==main?.webContents)return;announcement=Queue.announcement(value);if(audience&&!audience.isDestroyed())audience.webContents.send('announcement',announcement);});
 ipcMain.handle('settings:add',async e=>{trusted(e,main);const d=await dialog.showOpenDialog(main,{title:'Dodaj katalogi utworow',properties:['openDirectory','multiSelections']});if(d.canceled)return settings.get();const roots=[];for(const p of d.filePaths){const real=await fs.realpath(p);if((await fs.stat(real)).isDirectory())roots.push(real);}const before=settings.get().directories;const next=await settings.update(s=>({...s,directories:[...s.directories,...roots]}));if(JSON.stringify(before)!==JSON.stringify(next.directories))invalidate();return next;});
 ipcMain.handle('settings:remove',async(e,index)=>{trusted(e,main);if(!Number.isInteger(index)||index<0||index>=settings.get().directories.length)throw Error('Nieprawidlowy katalog');const next=await settings.update(s=>({...s,directories:s.directories.filter((_,i)=>i!==index)}));invalidate();return next;});
 ipcMain.handle('library:scan',async e=>{trusted(e,main);const result=await scanLibrary();refreshPrefetch();return result;});
-ipcMain.handle('library:play',async(e,id,sourcePath)=>{trusted(e,main);let entry=catalog.get(id)||externalCatalog.get(id);if(!entry&&sourcePath){entry=await Library.indexFile(sourcePath);externalCatalog.set(entry.id,entry);}if(!entry)throw Error('Utworu nie ma w bibliotece. Sprawdz katalogi i odswiez biblioteke.');if(opening)throw Error('Import already running');opening=true;const saveOutput=settings.get().library.saveConverted;const report=progress=>{if(main&&!main.isDestroyed())main.webContents.send('import-progress',progress)};try{const p=await Library.checkedFile(entry.path),kind=entry.format.toLowerCase();if(kind==='kj'){const k=K.decode(await read(p));if(!k.manifest.artist)k.manifest.artist=entry.artist;return install(k);}if(videoMime[entry.format])return installVideo(entry);report({stage:'read',percent:0});const spec=await entrySpec(entry);const out=await conversions.get(spec,report);const k=K.decode(out);if(!k.manifest.artist)k.manifest.artist=entry.artist;if(kind==='cdg')k.manifest.title=entry.title;const output=await saveConverted(p,k,saveOutput,report);report({stage:'load',percent:99});const d=install(k);report({stage:'done',percent:100,output,warnings:k.manifest.extensions.source?.warnings?.length||0});return d;}catch(err){if(entry.format!=='KJ')report({stage:'error',percent:null});throw err;}finally{opening=false;}});
+ipcMain.handle('library:play',async(e,id,sourcePath)=>{trusted(e,main);let entry=catalog.get(id)||externalCatalog.get(id);if(!entry&&sourcePath){entry=await Library.indexFile(sourcePath);externalCatalog.set(entry.id,entry);}if(!entry)throw Error('Utworu nie ma w bibliotece. Sprawdz katalogi i odswiez biblioteke.');if(opening)throw Error('Import already running');opening=true;const saveOutput=settings.get().library.saveConverted;const report=progress=>{if(main&&!main.isDestroyed())main.webContents.send('import-progress',progress)};try{const p=await Library.checkedFile(entry.path),kind=entry.format.toLowerCase();if(kind==='kj'){const k=K.decode(await read(p));if(!k.manifest.artist)k.manifest.artist=entry.artist;return install(k);}if(videoMime[entry.format])return installVideo(entry);report({stage:'read',percent:0});const spec=await entrySpec(entry);const out=await conversions.get(spec,report);const k=K.decode(out);if(!k.manifest.artist)k.manifest.artist=entry.artist;if(kind==='cdg')k.manifest.title=entry.title;const output=await persistConversion(spec,out,saveOutput,report);report({stage:'load',percent:99});const d=install(k);report({stage:'done',percent:100,output,warnings:k.manifest.extensions.source?.warnings?.length||0});return d;}catch(err){if(entry.format!=='KJ')report({stage:'error',percent:null});throw err;}finally{opening=false;}});
 ipcMain.handle('queue:add-file',async(e,file)=>{trusted(e,main);const entry=await Library.indexFile(file);externalCatalog.set(entry.id,entry);return entry;});
-ipcMain.handle('open',async(e,kind)=>{trusted(e,main);if(!['kj','kfn','cdg','kar'].includes(kind))throw Error('Invalid format');if(opening)throw Error('Import already running');opening=true;const saveOutput=settings.get().library.saveConverted;const report=progress=>{if(main&&!main.isDestroyed())main.webContents.send('import-progress',progress)};try{const d=await dialog.showOpenDialog(main,{properties:['openFile'],filters:[{name:kind==='kar'?'KAR / MIDI':kind.toUpperCase(),extensions:kind==='kar'?['kar','mid']:[kind]}]});if(d.canceled)return null;const p=d.filePaths[0];if(kind==='kj')return install(K.decode(await read(p)));let a;if(kind==='cdg'){const selected=await dialog.showOpenDialog(main,{title:'Wybierz podklad audio do CDG',properties:['openFile'],filters:[{name:'Audio',extensions:['mp3','wav','ogg','flac','m4a','opus']}]});if(selected.canceled)return null;a=selected.filePaths[0]}report({stage:'read',percent:0});const spec=await conversionSpec(kind,p,a,null,midiOptions(kind));const out=await conversions.get(spec,report);const k=K.decode(out),output=await saveConverted(p,k,saveOutput,report);report({stage:'load',percent:99});const result=install(k);report({stage:'done',percent:100,output,warnings:k.manifest.extensions.source?.warnings?.length||0});return result}catch(err){if(kind!=='kj')report({stage:'error',percent:null});throw err}finally{opening=false}});
+ipcMain.handle('open',async(e,kind)=>{trusted(e,main);if(!['kj','kfn','cdg','kar'].includes(kind))throw Error('Invalid format');if(opening)throw Error('Import already running');opening=true;const saveOutput=settings.get().library.saveConverted;const report=progress=>{if(main&&!main.isDestroyed())main.webContents.send('import-progress',progress)};try{const d=await dialog.showOpenDialog(main,{properties:['openFile'],filters:[{name:kind==='kar'?'KAR / MIDI':kind.toUpperCase(),extensions:kind==='kar'?['kar','mid']:[kind]}]});if(d.canceled)return null;const p=d.filePaths[0];if(kind==='kj')return install(K.decode(await read(p)));let a;if(kind==='cdg'){const selected=await dialog.showOpenDialog(main,{title:'Wybierz podklad audio do CDG',properties:['openFile'],filters:[{name:'Audio',extensions:['mp3','wav','ogg','flac','m4a','opus']}]});if(selected.canceled)return null;a=selected.filePaths[0]}report({stage:'read',percent:0});const spec=await conversionSpec(kind,p,a,null,midiOptions(kind));const out=await conversions.get(spec,report);const k=K.decode(out),output=await persistConversion(spec,out,saveOutput,report);report({stage:'load',percent:99});const result=install(k);report({stage:'done',percent:100,output,warnings:k.manifest.extensions.source?.warnings?.length||0});return result}catch(err){if(kind!=='kj')report({stage:'error',percent:null});throw err}finally{opening=false}});
 function openAudience(forceFullscreen=false){
  const w=make('audience');audience=w;Fullscreen.bindFullscreenKeys(w);
  const display=screen.getAllDisplays().find(d=>d.id!==screen.getPrimaryDisplay().id);
