@@ -178,11 +178,19 @@ function metadata(parsed, name) {
     .filter((s) => /^@T/i.test(s))
     .map((s) => s.slice(2).trim())
     .filter(Boolean);
+  const genre =
+    all
+      .map((e) => decode(e.bytes, encoding))
+      .find((s) => /^@G/i.test(s))
+      ?.slice(2)
+      .trim()
+      .slice(0, 128) || "";
   const base = path.basename(name, path.extname(name)),
     sep = base.indexOf(" - ");
   return {
     title: (tags[0] || (sep > 0 ? base.slice(sep + 3) : base)).slice(0, 240),
     artist: (tags[1] || (sep > 0 ? base.slice(0, sep) : "")).slice(0, 240),
+    genre,
     language,
     encoding,
   };
@@ -360,7 +368,7 @@ function inspect(bytes, name) {
   };
 }
 function build(bytes, name, info, rendered) {
-  const k = K.create(info.title, info.artist),
+  const k = K.create(info.title, info.artist, info.genre),
     warnings = [];
   const audio = K.asset(k, rendered.filename, rendered.bytes);
   k.manifest.audio.push({

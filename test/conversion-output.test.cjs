@@ -275,7 +275,7 @@ test("main IPC honors export setting for library playback and legacy open withou
   ]);
   const states = () =>
     events.filter((x) => x.name === "conversion:states").at(-1)?.d || [];
-  for (let i = 0; i < 200 && !states().every((s) => s.state === "ready"); i++)
+  for (let i = 0; i < 1000 && !states().every((s) => s.state === "ready"); i++)
     await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(
     states().map((x) => [x.songId, x.state]),

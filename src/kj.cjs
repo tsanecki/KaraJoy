@@ -36,13 +36,15 @@ const supported = new Set([
   "visualization",
 ]);
 const sha = (b) => createHash("sha256").update(b).digest("hex");
-function create(title, artist = "") {
+function create(title, artist = "", genre = "") {
+  const cleanGenre = typeof genre === "string" ? genre.trim().slice(0, 128) : "";
   return {
     manifest: {
       format: "KJ",
       version: "1.3",
       title,
       artist,
+      ...(cleanGenre ? { genre: cleanGenre } : {}),
       scene: "scene.json",
       assets: [],
       audio: [],
@@ -85,6 +87,8 @@ function validate(k) {
     throw Error("Unsupported KJ version");
   if (
     typeof m.title !== "string" ||
+    (m.genre !== undefined &&
+      (typeof m.genre !== "string" || m.genre.length > 128)) ||
     !Array.isArray(m.assets) ||
     !Array.isArray(m.audio) ||
     !Array.isArray(m.requiredFeatures) ||

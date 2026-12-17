@@ -95,6 +95,13 @@ test("header fallback, INI precedence, unknown field bytes, no key export and au
   assert.equal(k.manifest.audio[0].name, "track,1.mp3");
   assert.equal(e.kfnAudio.selection, "header");
 });
+test("KFN genre metadata is copied to the KJ manifest", () => {
+  const fields = header.map(([tag, value]) =>
+    tag === "GNRE" ? [tag, 7] : [tag, value],
+  );
+  const k = round(I.importKfn(kfnb(fields, files), "genre.kfn"));
+  assert.equal(k.manifest.genre, "7");
+});
 test("MP3Music ordered descriptors preserve flags, primary uses explicit Source not speculative mixing", () => {
   const ini =
     "[General]\nSource=1,I,back,ing.mp3\n[MP3Music]\nNumTracks=3\nTrack2=missing.mp3,0,1,,\nTrack1=full.mp3,0,1,,\nTrack0=back,ing.mp3,1,0,,\n";

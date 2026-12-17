@@ -15,8 +15,8 @@ async function fixture(t) {
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   return root;
 }
-async function kj(p, title, artist) {
-  const k = K.create(title, artist);
+async function kj(p, title, artist, genre = "") {
+  const k = K.create(title, artist, genre);
   const a = K.asset(k, "test.mp3", Buffer.from([1, 2, 3]));
   k.manifest.audio.push({ asset: a, role: "primary" });
   await fs.writeFile(p, K.encode(k));
@@ -127,6 +127,17 @@ test("search ignores Polish diacritics and case, groups artist, searches multipl
   assert.equal(V.groups(v, "", 1).groups[0].songs.length, 1);
   assert.equal(V.groups(v, "unknown").groups[0].label, "Nieznany artysta");
 });
+test("library can search and group by genre", () => {
+  const v = V.prepare([
+    { artist: "A", title: "One", genre: "Pop", path: "/a", format: "KJ" },
+    { artist: "B", title: "Two", genre: "pop", path: "/b", format: "KFN" },
+    { artist: "C", title: "Three", path: "/c", format: "CDG" },
+  ]);
+  assert.equal(V.groups(v, "pop").total, 2);
+  const groups = V.groups(v, "", Infinity, true).groups;
+  assert.deepEqual(groups.map((g) => g.label), ["Pop", "Bez gatunku"]);
+  assert.equal(groups[0].songs.length, 2);
+});
 test("filename fallback and incomplete metadata", () => {
   assert.deepEqual(
     L.metadataWithFallback("/songs/Artist - Title.kj", {
@@ -142,6 +153,13 @@ test("filename fallback and incomplete metadata", () => {
     }),
     { artist: "Real Artist", title: "Real" },
   );
+});
+test("KJ metadata index preserves genre", async (t) => {
+  const r = await fixture(t),
+    p = path.join(r, "Artist - Title.kj");
+  await kj(p, "Title", "Artist", "Rock");
+  const item = await L.indexFile(p);
+  assert.equal(item.genre, "Rock");
 });
 test("indexes one external song file without scanning sibling directories", async (t) => {
   const r = await fixture(t);

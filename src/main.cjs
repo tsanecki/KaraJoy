@@ -438,6 +438,7 @@ async function entrySpec(entry) {
   return conversionSpec(kind, p, a, entry.id, midiOptions(kind), {
     artist: entry.artist,
     title: entry.title,
+    genre: entry.genre || "",
   });
 }
 let opening = false;

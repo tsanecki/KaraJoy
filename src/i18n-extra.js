@@ -41,4 +41,8 @@ Aktywne wyjście: |Active output: |Aktive Ausgabe: |Активний вихід:
 Własny SoundFont: |Custom SoundFont: |Eigener SoundFont: |Власний SoundFont: |SoundFont personalizzato: 
 Nie można pobrać listy wyjść: |Could not list outputs: |Ausgaben konnten nicht aufgelistet werden: |Не вдалося отримати список виходів: |Impossibile elencare le uscite: 
 Nie udało się przełączyć wyjścia audio: |Could not switch audio output: |Audioausgabe konnte nicht gewechselt werden: |Не вдалося перемкнути аудіовихід: |Impossibile cambiare l'uscita audio: 
-Nie przywrócono kolejki: |Could not restore queue: |Warteschlange konnte nicht wiederhergestellt werden: |Не вдалося відновити чергу: |Impossibile ripristinare la coda: `;
+Nie przywrócono kolejki: |Could not restore queue: |Warteschlange konnte nicht wiederhergestellt werden: |Не вдалося відновити чергу: |Impossibile ripristinare la coda:
+Filtr typów plików|File type filter|Dateitypfilter|Фільтр типів файлів|Filtro tipi di file
+Typy plików|File types|Dateitypen|Типи файлів|Tipi di file
+Grupuj po gatunku|Group by genre|Nach Genre gruppieren|Групувати за жанром|Raggruppa per genere
+Bez gatunku|No genre|Ohne Genre|Без жанру|Senza genere`;

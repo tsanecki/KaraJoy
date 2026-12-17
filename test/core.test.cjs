@@ -287,7 +287,7 @@ test(
           ),
         ),
       );
-      const l = k.scene.layers[0],
+      const l = k.scene.layers.find((layer) => layer.type === "video"),
         a = k.manifest.assets.find((a) => a.id === l.asset);
       assert.equal(l.type, "video");
       assert.equal(a.mime, "video/webm");

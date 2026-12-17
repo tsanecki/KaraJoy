@@ -139,8 +139,21 @@ if (!audience) {
             "Nie zapisano ustawień: " + e.message;
       }
     };
+  let groupByGenre = false;
+  const genreToggle = document.getElementById?.("library-group-genre");
+  if (genreToggle) genreToggle.onclick = () => {
+    groupByGenre = !groupByGenre;
+    genreToggle.setAttribute("aria-pressed", String(groupByGenre));
+    renderSongs();
+  };
   function renderSongs() {
-    const v = LibraryView.groups(songs, search.value, limit);
+    const filters = document.querySelectorAll('#library-filter input[type="checkbox"]');
+    const selected = new Set(Array.from(filters).filter(input => input.checked).map(input => input.value));
+    const filtered = filters.length ? songs.filter(song => {
+      const extension = song.path?.split('.').pop().toUpperCase();
+      return selected.has(extension || song.format);
+    }) : songs;
+    const v = LibraryView.groups(filtered, search.value, limit, groupByGenre);
     list.replaceChildren();
     if (!scanning)
       $("library-status").textContent = scanError
@@ -169,6 +182,7 @@ if (!audience) {
           if (e.detail === 0) add.click();
         });
         title.className = "song-title";
+        if (s.format !== "KJ") title.classList.add("song-title-imported");
         title.title = "Dwuklik lub Enter dodaje do kolejki\n" + s.path;
         title.setAttribute(
           "aria-description",
@@ -280,6 +294,13 @@ if (!audience) {
   $("directory-add").onclick = () =>
     changeFolders(() => window.kara.addDirectories());
   $("library-refresh").onclick = refresh;
+  const formatFilter = document.getElementById?.("library-filter");
+  if (formatFilter) formatFilter.onchange = () => {
+    limit = 300;
+    const boxes = document.querySelectorAll('#library-filter input[type="checkbox"]');
+    formatFilter.classList.toggle("active", Array.from(boxes).some(input => !input.checked));
+    renderSongs();
+  };
   search.oninput = () => {
     limit = 300;
     renderSongs();

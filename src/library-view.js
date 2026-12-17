@@ -13,7 +13,7 @@
     return songs
       .map((s) => ({
         ...s,
-        search: fold([s.artist, s.title, s.format].join(" ")),
+        search: fold([s.artist, s.title, s.genre, s.format].join(" ")),
         pathSearch: fold(s.path),
       }))
       .sort(
@@ -26,7 +26,7 @@
           collator.compare(a.path, b.path),
       );
   }
-  function groups(songs, query = "", limit = Infinity) {
+  function groups(songs, query = "", limit = Infinity, groupByGenre = false) {
     const terms = fold(query).trim().split(/\s+/).filter(Boolean);
     // Each fragment is independently required; ordinary fragments never match a directory name.
     // Explicit path fragments (with slash or backslash) still support path lookup.
@@ -37,12 +37,30 @@
     );
     const map = new Map();
     for (const song of all.slice(0, limit)) {
-      const label = song.artist || "Nieznany artysta",
-        key = song.artist ? fold(song.artist) : "\0";
+      const genre = String(song.genre ?? "").trim();
+      const label = groupByGenre
+          ? genre || "Bez gatunku"
+          : song.artist || "Nieznany artysta",
+        key = groupByGenre
+          ? genre
+            ? fold(genre)
+            : "\0"
+          : song.artist
+            ? fold(song.artist)
+            : "\0";
       if (!map.has(key)) map.set(key, { key, label, songs: [] });
       map.get(key).songs.push(song);
     }
-    return { total: all.length, groups: [...map.values()] };
+    const grouped = [...map.values()];
+    if (groupByGenre)
+      grouped.sort((a, b) =>
+        a.key === "\0"
+          ? 1
+          : b.key === "\0"
+            ? -1
+            : collator.compare(a.label, b.label),
+      );
+    return { total: all.length, groups: grouped };
   }
   // Keep the legacy settings shape, but never restore direct playback.
   function preferences(raw) {

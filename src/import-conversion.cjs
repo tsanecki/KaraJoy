@@ -15,6 +15,8 @@ async function convert(data, report = () => {}) {
   else throw Error("Unsupported import format");
   if (data.metadata) {
     if (!k.manifest.artist) k.manifest.artist = data.metadata.artist;
+    if (!k.manifest.genre && data.metadata.genre)
+      k.manifest.genre = String(data.metadata.genre).trim().slice(0, 128);
     if (data.kind === "cdg") k.manifest.title = data.metadata.title;
   }
   report({ stage: "pack", percent: 90 });

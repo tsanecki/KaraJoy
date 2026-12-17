@@ -12,7 +12,7 @@ const songExt = new Set([".kj", ".kfn", ".cdg", ".kar", ".mid"]);
 const midiExt = (ext) => ext === ".kar" || ext === ".mid";
 const formatFor = (ext) => (midiExt(ext) ? "KAR" : ext.slice(1).toUpperCase());
 // Invalidate pre-MID catalogues even when the song directories did not change.
-const INDEX_VERSION = 3;
+const INDEX_VERSION = 4;
 const videoExt = new Set([".mp4", ".mov", ".mkv", ".avi", ".webm", ".wmv"]);
 const maxMetadata = 4 * 1024 * 1024;
 const idFor = (p) => createHash("sha256").update(p).digest("hex");
@@ -29,7 +29,10 @@ function filenameMetadata(p) {
 const clean = (x) => (typeof x === "string" ? x.trim().slice(0, 512) : "");
 function metadataWithFallback(p, m) {
   const f = filenameMetadata(p);
+  const rawGenre = m.genre ?? m.genreid ?? m.extensions?.kfnMetadata?.genre ?? m.extensions?.kfnMetadata?.genreid;
+  const genre = typeof rawGenre === 'string' || typeof rawGenre === 'number' ? String(rawGenre).trim().slice(0, 128) : '';
   return {
+    ...(genre && !['-1', '4294967295'].includes(genre) ? { genre } : {}),
     artist: clean(m.artist) || f.artist,
     title: clean(m.title) || f.title,
   };

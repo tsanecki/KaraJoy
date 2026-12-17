@@ -356,6 +356,27 @@ h3 {
   font: inherit;
   width: 100%;
 }
+.library-search-row { display: flex; align-items: center; gap: 8px; }
+.library-search-row #library-search { flex: 1; min-width: 0; }
+.library-filter { position: relative; flex: none; }
+#library-group-genre { display: grid; place-items: center; padding: 8px; flex: none; }
+#library-group-genre[aria-pressed="true"] { color: #55dfc1; border-color: #55dfc1; }
+.library-filter summary {
+  display: grid; place-items: center; padding: 8px; cursor: pointer;
+  border: 1px solid #3a4b64; border-radius: 8px; background: #263449;
+  list-style: none;
+}
+.library-filter summary::-webkit-details-marker { display: none; }
+.library-filter summary:focus-visible { outline: 2px solid #55dfc1; }
+.library-filter.active summary { color: #55dfc1; border-color: #55dfc1; }
+.library-filter fieldset {
+  position: absolute; right: 0; top: 100%; z-index: 20;
+  min-width: 150px; max-height: 340px; overflow: auto; margin: 6px 0 0;
+  padding: 10px 14px; border: 1px solid #3a4b64; border-radius: 8px;
+  background: #182234; box-shadow: 0 8px 24px #0008;
+}
+.library-filter label { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.library-filter input { accent-color: #55dfc1; }
 #library-status {
   font-size: 12px;
   margin: 0;
@@ -375,6 +396,13 @@ h3 {
   gap: 8px;
   border-top: 1px solid #293549;
   padding: 3px 0;
+}
+.song-title.song-title-imported {
+  opacity: 0.6;
+}
+.song-title.song-title-imported:hover,
+.song-title.song-title-imported:focus-visible {
+  opacity: 1;
 }
 .song-title {
   flex: 1;

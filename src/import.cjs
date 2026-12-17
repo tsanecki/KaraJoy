@@ -473,9 +473,17 @@ function* kfnSteps(b, name) {
   const sec = sections(iniText(song.data)),
     g = sec.get("general") || new Map(),
     meta = Meta.metadata(header, g),
+    rawGenre = meta.fields.genre ?? meta.fields.genreid,
+    genre =
+      rawGenre !== undefined &&
+      rawGenre !== null &&
+      !["", "-1", "4294967295"].includes(String(rawGenre).trim())
+        ? String(rawGenre).trim()
+        : "",
     k = K.create(
       String(meta.fields.title || path.parse(name).name),
       String(meta.fields.artist || ""),
+      genre,
     );
   k.scene.background = "#000000";
   k.manifest.extensions.kfnMetadata = meta.fields;

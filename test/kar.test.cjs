@@ -726,7 +726,7 @@ test("MID alias: scan and drag index use KAR, including uppercase and no lyrics,
   assert.equal(await L.loadCache(cache, [music]), null);
   await L.saveCache(cache, [music], result);
   assert.equal((await L.loadCache(cache, [music])).songs.length, 3);
-  assert.equal(JSON.parse(fs.readFileSync(cache, "utf8")).version, 3);
+  assert.equal(JSON.parse(fs.readFileSync(cache, "utf8")).version, 4);
 });
 test("multiline tick-zero FF 01 credits without lyrics stay metadata, not visible song text", () => {
   const b = smf(1, [
