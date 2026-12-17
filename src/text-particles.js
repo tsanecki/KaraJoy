@@ -1,7 +1,7 @@
 /* Native, seekable text particles. No persistent simulation or executable presets. */
 (function(root){
 'use strict';
-const limits={duration:[100,5000],count:[1,96],gravity:[0,1200],speed:[0,800],size:[1,16],seed:[0,4294967295]};
+const limits={duration:[100,5000],count:[1,96],gravity:[-1200,1200],colorVariation:[0,100],speed:[0,800],size:[1,16],seed:[0,4294967295]};
 function validateEffects(effects){
  if(!Array.isArray(effects)||effects.length>2)throw Error('Invalid text particles');
  const types=new Set();
@@ -21,6 +21,16 @@ function validate(l){
 // Nearest declaration replaces the defaults, including an explicit empty array.
 const effects=(l,r,p)=>p.particles??r.particles??l.particles??[];
 function random(seed,index){let x=(seed^Math.imul(index+1,0x9e3779b9))>>>0;x^=x>>>16;x=Math.imul(x,0x21f0aaad);x^=x>>>15;x=Math.imul(x,0x735a2d97);return ((x^(x>>>15))>>>0)/4294967296;}
+// Rotate hue while preserving HSV saturation/value and optional alpha.
+function varyColor(color,variation,seed,index){
+ if(!variation)return color;
+ const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),max=Math.max(...rgb),min=Math.min(...rgb),d=max-min;
+ let h=d===0?0:max===rgb[0]?((rgb[1]-rgb[2])/d+6)%6:max===rgb[1]?(rgb[2]-rgb[0])/d+2:(rgb[0]-rgb[1])/d+4;
+ h=(h/6+random(seed,index)*variation/100)%1;
+ const c=d,x=c*(1-Math.abs((h*6)%2-1)),m=max-c;
+ const parts=h<1/6?[c,x,0]:h<2/6?[x,c,0]:h<3/6?[0,c,x]:h<4/6?[0,x,c]:h<5/6?[x,0,c]:[c,0,x];
+ return '#'+parts.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')+color.slice(7);
+}
 function timing(e,p,t){const start=p[e.trigger||'end'],duration=e.duration??1600;return {age:t-start,duration,active:t>=start&&t<start+duration};}
 function state(e,p,t,width,height){
  const q=timing(e,p,t);if(!q.active)return [];
@@ -47,8 +57,8 @@ function draw(ctx,es,p,t,width,height,paint){
   }
  }
  for(const e of es.filter(e=>e.type==='drip'))for(const a of state(e,p,t,width,height)){
-  ctx.save();try{ctx.globalAlpha*=a.alpha;ctx.shadowBlur=0;ctx.shadowOffsetX=ctx.shadowOffsetY=0;ctx.fillStyle=e.color;ctx.beginPath();ctx.ellipse(a.x,a.y,a.size*.65,a.size*(1.2+Math.min(1,(t-p[e.trigger||'end'])/1000)),0,0,Math.PI*2);ctx.fill();}finally{ctx.restore()}
+  ctx.save();try{ctx.globalAlpha*=a.alpha;ctx.shadowBlur=0;ctx.shadowOffsetX=ctx.shadowOffsetY=0;ctx.fillStyle=varyColor(e.color,e.colorVariation??0,((e.seed??42)^Math.round(p.start))>>>0,a.i);ctx.beginPath();ctx.ellipse(a.x,a.y,a.size*.65,a.size*(1.2+Math.min(1,(t-p[e.trigger||'end'])/1000)),0,0,Math.PI*2);ctx.fill();}finally{ctx.restore()}
  }
 }
-const api={validate,validateEffects,effects,state,timing,draw};if(typeof module!=='undefined')module.exports=api;else root.TextParticles=api;
+const api={validate,validateEffects,effects,state,timing,draw,varyColor};if(typeof module!=='undefined')module.exports=api;else root.TextParticles=api;
 })(globalThis);
