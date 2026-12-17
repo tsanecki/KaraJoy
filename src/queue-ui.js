@@ -272,7 +272,7 @@ if (!audience) {
   const extOpen = document.createElement("button");
   extOpen.textContent = "+EXT";
   extOpen.title = "Dodaj utwór odtwarzany w zewnętrznej aplikacji";
-  ytOpen.after(extOpen);
+  document.querySelector(".queue-file-actions").append(extOpen);
   extOpen.onclick = () => {
     if (sessionDialog) return;
     const modal=document.createElement("dialog"), form=document.createElement("form"), label=document.createElement("label"), input=document.createElement("input"), add=document.createElement("button"), cancel=document.createElement("button");
