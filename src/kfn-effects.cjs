@@ -96,7 +96,7 @@ function shake(args) {
   });
   return { duration, anchor: 0, repeat: "repeat", points };
 }
-function compile(raw, kind) {
+function compile(raw, kind, layout) {
   const [name, ...args] = String(raw).split("*");
   const def = Object.hasOwn(kind === "trajectory" ? traj : active, name)
     ? (kind === "trajectory" ? traj : active)[name]
@@ -110,6 +110,36 @@ function compile(raw, kind) {
     +args[0] > 0
   )
     return shake(args);
+  if (kind === "activeEffect" && layout === "fall" && Object.hasOwn(moves, name)) {
+    const [dx, dy] = moves[name];
+    const factor = (i, fallback = 1) =>
+      args[i] !== undefined && args[i] !== "" && Number.isFinite(+args[i])
+        ? clamp(+args[i], -10, 10) : fallback;
+    const speed = clamp(Math.abs(factor(0)), 0.25, 4);
+    // Reference MoveBottomLeft stays accelerated after the next syllable
+    // starts. Sample a bounded trajectory until it leaves the stage.
+    const duration = 6000 / speed;
+    return {
+      duration, anchor: 0, repeat: "once", hideAfter: true,
+      points: Array.from({ length: 121 }, (_, i) => {
+        const phase = i / 120, distance = 26.5 * (phase * 6) ** 2;
+        return [phase, dx * factor(1) * distance, -dy * factor(2) * distance, 0, 0]
+          .map((v, j) => j ? clamp(v, -10000, 10000) : v);
+      }),
+    };
+  }
+  if (kind === "activeEffect" && layout === "perspectiveTravel" &&
+      ["JumpOneTime", "PushOneTime"].includes(name) &&
+      args.length === 4 && args.every(x => x.trim() && Number.isFinite(+x))) {
+    // Studio's first knob is playback speed; fourth knob is depth.
+    const speed = clamp(Math.abs(+args[0]), 0.25, 32);
+    const depth = clamp(+args[3], -4, 4) * (name === "JumpOneTime" ? -35 : 35);
+    return {
+      duration: 1000 / speed, anchor: 0, repeat: "once",
+      points: Array.from({length: 33}, (_, i) => [i / 32, 0, 0,
+        i === 32 ? 0 : depth * Math.sin(Math.PI * i / 32), 0]),
+    };
+  }
   const [len, anchor, f, repeat = "once"] = def;
   const [sx, sy, sz, sr] = Array.from({ length: 4 }, (_, i) =>
     args[i] !== undefined && args[i] !== "" && Number.isFinite(+args[i])
@@ -151,14 +181,14 @@ function compile(raw, kind) {
   };
 }
 const validColor = (v) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v || "");
-function mapText(s, n, warnings) {
+function mapText(s, n, warnings, layout) {
   const p = { events: [] };
   for (const [field, kind] of [
     ["trajectory", "trajectory"],
     ["seltexteffect", "activeEffect"],
   ])
     if (s.has(field)) {
-      const c = compile(s.get(field), kind);
+      const c = compile(s.get(field), kind, layout);
       if (c) p[kind] = c;
       else warnings.push(n + ": unknown " + field + " " + s.get(field));
     }
@@ -255,6 +285,7 @@ function mapText(s, n, warnings) {
             params.Trajectory ??
             "",
           property,
+          layout,
         );
         duration = 0;
       }

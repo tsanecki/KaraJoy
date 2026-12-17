@@ -28,6 +28,7 @@
       c.anchor >= 0 &&
       c.anchor <= 1 &&
       ["once", "repeat"].includes(c.repeat) &&
+      (c.hideAfter === undefined || typeof c.hideAfter === "boolean") &&
       Array.isArray(c.points) &&
       c.points.length >= 2 &&
       c.points.length <= 1024 &&
@@ -237,7 +238,36 @@
       const row = rows[i],
         last = row.segments.at(-1);
       if (!last) continue;
-      if (kind === "perspective") {
+      if (kind === "fall") {
+        const speed = clamp(l.kfnSpeed ?? 1, 0.25, 4);
+        const mid = (row.start + last.start) / 2;
+        const y = (t - mid) * 0.048 * speed - 88;
+        const screenY = l.y + y;
+        const font = l.fontSize || 46;
+        // Allow glyphs to travel past the nominal singing window;
+        // trim once even the untransformed baseline leaves the stage.
+        const end = Math.min(mid + (720 + font - l.y + 88) / (0.048 * speed),
+          Math.max(row.end, last.start + 4500 / speed));
+        if (screenY < -font || t > end) continue;
+        const opacity = l.fadeIn ? clamp((screenY + font * 0.5) / (font * 1.5)) : 1;
+        result.push({row, y, opacity});
+      } else if (kind === "perspectiveTravel") {
+        const speed = clamp(l.kfnSpeed ?? 1, 0.25, 4);
+        const factor = clamp(l.kfnDepthFactor ?? 1, 0.25, 4);
+        const mid = (row.start + last.start) / 2;
+        const approach = 0.135 * speed * factor;
+        const delta = (t - mid) / 1000;
+        // Keep a line until it has actually flown out of the picture,
+        // rather than hiding at the next cue. Clamp before the singularity.
+        const scale = 1 / Math.max(0.125, 1 - delta * approach);
+        const y = -95 * scale;
+        const start = row.start - (l.lookAhead ?? 5000);
+        const screenY = l.y + y;
+        if (t < start || screenY + (l.fontSize || 34) * scale / 2 < 0 ||
+            delta * approach >= 0.875) continue;
+        result.push({row, y, scale,
+          opacity: l.fadeIn ? clamp((t - start) / 600) : 1});
+      } else if (kind === "perspective") {
         const lead = l.lookAhead ?? 5000, end = row.end + (l.hold ?? 200);
         if (t < row.start - lead || t > end) continue;
         // Reference captures show future rows near the vanishing point and
@@ -298,6 +328,17 @@
   function kfnHighlight(kind, p, row, t) {
     // The moving preset switches whole syllables close to the next cue,
     // whereas the stationary second voice fills progressively.
+    if (kind === "fall") {
+      // The reference moving texture switches the whole glyph group, not
+      // a horizontal strip. The first group waits for the next cue;
+      // subsequent groups switch during the accelerated flight.
+      const duration = Math.max(0, p.end - p.start);
+      const delay = p === row.segments[0] ? Math.min(duration, 2000) :
+        Math.min(duration / 2, 600);
+      return t >= p.start + delay ? 1 : 0;
+    }
+    if (kind === "perspectiveTravel")
+      return highlight("wipe", p, t);
     if (kind === "scroll")
       return t >= Math.max(p.start - 200, Math.min(p.end, p.start + 650) - 220)
         ? 1
@@ -313,6 +354,11 @@
   // reactivate an earlier word when the selected effect changes.
   function lyricTransform(l, row, p, t) {
     const c = l.activeEffect;
+    // A one-shot jump on the perspective trajectory completes a return
+    // to neutral even when the next syllable begins before its final sample.
+    if (l.kfnLayout === "perspectiveTravel" && c?.repeat === "once" &&
+        !c.hideAfter && c.points.at(-1).slice(1).every(v => v === 0))
+      return segmentTransform(c, p, t, Math.max(p.end, p.start + c.duration));
     if (l.kfnLayout === "scroll" && c?.repeat === "repeat") {
       const event = l.textEffects?.events?.find(
         (e) => e.property === "activeEffect" && e.value === c,

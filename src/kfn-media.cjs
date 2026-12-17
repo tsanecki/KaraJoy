@@ -9,6 +9,11 @@ const modes = {
   MoveRight: "right",
   MoveTop: "up",
   MoveBottom: "down",
+  Fade: "fade",
+  ZoomIn: "zoom-in",
+  ZoomOut: "zoom-out",
+  ZoomInFade: "zoom-in-fade",
+  ZoomOutFade: "zoom-out-fade",
 };
 const blends = { Opacity: "source-over", Additive: "lighter" };
 const easing = (v) =>
@@ -107,18 +112,22 @@ function map(s, type, initial, resolve, n, warnings) {
       const id = p.LibImage === "" ? null : resolve(p.LibImage),
         d = time(p, "TransitionTime"),
         mode = p.Effect ?? "NoTransition";
-      if (
-        (id !== null || p.LibImage === "") &&
-        d !== null &&
-        Object.hasOwn(modes, mode)
-      ) {
+      if (id !== null || p.LibImage === "") {
+        // Asset changes are meaningful even if the transition is unknown.
+        // Never keep showing the previous photograph for the rest of the song.
+        const known = Object.hasOwn(modes, mode);
+        const transition = known && d !== null ? modes[mode] : "cut";
+        if (!known)
+          warnings.push(n + ": unsupported image transition " + mode + "; using cut");
+        else if (d === null && modes[mode] !== "cut")
+          warnings.push(n + ": invalid TransitionTime for " + mode + "; using cut");
         profile.events.push({
           property: "image",
           value: id,
           t,
-          duration: modes[mode] === "cut" ? 0 : d,
+          duration: transition === "cut" ? 0 : d,
           easing: easing(p.TransType ?? p.TransitionType),
-          transition: modes[mode],
+          transition,
         });
         hasSwitch = true;
         mapped = true;

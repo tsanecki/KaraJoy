@@ -320,7 +320,7 @@ test("duet style, declared image alpha and unmapped text preserved", () => {
   assert.equal(k.manifest.version, "1.3");
   assert.ok(k.manifest.requiredFeatures.includes("visual-style-v1"));
   assert.equal(k.scene.layers[0].opacity, 155 / 255);
-  assert.equal(k.scene.layers[0].fit, "contain");
+  assert.equal(k.scene.layers[0].fit, "stretch");
   const [a, b] = k.scene.layers.slice(1);
   assert.equal(a.highlight, "#80FF00FF");
   assert.equal(b.highlight, "#FF8040FF");

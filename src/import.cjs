@@ -273,8 +273,57 @@ function lyricStyle(s, index) {
   const style = baseLyricStyle(s, index),
     layout = kfnLayout(s),
     motion = diagonalMotion(s);
-  const font = packedFont((s.get("font") || "").split("*")[1]);
+  const rawFont = (s.get("font") || "").split("*")[1];
+  const font = packedFont(rawFont);
   if (font) Object.assign(style, font);
+  const [trajectory, ...params] = (s.get("trajectory") || "").split("*");
+  const speed = Number(params[0] ?? 1);
+  const hasPagination = ["linecount", "preview", "fixed"].some((k) => s.has(k));
+  const changesTrajectory = Media.events(s).some((e) => e.cmd === "ChgTrajectory");
+  const supportedSpeed =
+    params.length <= 4 && Number.isFinite(speed) && speed >= 0.25 && speed <= 4;
+  const offsetY = Number(s.get("offsety") || 0);
+  const travelY = Math.max(
+    70,
+    Math.min(650, 360 - (Number.isFinite(offsetY) ? offsetY : 0) * 1.5),
+  );
+  if (
+    s.get("id") === "1" && !hasPagination && !changesTrajectory && supportedSpeed
+  ) {
+    // Measured vertical travel in the Studio 1.x reference: rows are
+    // anchored to the midpoint of their first and last onset, not to
+    // the beginning of each row. This is separate from diagonal presets.
+    if (
+      trajectory === "PlainTopToBottom" && params.slice(1).every((v) => +v === 1)
+    ) {
+      style.kfnLayout = "fall";
+      style.kfnSpeed = speed;
+      style.y = travelY;
+      style.lookAhead = Math.round(6000 / speed);
+      style.hold = 200;
+      if (!font && Number.isInteger(+rawFont) && +rawFont > 0 && +rawFont <= 160)
+        Object.assign(style, {
+          fontSize: Math.max(12, Math.min(160, (+rawFont * 42) / 22)),
+          fontWeight: "normal",
+        });
+      return style;
+    }
+    const depthFactor = Number(params[3] ?? 1);
+    if (
+      trajectory === "BackToFront1" && params.slice(1, 3).every((v) => +v === 1) &&
+      Number.isFinite(depthFactor) && depthFactor >= 0.25 && depthFactor <= 4
+    ) {
+      style.kfnLayout = "perspectiveTravel";
+      style.kfnSpeed = speed;
+      style.kfnDepthFactor = depthFactor;
+      style.y = travelY;
+      style.lookAhead = Math.round(8000 / speed);
+      style.hold = 200;
+      if (font)
+        style.fontSize = Math.max(12, Math.min(160, ((+rawFont % 256) * 7) / 3));
+      return style;
+    }
+  }
   if (motion) {
     const raw = Number((s.get("font") || "").split("*")[1]);
     if (!font && Number.isInteger(raw) && raw >= 1 && raw <= 160)
@@ -715,7 +764,9 @@ function* kfnSteps(b, name) {
         y: 360 + (Number.isFinite(y) ? y : 0),
         width: 1280,
         height: 720,
-        fit: "contain",
+        // Studio ID=51 stretches the picture over its authored stage;
+        // fitting each differently shaped photo separately changes the framing.
+        fit: s.get("id") === "51" ? "stretch" : "contain",
       });
       k.scene.background = color(s.get("color"), "#000000");
     }
@@ -848,12 +899,13 @@ function* kfnSteps(b, name) {
         fontAsset = assetFor(family, "font/");
       if (!fontAsset && /\.(ttf|otf|woff2?)$/i.test(family))
         warnings.push(n + ": embedded font missing or ambiguous " + family);
+      const style = lyricStyle(s, li);
       add(n, {
-        id: "lyrics" + li,
+        id: "lyrics" + li++,
         type: "lyrics",
-        ...lyricStyle(s, li++),
+        ...style,
         ...(fontAsset ? { fontAsset } : {}),
-        textEffects: mapText(s, n, warnings),
+        textEffects: mapText(s, n, warnings, style.kfnLayout),
         ...(pagination ? { pagination } : {}),
         lines,
       });
@@ -883,6 +935,20 @@ function* kfnSteps(b, name) {
   if (k.scene.layers.some((l) => l.mediaEffects)) {
     k.manifest.version = "1.4";
     k.manifest.requiredFeatures.push("media-effects-v1");
+  }
+  if (
+    k.scene.layers.some((l) =>
+      l.mediaEffects?.events.some((e) =>
+        ["fade", "zoom-in", "zoom-out", "zoom-in-fade", "zoom-out-fade"].includes(e.transition),
+      ),
+    )
+  )
+    k.manifest.requiredFeatures.push("media-transitions-v2");
+  if (k.scene.layers.some((l) => ["fall", "perspectiveTravel"].includes(l.kfnLayout))) {
+    k.manifest.requiredFeatures.push("kfn-motion-v2");
+    warnings.push(
+      "KFN: calibrated vertical/perspective travel and syllable motion; exact Studio projection and color timing remain approximate.",
+    );
   }
   if (mi) {
     k.manifest.version = "1.5";

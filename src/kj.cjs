@@ -114,6 +114,8 @@ function validate(k) {
           "pagination-v1",
           "sprites-v1",
           "media-effects-v1",
+          "media-transitions-v2",
+          "kfn-motion-v2",
           "milkdrop-v1",
           "text-particles-v1",
         ].includes(f),
@@ -180,7 +182,11 @@ function validate(k) {
         Number(m.version.split(".")[1]) < 4
       )
         throw Error("Missing media-effects-v1 feature");
-      require("./media-effects.js").validate(l, ids);
+      const M = require("./media-effects.js");
+      M.validate(l, ids);
+      if (l.mediaEffects.events.some(e => M.travelTransitions.includes(e.transition)) &&
+          !m.requiredFeatures.includes("media-transitions-v2"))
+        throw Error("Missing media-transitions-v2 feature");
     }
     if (l.type === "visualization") {
       if (
@@ -243,6 +249,14 @@ function validate(k) {
       )
         throw Error("Missing text-effects-v1 feature");
       require("./text-effects.js").validate(l);
+    }
+    if (l.type === "lyrics" && ["fall", "perspectiveTravel"].includes(l.kfnLayout)) {
+      if (!m.requiredFeatures.includes("kfn-motion-v2") ||
+          !num(l.kfnSpeed) || l.kfnSpeed < 0.25 || l.kfnSpeed > 4 ||
+          !num(l.lookAhead) || l.lookAhead < 0 || l.lookAhead > 60000 ||
+          (l.kfnLayout === "perspectiveTravel" &&
+            (!num(l.kfnDepthFactor) || l.kfnDepthFactor < 0.25 || l.kfnDepthFactor > 4)))
+        throw Error("Invalid kfn-motion-v2 lyric style");
     }
     if (
       l.type === "lyrics" &&

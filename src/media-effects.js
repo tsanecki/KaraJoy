@@ -1,7 +1,8 @@
 (function (root) {
   "use strict";
   const clamp = (x) => Math.max(0, Math.min(1, x));
-  const transitions = ["cut", "crossfade", "left", "right", "up", "down"];
+  const travelTransitions = ["fade", "zoom-in", "zoom-out", "zoom-in-fade", "zoom-out-fade"];
+  const transitions = ["cut", "crossfade", "left", "right", "up", "down", ...travelTransitions];
   const blends = ["source-over", "lighter"];
   const col = (v) =>
     typeof v === "string" && /^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(v);
@@ -142,14 +143,29 @@
         )
       : 1;
     let frames = [];
-    const add = (asset, opacity, x = 0, y = 0) => {
-      if (asset && opacity > 0) frames.push({ asset, opacity, x, y });
+    const add = (asset, opacity, x = 0, y = 0, scale = 1) => {
+      if (asset && opacity > 0 && scale > 0)
+        frames.push({ asset, opacity, x, y, ...(scale !== 1 ? { scale } : {}) });
     };
     if (!change || a >= 1 || change.transition === "cut") {
       add(image, 1);
     } else if (change.transition === "crossfade") {
       add(change.from, 1 - a);
       add(change.to, a);
+    } else if (travelTransitions.includes(change.transition)) {
+      // Studio Fade/Zoom transitions have two halves. Zoom-in approaches
+      // the viewer, cuts at the midpoint and retreats to the new image;
+      // zoom-out shrinks to the centre, then grows. Fade variants also
+      // dim to the background at the midpoint (not a crossfade).
+      const outgoing = a < 0.5;
+      const distance = Math.abs(1 - 2 * a);
+      const zoomIn = change.transition.startsWith("zoom-in");
+      const zoomOut = change.transition.startsWith("zoom-out");
+      const fade = change.transition === "fade" || change.transition.endsWith("-fade");
+      // Fitted against frames at 16.6s and 96.83s: the zoom accelerates
+      // towards the centre of the transition. Bound magnification.
+      const scale = zoomIn ? 1 + 40 * (1 - distance) ** 3 : zoomOut ? distance : 1;
+      add(outgoing ? change.from : change.to, fade ? distance : 1, 0, 0, scale);
     } else {
       const [dx, dy] = {
         left: [-1, 0],
@@ -191,6 +207,7 @@
     imageIds,
     tintPixels,
     transitions,
+    travelTransitions,
     blends,
     easingNames,
   };

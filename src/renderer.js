@@ -416,7 +416,8 @@ function text(layer, t) {
   const imported = song.manifest.extensions?.source?.format === "KFN";
   const layout =
     imported &&
-    ["scroll", "voice", "voicePair", "caption", "diagonal", "perspective"].includes(
+    ["scroll", "voice", "voicePair", "caption", "diagonal", "perspective",
+      "fall", "perspectiveTravel"].includes(
       l.kfnLayout,
     )
       ? l.kfnLayout
@@ -438,15 +439,13 @@ function text(layer, t) {
   const singingRow = showBall
     ? active.find(({ row }) => LyricGuides.activeSegment(row, t))?.row
     : null;
-  const aspect =
-      (l.aspectRatio ?? 1) *
-      (!layout
-        ? 1
-        : layout === "diagonal"
-          ? 0.65
-          : layout === "scroll"
-            ? 0.9
-            : 0.7),
+  const studioTravel = layout === "fall" || layout === "perspectiveTravel";
+  // Studio stores the glyph aspect as height/width for the measured
+  // travel presets; native KJ continues to use its horizontal multiplier.
+  const aspect = studioTravel
+      ? 1 / (l.aspectRatio ?? 1)
+      : (l.aspectRatio ?? 1) *
+        (!layout ? 1 : layout === "diagonal" ? 0.65 : layout === "scroll" ? 0.9 : 0.7),
     depth = TextEffects.project(l.depth ?? 0);
   ctx.translate(l.offsetX ?? 0, l.offsetY ?? 0);
   for (let n = 0; n < active.length; n++) {
@@ -458,7 +457,7 @@ function text(layer, t) {
     );
     const size =
       nominal *
-      (imported
+      (imported && layout !== "perspectiveTravel"
         ? Timeline.fitRowScale(
             natural * aspect * depth,
             canvas.width,
@@ -520,7 +519,8 @@ function text(layer, t) {
         // Escape zoom uses the stage centre as its projection origin.
         // Convert the screen-space displacement back into the row's local axes;
         // the guide below remains outside this syllable-only transformation.
-        if (l.activeEffect?.hideAfter && e.scale > 1) {
+        if ((l.activeEffect?.hideAfter && e.scale > 1) ||
+            (layout === "perspectiveTravel" && e.scale !== 1)) {
           const theta = (m.rotation * Math.PI) / 180,
             layerPos = Timeline.state(layer, t),
             layerY = layerPos.y;
@@ -578,14 +578,14 @@ function text(layer, t) {
           const syllableHighlight =
             p.highlight || TextEffects.style(layer, p.start).highlight;
           const paintSyllable = () => {
-            const direct = layout === "diagonal" && ratio === 1;
+            const direct = ["diagonal", "fall", "perspectiveTravel"].includes(layout) && ratio === 1;
             ctx.strokeStyle =
               (direct ? l.activeOutline : l.outline) || l.outline || "#000";
             if (
               ctx.lineWidth > 0 &&
               l.frame !== "none" &&
               l.frame !== "shadow" &&
-              l.frame !== "glow"
+              (l.frame !== "glow" || studioTravel)
             )
               ctx.strokeText(p.text, 0, 0);
             ctx.fillStyle = direct
@@ -610,7 +610,7 @@ function text(layer, t) {
                   ctx.lineWidth > 0 &&
                   l.frame !== "none" &&
                   l.frame !== "shadow" &&
-                  l.frame !== "glow"
+                  (l.frame !== "glow" || studioTravel)
                 ) {
                   ctx.strokeStyle = l.activeOutline;
                   ctx.strokeText(p.text, 0, 0);
@@ -739,8 +739,9 @@ function drawMediaImages(l, t, w, h, profile) {
         l.fit === "contain"
           ? Math.min(w / m.naturalWidth, h / m.naturalHeight)
           : 1,
-      iw = l.fit === "contain" ? m.naturalWidth * q : w,
-      ih = l.fit === "contain" ? m.naturalHeight * q : h;
+      scale = f.scale ?? 1,
+      iw = (l.fit === "contain" ? m.naturalWidth * q : w) * scale,
+      ih = (l.fit === "contain" ? m.naturalHeight * q : h) * scale;
     target.save();
     target.globalAlpha *= f.opacity;
     drawTinted(
