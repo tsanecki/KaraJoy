@@ -54,7 +54,12 @@
         {
           "from": "vendor/youtube",
           "to": "youtube",
-          "filter": ["yt-dlp.exe", "deno.exe", "versions.json", "licenses/**/*"]
+          "filter": [
+            "yt-dlp.exe",
+            "deno.exe",
+            "versions.json",
+            "licenses/**/*"
+          ]
         },
         {
           "from": "vendor/fluidsynth",

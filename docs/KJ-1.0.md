@@ -9,10 +9,26 @@ This is a versioned **draft**, not a frozen standard or verified superset of eve
 ## Manifest
 
 ```json
-{"format":"KJ","version":"1.0","title":"Example","artist":"","scene":"scene.json",
- "assets":[{"id":"a0","path":"assets/a0.wav","name":"backing.wav","mime":"audio/wav","size":123,"sha256":"<64 lowercase hex characters>"}],
- "audio":[{"asset":"a0","role":"primary","gain":1}],
- "requiredFeatures":["timeline-v1","lyrics-v1"],"extensions":{}}
+{
+  "format": "KJ",
+  "version": "1.0",
+  "title": "Example",
+  "artist": "",
+  "scene": "scene.json",
+  "assets": [
+    {
+      "id": "a0",
+      "path": "assets/a0.wav",
+      "name": "backing.wav",
+      "mime": "audio/wav",
+      "size": 123,
+      "sha256": "<64 lowercase hex characters>"
+    }
+  ],
+  "audio": [{ "asset": "a0", "role": "primary", "gain": 1 }],
+  "requiredFeatures": ["timeline-v1", "lyrics-v1"],
+  "extensions": {}
+}
 ```
 
 `format` MUST equal KJ. Version `major.minor`; unknown major MUST fail. Minor changes MUST remain backward compatible; features requiring new rendering behavior MUST be declared in `requiredFeatures`; an unknown required feature MUST fail. Unknown optional metadata may be ignored. IDs unique, safe ASCII. Asset SHA-256, byte count and MIME are required. Asset references use ID, never filesystem paths. Current feature names: `timeline-v1`, `lyrics-v1`, `cdg-packets`. Audio array MUST have at least one entry; first is default. `role` can describe primary, alternate, instrumental, lead-vocal, backing-vocal or other. Multiple independently selectable tracks are implemented; simultaneous mixing, offsets, gain automation and role-specific controls are future features. `gain` is reserved for mixer support (not applied in 0.1).
@@ -21,14 +37,14 @@ This is a versioned **draft**, not a frozen standard or verified superset of eve
 
 Canvas `width`, `height` (positive integer logical pixels), `background` (CSS color). Layer array is back-to-front painter order. Coordinates use top-left origin, x right, y down; layer local origin is its center. All times are milliseconds from audio start, non-negative. `start` defaults to 0; `end` defaults to infinity. Default transform x=0, y=0, scaleX=scaleY=1, rotation=0 degrees clockwise, opacity=1. Rendering order: translate, rotate, scale, paint. Default layer width/height is scene size. Unknown layer types MUST fail unless `optional:true`. IDs unique.
 
-| Type | Fields |
-|---|---|
-| `solid` | width, height, fill |
-| `image` | asset (image), width, height |
-| `video` | asset (video), width, height; audio-clock synchronized, muted; optional fit (`contain`), sourceOffset (seconds, default 0), loop (boolean, default false), holdLastFrame (boolean, default false); experimental |
-| `text` | text, fontSize, fill |
-| `lyrics` | lines, fontSize, fontWeight, fontAsset (optional embedded font), fill, highlight, outline, outlineWidth, lookAhead, hold |
-| `cdg` | asset (application/x-cdg), width, height; CD+G packet stream |
+| Type     | Fields                                                                                                                                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solid`  | width, height, fill                                                                                                                                                                                             |
+| `image`  | asset (image), width, height                                                                                                                                                                                    |
+| `video`  | asset (video), width, height; audio-clock synchronized, muted; optional fit (`contain`), sourceOffset (seconds, default 0), loop (boolean, default false), holdLastFrame (boolean, default false); experimental |
+| `text`   | text, fontSize, fill                                                                                                                                                                                            |
+| `lyrics` | lines, fontSize, fontWeight, fontAsset (optional embedded font), fill, highlight, outline, outlineWidth, lookAhead, hold                                                                                        |
+| `cdg`    | asset (application/x-cdg), width, height; CD+G packet stream                                                                                                                                                    |
 
 Lyrics `lines` contain `start`, `end` and `segments`, each with `text`, `start`, `end`, optional fill/highlight/animations. Segment intervals MUST be inside their line interval. Preserve whitespace in text. Lines appear `lookAhead` ms before onset and remain `hold` ms after end. Concurrent visible lines stack around layer center. Highlight wipes left-to-right proportionally across each segment; after its end it stays highlighted while line visible. Multiple lyric layers enable independent singers/positions. Text layout is a basic canvas implementation, not yet full Unicode shaping across segment boundaries or KFN-identical line placement.
 
@@ -37,10 +53,35 @@ Lyrics `lines` contain `start`, `end` and `segments`, each with `text`, `start`,
 Every supported layer and lyric segment can have `animations` (array). Each item has `property` (x, y, scaleX, scaleY, rotation, opacity) and `keys`: strictly increasing `t` (ms from song start), finite numeric `value`, optional `easing` for the interval following the key: linear (default), step, ease-in, ease-out, ease-in-out. Before first/after last key clamp to endpoint. Segment transforms are relative to its laid-out position. No executable expressions. Unknown properties must fail unless `optional:true` (and are ignored in that case).
 
 ```json
-{"id":"verse","type":"lyrics","x":640,"y":410,"fontSize":64,
- "fill":"#ffffff","highlight":"#ffe25a","lookAhead":1000,
- "animations":[{"property":"opacity","keys":[{"t":0,"value":0},{"t":1000,"value":1}]}],
- "lines":[{"start":2000,"end":3800,"segments":[{"text":"Ka","start":2000,"end":2500},{"text":"raJoy","start":2500,"end":3800}]}]}
+{
+  "id": "verse",
+  "type": "lyrics",
+  "x": 640,
+  "y": 410,
+  "fontSize": 64,
+  "fill": "#ffffff",
+  "highlight": "#ffe25a",
+  "lookAhead": 1000,
+  "animations": [
+    {
+      "property": "opacity",
+      "keys": [
+        { "t": 0, "value": 0 },
+        { "t": 1000, "value": 1 }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "start": 2000,
+      "end": 3800,
+      "segments": [
+        { "text": "Ka", "start": 2000, "end": 2500 },
+        { "text": "raJoy", "start": 2500, "end": 3800 }
+      ]
+    }
+  ]
+}
 ```
 
 ## CD+G profile
@@ -88,11 +129,33 @@ KJ 1.2 keeps the ZIP container and prior profiles. New lyric layers may declare 
 Example (native KJ data, not a KFN preset identifier):
 
 ```json
-{"aspectRatio":1.2,"highlightMode":"block","frame":"glow","activeEffect":{"duration":300,"anchor":0,"repeat":"once","points":[[0,0,0,0,0],[0.5,0,-12,-15,0],[1,0,0,0,0]]},"events":[{"property":"highlight","value":"#FF8000FF","t":5000,"duration":600,"easing":"smooth"}]}
+{
+  "aspectRatio": 1.2,
+  "highlightMode": "block",
+  "frame": "glow",
+  "activeEffect": {
+    "duration": 300,
+    "anchor": 0,
+    "repeat": "once",
+    "points": [
+      [0, 0, 0, 0, 0],
+      [0.5, 0, -12, -15, 0],
+      [1, 0, 0, 0, 0]
+    ]
+  },
+  "events": [
+    {
+      "property": "highlight",
+      "value": "#FF8000FF",
+      "t": 5000,
+      "duration": 600,
+      "easing": "smooth"
+    }
+  ]
+}
 ```
 
 KFN importer: the 12 text trajectories and 17 active effects listed in the supplied Studio Effect Lab are translated into native samples by `src/kfn-effects.cjs` (bounded fixed numerical functions, not dynamic expression evaluation). Source values/IDs and unknown events remain in the retained Song.ini. Axis magnitudes, four serialized multipliers, source time unit, phase/loop semantics and perspective are provisional. ChgFloatAspectRatio, ChgFloatOffsetX/Y/Z, ChgColActiveColor/InactiveColor/FrameColor/InactiveFrameColor, ChgBoolIsFill, ChgTrajectory and ChgSelTextEffect are supported for recognized parameter spellings; only aspect ratio changes have a real uploaded KFN example so far, others use synthetic fixtures. TransTime/FadeTime interpreted as seconds; unknown event encodings produce diagnostics. Frame width and font sizing retain prior heuristic. Sprites and exact pagination were out of scope for 1.2; see 1.3 below. True 3D, exact typography and remaining non-text effects are still out of scope. This is not a verified KaraFun 2.x superset. Reimport original KFN to get new effects; older KJ files stay readable without conversion.
-
 
 ## Draft KJ 1.3: sprites-v1 and pagination-v1 (KaraJoy 0.10)
 
@@ -107,7 +170,32 @@ A sprite layer MUST have `type: "sprite"`, an image `asset` ID, unique `id`, and
 Example:
 
 ```json
-{"id":"star","type":"sprite","asset":"a1","start":1000,"end":5000,"x":900,"y":200,"fadeIn":200,"fadeOut":300,"entry":{"duration":200,"points":[[0,0,0,0,0,0],[1,1,1,0,0,0]]},"motion":{"duration":1000,"points":[[0,1,1,0,0,0],[1,1,1,360,0,0]]},"motionLoop":true}
+{
+  "id": "star",
+  "type": "sprite",
+  "asset": "a1",
+  "start": 1000,
+  "end": 5000,
+  "x": 900,
+  "y": 200,
+  "fadeIn": 200,
+  "fadeOut": 300,
+  "entry": {
+    "duration": 200,
+    "points": [
+      [0, 0, 0, 0, 0, 0],
+      [1, 1, 1, 0, 0, 0]
+    ]
+  },
+  "motion": {
+    "duration": 1000,
+    "points": [
+      [0, 1, 1, 0, 0, 0],
+      [1, 1, 1, 360, 0, 0]
+    ]
+  },
+  "motionLoop": true
+}
 ```
 
 ### Text pagination
@@ -139,18 +227,47 @@ Existing KJ 1.0–1.3 is unchanged. For new rendering behavior, `manifest.versio
 
 `mediaEffects` is valid only on image, video or solid layers. It contains `events` (required array, max 4096), optional `tint` (hex RGB/RGBA; RGB used for multiplication), `blend` (`source-over` or `lighter`), `fill` (solid only, hex RGB/RGBA), `initialImage` (image only: image asset ID or null). If `initialImage` is omitted, the layer's `asset` is the starting image. If null, no image is shown before its first event. An image layer still has a valid image `asset` for validation. Each event contains `{property,value,t,duration,easing}`; times/durations in ms, duration 0–3600000, sorted by t and stable source order at equal t. Easing names match `text-effects-v1`.
 
-| Property | Value and behavior |
-|---|---|
-| `image` | Image asset ID or null; image layers only. Additional `transition`: `cut`, `crossfade`, `left`, `right`, `up`, `down`. Slides translate both images by layer width or height and clip to layer bounds. `cut` is immediate. If interrupted, the previous target is the new outgoing image. |
-| `tint` | RGB channels multiplied into the media pixels; original pixel alpha unchanged. Interpolated channel-wise; alpha of KFN media colors imported separately as ordinary layer opacity keyframes. |
-| `fill` | Solid layer fill, interpolated RGBA. |
-| `offsetX`, `offsetY` | Numeric layer-local displacement, absolute value <=4096, interpolated; applied after ordinary layer transforms. |
-| `blend` | `source-over` (normal) or `lighter` (additive), duration 0. |
+| Property             | Value and behavior                                                                                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image`              | Image asset ID or null; image layers only. Additional `transition`: `cut`, `crossfade`, `left`, `right`, `up`, `down`. Slides translate both images by layer width or height and clip to layer bounds. `cut` is immediate. If interrupted, the previous target is the new outgoing image. |
+| `tint`               | RGB channels multiplied into the media pixels; original pixel alpha unchanged. Interpolated channel-wise; alpha of KFN media colors imported separately as ordinary layer opacity keyframes.                                                                                              |
+| `fill`               | Solid layer fill, interpolated RGBA.                                                                                                                                                                                                                                                      |
+| `offsetX`, `offsetY` | Numeric layer-local displacement, absolute value <=4096, interpolated; applied after ordinary layer transforms.                                                                                                                                                                           |
+| `blend`              | `source-over` (normal) or `lighter` (additive), duration 0.                                                                                                                                                                                                                               |
 
 Interrupted numeric/color ramps start at the prior interpolated value. All evaluation uses absolute song time and is deterministic under seek. Native example:
 
 ```json
-{"id":"bg","type":"image","asset":"a1","x":640,"y":360,"width":1280,"height":720,"fit":"contain","mediaEffects":{"initialImage":"a1","events":[{"property":"image","value":"a2","t":3000,"duration":1500,"easing":"smooth","transition":"left"},{"property":"tint","value":"#FF9060","t":6000,"duration":1000,"easing":"linear"}]}}
+{
+  "id": "bg",
+  "type": "image",
+  "asset": "a1",
+  "x": 640,
+  "y": 360,
+  "width": 1280,
+  "height": 720,
+  "fit": "contain",
+  "mediaEffects": {
+    "initialImage": "a1",
+    "events": [
+      {
+        "property": "image",
+        "value": "a2",
+        "t": 3000,
+        "duration": 1500,
+        "easing": "smooth",
+        "transition": "left"
+      },
+      {
+        "property": "tint",
+        "value": "#FF9060",
+        "t": 6000,
+        "duration": 1000,
+        "easing": "linear"
+      }
+    ]
+  }
+}
 ```
 
 KFN translation uses `ChgBgImg:LibImage=...,Effect=...,TransitionTime=...,TransType=...` (confirmed in Studio sample), `ChgColImageColor`, `ChgColFilter`, `ChgColColor`, `ChgFloatOffsetX/Y`, `ChgAlphaBlending` when recognized. `NoTransition` -> cut; `AlphaBlending` -> crossfade; `MoveLeft/Right/Top/Bottom` -> slides. `Opacity` -> normal; `Additive` -> additive (negative modes unsupported). Time markers are centiseconds; TransitionTime, TransTime and FadeTime assumed seconds. Offset scaling, precise ordering, interpolation and blending are not verified against original playback. Dynamic solid fill is mapped to a separate solid layer underneath its image. Unknown/missing resources and unsupported events are reported. This section supersedes the older opacity-only conversion limitations described above, not the general compatibility caveats.
@@ -161,18 +278,27 @@ A song with a `visualization` layer MUST use `manifest.version` 1.5 or newer in 
 
 ```json
 {
-  "id": "milk0", "type": "visualization",
-  "x": 640, "y": 360, "width": 1280, "height": 720,
+  "id": "milk0",
+  "type": "visualization",
+  "x": 640,
+  "y": 360,
+  "width": 1280,
+  "height": 720,
   "visualization": {
     "engine": "milkdrop-subset-v1",
     "presetAsset": "a3",
     "blend": "lighter",
-    "zoom": 1, "aspect": 1,
-    "offsetX": 0, "offsetY": 0,
-    "grayscale": 0, "opacity": 1, "tint": "#FFFFFF", "waveMode": -1,
+    "zoom": 1,
+    "aspect": 1,
+    "offsetX": 0,
+    "offsetY": 0,
+    "grayscale": 0,
+    "opacity": 1,
+    "tint": "#FFFFFF",
+    "waveMode": -1,
     "events": [
-      {"property":"preset","value":"a4","t":12000,"duration":0},
-      {"property":"grayscale","value":1,"t":18000,"duration":2000}
+      { "property": "preset", "value": "a4", "t": 12000, "duration": 0 },
+      { "property": "grayscale", "value": 1, "t": 18000, "duration": 2000 }
     ]
   }
 }
@@ -206,17 +332,17 @@ Line/layer declarations are defaults applied independently to each syllable,
 not a single emitter spanning the entire line. At most one `drip` and one
 `explode` effect may occur in an array. Maximum 4096 declarations per layer.
 
-| Field | Meaning / default | Bounds |
-| --- | --- | --- |
-| `type` | `drip` or `explode` | Required |
-| `trigger` | `start` or `end` of segment; default `end` | Song time |
-| `duration` | Lifetime including emission, default 1600 | 100–5000 ms |
-| `color` | Droplet color, required for `drip` | `#RRGGBB` or `#RRGGBBAA` |
-| `count` | Droplet count (24) or fragment budget (48) | Integer 1–96 |
-| `seed` | Reproducible variation, default 42 | Unsigned 32-bit integer |
-| `gravity` | Downward acceleration, default 320 | 0–1200 logical px/s² |
-| `speed` | Explosion radial velocity scale, default 180 | 0–800 logical px/s |
-| `size` | Droplet radius scale, default 4 | 1–16 logical px |
+| Field      | Meaning / default                            | Bounds                   |
+| ---------- | -------------------------------------------- | ------------------------ |
+| `type`     | `drip` or `explode`                          | Required                 |
+| `trigger`  | `start` or `end` of segment; default `end`   | Song time                |
+| `duration` | Lifetime including emission, default 1600    | 100–5000 ms              |
+| `color`    | Droplet color, required for `drip`           | `#RRGGBB` or `#RRGGBBAA` |
+| `count`    | Droplet count (24) or fragment budget (48)   | Integer 1–96             |
+| `seed`     | Reproducible variation, default 42           | Unsigned 32-bit integer  |
+| `gravity`  | Downward acceleration, default 320           | 0–1200 logical px/s²     |
+| `speed`    | Explosion radial velocity scale, default 180 | 0–800 logical px/s       |
+| `size`     | Droplet radius scale, default 4              | 1–16 logical px          |
 
 Unknown fields/types fail validation. `speed` has no effect on drips; `size`
 and `color` have no effect on explosion fragments, which retain the rendered
@@ -242,10 +368,20 @@ Defaults and existing transforms/highlighting apply on both stage displays.
 Example segment:
 
 ```json
-{"text":"JOY","start":2000,"end":3000,"particles":[
-  {"type":"drip","trigger":"start","color":"#94ff20","duration":3000},
-  {"type":"explode","trigger":"end","count":80,"seed":123}
-]}
+{
+  "text": "JOY",
+  "start": 2000,
+  "end": 3000,
+  "particles": [
+    {
+      "type": "drip",
+      "trigger": "start",
+      "color": "#94ff20",
+      "duration": 3000
+    },
+    { "type": "explode", "trigger": "end", "count": 80, "seed": 123 }
+  ]
+}
 ```
 
 Generate the original synthetic 28-second demonstration with

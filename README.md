@@ -51,13 +51,13 @@ A Linux-first Electron desktop karaoke player with a local library, DJ controls 
 
 KaraJoy's native karaoke container is **KJ**: assets plus a declarative scene/timeline. See the [KJ specification](docs/KJ-1.0.md), which includes profiles through the KJ 1.6 draft. KJ versions are format versions, not application release numbers.
 
-| Input | Current behavior | Important limits |
-| --- | --- | --- |
-| `.kj` | Native container playback | Older supported profiles remain readable; newer required profiles need a compatible player. |
-| `.kfn` | KFNB/ZIP import into KJ, preserving original resources and metadata | Selected effects are mapped approximately; not complete KaraFun compatibility. KFN3 is not implemented. |
-| `.cdg` plus audio | CDG packet rendering via KJ conversion | Graphics remain CDG; native lyric guides and automatic lyric-gap detection do not apply. |
-| `.kar`, `.mid` | MIDI parsing, lyric extraction and offline audio synthesis into KJ | SMF 0/1 with PPQ; no SMF 2, SMPTE timing or arbitrary lyric SysEx variants. Maximum 16 MiB and 20 minutes. |
-| `.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`, `.wmv` | Standalone video support in library/queue | Decoding depends on media codecs and conversion tools; not every file with these extensions is guaranteed to work. |
+| Input                                           | Current behavior                                                    | Important limits                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `.kj`                                           | Native container playback                                           | Older supported profiles remain readable; newer required profiles need a compatible player.                        |
+| `.kfn`                                          | KFNB/ZIP import into KJ, preserving original resources and metadata | Selected effects are mapped approximately; not complete KaraFun compatibility. KFN3 is not implemented.            |
+| `.cdg` plus audio                               | CDG packet rendering via KJ conversion                              | Graphics remain CDG; native lyric guides and automatic lyric-gap detection do not apply.                           |
+| `.kar`, `.mid`                                  | MIDI parsing, lyric extraction and offline audio synthesis into KJ  | SMF 0/1 with PPQ; no SMF 2, SMPTE timing or arbitrary lyric SysEx variants. Maximum 16 MiB and 20 minutes.         |
+| `.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`, `.wmv` | Standalone video support in library/queue                           | Decoding depends on media codecs and conversion tools; not every file with these extensions is guaranteed to work. |
 
 Library playback converts KFN/CDG/KAR/MID into KJ in memory by default. The optional **save converted KJ files** preference writes beside the source without overwriting an existing KJ; write failure does not prevent in-memory playback. Sources remain unchanged. Refresh the library to see newly saved containers; duplicate entries are not automatically removed.
 
@@ -79,15 +79,15 @@ Windows build preparation includes FluidSynth with DLS support. On Linux install
 
 KaraFun 2.3 is the intended comparison baseline, **not a verified compatibility specification**. Existing reference investigations include KaraFun Studio 1.20 resources and selected samples; those do not establish every feature of Player 2.3. The following table distinguishes implemented KaraJoy additions from parity work without claiming that every addition was absent from KaraFun 2.3.
 
-| Area | KaraJoy implementation | Classification |
-| --- | --- | --- |
-| Native storage and tooling | Documented KJ scene format, preserved source assets, inspect/convert CLI and synthetic fixtures | KaraJoy-specific format and tooling; not a KaraFun format. |
-| Linux-oriented desktop | Electron application with Linux AppImage/DEB build paths, plus Windows/macOS configurations | Platform/distribution direction beyond reproducing a Windows player. |
-| Visualization | Configurable built-in backgrounds, Butterchurn presets and a bounded independent MilkDrop interpreter | KaraJoy implementation/extension; not proof of original preset fidelity. |
-| Import workflow | In-memory conversion, optional non-overwriting sidecar KJ export, MIDI rendered into portable audio assets | KaraJoy workflow; no claim that all source-format support is unique. |
-| Session workflow | Persistent performance queue, KJQ exchange, postpone/swap, singer/key/tempo settings | Implemented operator workflow; exclusivity versus 2.3 has not been established. |
-| YouTube and break music | Cached URL-based media preparation and a separate local intermission playlist | Additional KaraJoy workflows; exact 2.3 feature differences remain unverified. |
-| Lyrics, pitch, tempo, second screen | Implemented with independent rendering and DSP | Compatibility/common karaoke features, not claimed differentiators. |
+| Area                                | KaraJoy implementation                                                                                     | Classification                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Native storage and tooling          | Documented KJ scene format, preserved source assets, inspect/convert CLI and synthetic fixtures            | KaraJoy-specific format and tooling; not a KaraFun format.                      |
+| Linux-oriented desktop              | Electron application with Linux AppImage/DEB build paths, plus Windows/macOS configurations                | Platform/distribution direction beyond reproducing a Windows player.            |
+| Visualization                       | Configurable built-in backgrounds, Butterchurn presets and a bounded independent MilkDrop interpreter      | KaraJoy implementation/extension; not proof of original preset fidelity.        |
+| Import workflow                     | In-memory conversion, optional non-overwriting sidecar KJ export, MIDI rendered into portable audio assets | KaraJoy workflow; no claim that all source-format support is unique.            |
+| Session workflow                    | Persistent performance queue, KJQ exchange, postpone/swap, singer/key/tempo settings                       | Implemented operator workflow; exclusivity versus 2.3 has not been established. |
+| YouTube and break music             | Cached URL-based media preparation and a separate local intermission playlist                              | Additional KaraJoy workflows; exact 2.3 feature differences remain unverified.  |
+| Lyrics, pitch, tempo, second screen | Implemented with independent rendering and DSP                                                             | Compatibility/common karaoke features, not claimed differentiators.             |
 
 A verified feature-by-feature comparison would require a documented KaraFun 2.3 installation/reference corpus. KaraJoy does not provide KaraFun's commercial catalogue, service integration or a guarantee of pixel-/sample-identical playback.
 
@@ -150,40 +150,40 @@ Generated demonstrations in [examples/](examples/) cover animation, CDG/KFN, spr
 
 The historical notes establish the following sequence. They are summaries of changes at the time, not restrictions on the current implementation.
 
-| Version | Recorded milestone |
-| --- | --- |
-| 0.2 | Mixed-encoding KFN and video import. |
-| 0.3 | Duet layers and imported visual styles; KJ 1.1. |
-| 0.4 | Animated media layers. |
-| 0.5 | Independent vocal-line endings. |
-| 0.6 | Conversion progress reporting. |
-| 0.7 | Imported text fitting and timing diagnostics. |
-| 0.8 | Live independent key adjustment. |
-| 0.9 | Native text effects; KJ 1.2. |
-| 0.10 | Sprites and Fixed/Preview pagination; KJ 1.3. |
-| 0.11 | Highlighting overrides and synchronization guides. |
-| 0.12 | Automatic instrumental-break progress. |
-| 0.13 | Enhanced KFN metadata, fonts and media effects; optional KJ 1.4 profile. |
-| 0.14 | Experimental independent MilkDrop subset; KJ 1.5. |
-| 0.15 | DJ library and settings. |
-| 0.16 | Performance queue and announcements. |
-| 0.17 | Queue drag-and-drop and announcement-time postponement. |
-| 0.18 | Simplified DJ toolbar. |
-| 0.19 | Compact queue and performance editor. |
-| 0.20 | Postponement during playback and pause. |
-| 0.21 | Audience fullscreen controls. |
-| 0.22 | Multi-fragment library search. |
-| 0.23 | Simplified library directory controls. |
-| 0.24 | Configurable library double-click action. |
-| 0.25 | Multiple simultaneous audio tracks. |
-| 0.26 | Animated idle background. |
-| 0.27 | KaraJoy branding and application icons. |
-| 0.28 | Live and per-performance tempo sliders. |
-| 0.29 | Optional converted KJ sidecar saving. |
-| 0.30 | Individual audio-track gain controls. |
-| 0.31 | Queue-session persistence and KJQ import/export. |
-| 0.31.1 | Confirmed clearing of pending performances. |
-| 0.32 | Audio-output selection and manual visual synchronization. |
+| Version                 | Recorded milestone                                                                                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0.2                     | Mixed-encoding KFN and video import.                                                                                                                                                                                                                                                       |
+| 0.3                     | Duet layers and imported visual styles; KJ 1.1.                                                                                                                                                                                                                                            |
+| 0.4                     | Animated media layers.                                                                                                                                                                                                                                                                     |
+| 0.5                     | Independent vocal-line endings.                                                                                                                                                                                                                                                            |
+| 0.6                     | Conversion progress reporting.                                                                                                                                                                                                                                                             |
+| 0.7                     | Imported text fitting and timing diagnostics.                                                                                                                                                                                                                                              |
+| 0.8                     | Live independent key adjustment.                                                                                                                                                                                                                                                           |
+| 0.9                     | Native text effects; KJ 1.2.                                                                                                                                                                                                                                                               |
+| 0.10                    | Sprites and Fixed/Preview pagination; KJ 1.3.                                                                                                                                                                                                                                              |
+| 0.11                    | Highlighting overrides and synchronization guides.                                                                                                                                                                                                                                         |
+| 0.12                    | Automatic instrumental-break progress.                                                                                                                                                                                                                                                     |
+| 0.13                    | Enhanced KFN metadata, fonts and media effects; optional KJ 1.4 profile.                                                                                                                                                                                                                   |
+| 0.14                    | Experimental independent MilkDrop subset; KJ 1.5.                                                                                                                                                                                                                                          |
+| 0.15                    | DJ library and settings.                                                                                                                                                                                                                                                                   |
+| 0.16                    | Performance queue and announcements.                                                                                                                                                                                                                                                       |
+| 0.17                    | Queue drag-and-drop and announcement-time postponement.                                                                                                                                                                                                                                    |
+| 0.18                    | Simplified DJ toolbar.                                                                                                                                                                                                                                                                     |
+| 0.19                    | Compact queue and performance editor.                                                                                                                                                                                                                                                      |
+| 0.20                    | Postponement during playback and pause.                                                                                                                                                                                                                                                    |
+| 0.21                    | Audience fullscreen controls.                                                                                                                                                                                                                                                              |
+| 0.22                    | Multi-fragment library search.                                                                                                                                                                                                                                                             |
+| 0.23                    | Simplified library directory controls.                                                                                                                                                                                                                                                     |
+| 0.24                    | Configurable library double-click action.                                                                                                                                                                                                                                                  |
+| 0.25                    | Multiple simultaneous audio tracks.                                                                                                                                                                                                                                                        |
+| 0.26                    | Animated idle background.                                                                                                                                                                                                                                                                  |
+| 0.27                    | KaraJoy branding and application icons.                                                                                                                                                                                                                                                    |
+| 0.28                    | Live and per-performance tempo sliders.                                                                                                                                                                                                                                                    |
+| 0.29                    | Optional converted KJ sidecar saving.                                                                                                                                                                                                                                                      |
+| 0.30                    | Individual audio-track gain controls.                                                                                                                                                                                                                                                      |
+| 0.31                    | Queue-session persistence and KJQ import/export.                                                                                                                                                                                                                                           |
+| 0.31.1                  | Confirmed clearing of pending performances.                                                                                                                                                                                                                                                |
+| 0.32                    | Audio-output selection and manual visual synchronization.                                                                                                                                                                                                                                  |
 | Current source (0.50.0) | Also includes KAR/MIDI synthesis, standalone video, Butterchurn/background controls, break music, YouTube integration and update handling. The former README did not establish the individual release versions for these additions; no intermediate version assignments are invented here. |
 
 ### Text particles (KJ 1.6)

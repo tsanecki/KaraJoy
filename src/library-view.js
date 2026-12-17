@@ -1,15 +1,54 @@
-(function(root){
-const fold=s=>String(s??'').toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l');
-const collator=new Intl.Collator('pl',{sensitivity:'base',numeric:true});
-function prepare(songs){return songs.map(s=>({...s,search:fold([s.artist,s.title,s.format].join(' ')),pathSearch:fold(s.path)})).sort((a,b)=>collator.compare(a.artist||'Nieznany artysta',b.artist||'Nieznany artysta')||collator.compare(a.title,b.title)||collator.compare(a.path,b.path));}
-function groups(songs,query='',limit=Infinity){
- const terms=fold(query).trim().split(/\s+/).filter(Boolean);
- // Each fragment is independently required; ordinary fragments never match a directory name.
- // Explicit path fragments (with slash or backslash) still support path lookup.
- const all=songs.filter(s=>terms.every(t=>/[\\/]/.test(t)?s.pathSearch.includes(t):s.search.includes(t)));
- const map=new Map();for(const song of all.slice(0,limit)){const label=song.artist||'Nieznany artysta',key=song.artist?fold(song.artist):'\0';if(!map.has(key))map.set(key,{key,label,songs:[]});map.get(key).songs.push(song);}return {total:all.length,groups:[...map.values()]};
-}
-// Keep the legacy settings shape, but never restore direct playback.
-function preferences(raw){return {doubleClick:'queue',saveConverted:raw?.saveConverted===true};}
-const api={fold,prepare,groups,preferences};if(typeof module!=='undefined')module.exports=api;else root.LibraryView=api;
+(function (root) {
+  const fold = (s) =>
+    String(s ?? "")
+      .toLocaleLowerCase("pl")
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .replace(/ł/g, "l");
+  const collator = new Intl.Collator("pl", {
+    sensitivity: "base",
+    numeric: true,
+  });
+  function prepare(songs) {
+    return songs
+      .map((s) => ({
+        ...s,
+        search: fold([s.artist, s.title, s.format].join(" ")),
+        pathSearch: fold(s.path),
+      }))
+      .sort(
+        (a, b) =>
+          collator.compare(
+            a.artist || "Nieznany artysta",
+            b.artist || "Nieznany artysta",
+          ) ||
+          collator.compare(a.title, b.title) ||
+          collator.compare(a.path, b.path),
+      );
+  }
+  function groups(songs, query = "", limit = Infinity) {
+    const terms = fold(query).trim().split(/\s+/).filter(Boolean);
+    // Each fragment is independently required; ordinary fragments never match a directory name.
+    // Explicit path fragments (with slash or backslash) still support path lookup.
+    const all = songs.filter((s) =>
+      terms.every((t) =>
+        /[\\/]/.test(t) ? s.pathSearch.includes(t) : s.search.includes(t),
+      ),
+    );
+    const map = new Map();
+    for (const song of all.slice(0, limit)) {
+      const label = song.artist || "Nieznany artysta",
+        key = song.artist ? fold(song.artist) : "\0";
+      if (!map.has(key)) map.set(key, { key, label, songs: [] });
+      map.get(key).songs.push(song);
+    }
+    return { total: all.length, groups: [...map.values()] };
+  }
+  // Keep the legacy settings shape, but never restore direct playback.
+  function preferences(raw) {
+    return { doubleClick: "queue", saveConverted: raw?.saveConverted === true };
+  }
+  const api = { fold, prepare, groups, preferences };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.LibraryView = api;
 })(globalThis);
