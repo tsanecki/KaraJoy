@@ -416,7 +416,7 @@ function text(layer, t) {
   const imported = song.manifest.extensions?.source?.format === "KFN";
   const layout =
     imported &&
-    ["scroll", "voice", "voicePair", "caption", "diagonal", "perspective",
+    ["scroll", "voice", "voicePair", "voicePairSeparated", "caption", "diagonal", "perspective",
       "fall", "perspectiveTravel"].includes(
       l.kfnLayout,
     )
@@ -445,7 +445,8 @@ function text(layer, t) {
   const aspect = studioTravel
       ? 1 / (l.aspectRatio ?? 1)
       : (l.aspectRatio ?? 1) *
-        (!layout ? 1 : layout === "diagonal" ? 0.65 : layout === "scroll" ? 0.9 : 0.7),
+        (!layout || layout === "voicePairSeparated" ? 1 :
+          layout === "diagonal" ? 0.65 : layout === "scroll" ? 0.9 : 0.7),
     depth = TextEffects.project(l.depth ?? 0);
   ctx.translate(l.offsetX ?? 0, l.offsetY ?? 0);
   for (let n = 0; n < active.length; n++) {

@@ -400,3 +400,31 @@ The optional required features `media-transitions-v2` and `kfn-motion-v2` extend
 In these profiles, the recorded Studio aspect parameter is interpreted as height/width, and Neon uses both an outline and dark glow. Move* effects in the vertical profile produce bounded, accelerating per-segment native curves which do not snap to the original position at the next cue. JumpOneTime/PushOneTime with explicit four parameters in the perspective profile interpret the first parameter as speed and fourth as depth; a returning one-shot curve finishes even if the next segment begins. The vertical profile's file-controlled fill has a calibrated whole-segment colour switch; explicit user-selected fill overrides still use their native modes. The previous KFN diagonal, scroll, pagination, native KJ text and media profiles remain readable.
 
 These mappings were compared with synchronized captures of two supplied KFN files. The transition asset selection, timings and round-trip data are tested. The scale, glyph metrics, colour timing, fading and depth values are empirical and may need further calibration for other Studio presets or fonts. The files should be reimported from KFN with the updated reader; existing KJ files cannot recover omitted source events automatically.
+
+
+### KFN backing vocals with explicit stanza separators
+
+Required feature `kfn-separated-pairs-v1` (KJ 1.3+ with `text-effects-v1`):
+`kfnLayout: "voicePairSeparated"` denotes a static imported ID=2 backing
+track, with preview/fixed disabled, a lower-stage offset, distinct active and
+inactive colours, and a declared LineCount greater than two. The importer
+recognizes fully synchronized two-line stanzas separated by blank TextN rows;
+the blanks consume no SyncN onsets. Consecutive pairs of stored lyric rows
+are the original authored stanzas. No additional song or artist metadata is
+used. The original source is retained as usual.
+
+The pair is centred on the authored lower-stage anchor, calibrated as
+360 - OffsetY * 1.2 on the 720-high scene (clamped to keep both lines
+onstage). Font size uses the existing stationary-text calibration; the
+renderer does not add the generic 0.7 horizontal compression for this profile.
+The two lines are simultaneously visible, keep their positions and completed
+highlight, and fade together. The existing voicePair time model uses a
+1300 ms lead and up to 1500 ms after the final onset, bounded by the previous/
+next stanza transition. Long inter-stanza inferred note-offs are shortened
+by the existing gap heuristic. Timing remains in song milliseconds and
+seeking does not depend on prior frames.
+
+The calibration is empirical, not a fully decoded KaraFun Studio spec.
+Unmatched or animated layouts keep their existing rendering. Previously
+converted KJ files must be reimported; readers without the new feature
+reject these new files explicitly rather than silently choose generic pagination.

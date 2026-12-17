@@ -384,7 +384,7 @@ async function conversionSpec(kind, p, a, songId, midi, metadata = null) {
   return {
     key: JSON.stringify([
       // Invalidate only KFN conversions created by the previous importer.
-      kind === "kfn" ? conversionVersion + ":kfn-motion-media-2" : conversionVersion,
+      kind === "kfn" ? conversionVersion + ":kfn-motion-media-3-separated-pairs" : conversionVersion,
       kind,
       files,
       midi || null,
