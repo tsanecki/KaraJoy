@@ -42,6 +42,9 @@ test("settings persist normalized preferences and multiple unique directories ac
   assert.equal(await again.load(), null);
   assert.deepEqual(again.get(), {
     version: 1,
+    language: "auto",
+    randomSingerNames: true,
+    singerNicknames: require("../src/singer-nicknames.js").normalize(),
     directories: [r],
     lyrics: { fill: "block", guide: "both", breakMin: 15 },
     queue: {

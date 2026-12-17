@@ -64,7 +64,7 @@ test("vocal guides are independent for duets and ignore ended segments", () => {
 test("renderer applies fill and guide modes, including ball only, and balances canvas state", () => {
   const src = fs.readFileSync(require.resolve("../src/renderer.js"), "utf8"),
     code = src.slice(
-      src.indexOf("function text(layer,t)"),
+      src.indexOf("function text(layer, t)"),
       src.indexOf("function videoFrame"),
     );
   let depth = 0,

@@ -30,20 +30,17 @@ let audioPreferences = AudioOutput.normalize();
 let lyricPreferences = LyricGuides.normalize(),
   breakTimeline = null,
   remoteDuration = null;
-const status = (s) => ($("status").textContent = s);
-const debugToggle = $("debug-toggle");
-const updateDebugBadge = () => {
-  $("debug-badge").hidden = !$("status").textContent.trim();
+const status = (s) => {
+  $("status").textContent = s;
+  const badge = $("debug-badge");
+  if (badge) badge.hidden = !String(s || "").trim();
 };
-new MutationObserver(updateDebugBadge).observe($("status"), {
-  childList: true, characterData: true, subtree: true,
-});
-debugToggle.onclick = () => {
+const debugToggle = $("debug-toggle");
+if (debugToggle) debugToggle.onclick = () => {
   const panel = $("status");
   panel.hidden = !panel.hidden;
   debugToggle.setAttribute("aria-expanded", String(!panel.hidden));
 };
-updateDebugBadge();
 const songVisuals =
   typeof createSongVisuals === "function" ? createSongVisuals(status) : null;
 let pitchFailed = false;

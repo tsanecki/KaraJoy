@@ -6,11 +6,7 @@ const vm = require("node:vm");
 const source = (name) =>
   fs.readFileSync(path.join(__dirname, "../src", name + ".cjs"), "utf8");
 const main = source("main");
-const makeCode = main.slice(
-  main.indexOf("function make(view)"),
-  main.indexOf("return w}", main.indexOf("function make(view)")) +
-    "return w}".length,
-);
+const makeCode = require("./source-function.cjs")(main, "make");
 async function startup(view, attach, isPackaged) {
   const events = [];
   class BrowserWindow {

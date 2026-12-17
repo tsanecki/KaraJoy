@@ -74,7 +74,7 @@ test("failed remount retains the old canvas/context and reports the failure", ()
   assert.match(h.errors[0], /Podgląd DJ-a/);
 });
 test("DJ preview has absolute stage sizing and overlays cannot cover active playback; audience aspect rules remain", () => {
-  const css = source("style.css"),
+  const css = source("style.css").replace(/\s*([{}:;,>!])\s*/g, "$1").replace(/\s+/g, " "),
     html = source("index.html");
   assert.match(
     css,
@@ -86,7 +86,7 @@ test("DJ preview has absolute stage sizing and overlays cannot cover active play
   );
   assert.match(
     css,
-    /\.stage\.kara-playing #idle-background,body:not\(\.audience\) \.stage\.kara-playing #announcement\{display:none!important\}/,
+    /\.stage\.kara-playing #idle-background,body:not\(\.audience\) \.stage\.kara-playing #announcement\{display:none!important;?\}/,
   );
   assert.match(css, /body\.audience \.dj-player \.stage\{height:100vh/);
   assert.ok(
@@ -95,7 +95,7 @@ test("DJ preview has absolute stage sizing and overlays cannot cover active play
   );
   assert.match(
     source("operator-ui.js"),
-    /if\(!settings&&typeof resetStageSurface==='function'\)resetStageSurface\(\)/,
+    /if\s*\(!settings\s*&&\s*typeof resetStageSurface\s*===\s*"function"\)\s*resetStageSurface\(\)/,
   );
 });
 test("active DJ song renders and publishes its clock despite stale announcement or idle controller failure", () => {
@@ -152,7 +152,7 @@ test("active DJ song renders and publishes its clock despite stale announcement 
     },
   };
   vm.runInNewContext(
-    renderer.split("\n").find((l) => l.startsWith("function loop(now)")) +
+    require("./source-function.cjs")(renderer, "loop") +
       "\nloop(100)",
     box,
   );
@@ -169,7 +169,7 @@ test("active DJ song renders and publishes its clock despite stale announcement 
   box.remoteRate = 1;
   box.remoteDuration = 20000;
   vm.runInNewContext(
-    renderer.split("\n").find((l) => l.startsWith("function loop(now)")) +
+    require("./source-function.cjs")(renderer, "loop") +
       "\nloop(200)",
     box,
   );

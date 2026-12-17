@@ -32,6 +32,7 @@ test("library queues while idle, waiting and playing even with a legacy Play pre
     addEventListener(name, fn) {
       this[name] = fn;
     }
+    querySelector(selector) { return selector === "input" ? new Item() : null; }
     click(detail = 0) {
       if (!this.disabled) this.onclick({ detail });
     }
@@ -41,6 +42,7 @@ test("library queues while idle, waiting and playing even with a legacy Play pre
     return elements.get(id);
   }
   const document = {
+    getElementById: (id) => id === "singer-nickname-settings" ? {} : $(id),
     createElement: () => new Item(),
     querySelectorAll: (sel) =>
       created.filter((e) => sel.split(",").includes("." + e.className)),
@@ -63,6 +65,7 @@ test("library queues while idle, waiting and playing even with a legacy Play pre
     prefs: () => ({ mode: "manual" }),
   });
   const window = {
+    dispatchEvent: (e) => listeners[e.type]?.(e),
     addEventListener: (event, handler) => (listeners[event] = handler),
     kara: {
       onLibraryUpdated: noop,
@@ -80,6 +83,8 @@ test("library queues while idle, waiting and playing even with a legacy Play pre
       $,
       window,
       document,
+      Event: class { constructor(type) { this.type = type; } },
+      CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
       audience: false,
       LibraryView,
       LyricGuides: { normalize: () => ({}) },

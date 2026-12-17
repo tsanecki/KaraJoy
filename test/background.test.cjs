@@ -93,6 +93,9 @@ test("Legacy settings retain their exact shape until the user chooses a backgrou
   const file = path.join(dir, "settings.json");
   const expected = {
     version: 1,
+    language: "auto",
+    randomSingerNames: true,
+    singerNicknames: require("../src/singer-nicknames.js").normalize(),
     directories: [dir],
     lyrics: { fill: "block", guide: "both", breakMin: 15 },
     queue: {
@@ -124,10 +127,7 @@ test("Canvas reports four unsupported blocks independently of the GPU parser", (
     2,
   );
 });
-const isolated = (name) =>
-  source("renderer")
-    .split("\n")
-    .find((line) => line.startsWith("function " + name + "("));
+const isolated = (name) => require("./source-function.cjs")(source("renderer"), name);
 function stage() {
   let depth = 0,
     images = 0;

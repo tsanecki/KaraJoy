@@ -112,7 +112,7 @@ function harness(audience) {
     r = src("renderer.js");
   vm.runInContext(
     r.slice(
-      r.indexOf("function text(layer,t)"),
+      r.indexOf("function text(layer, t)"),
       r.indexOf("function videoFrame"),
     ) +
       "\n" +

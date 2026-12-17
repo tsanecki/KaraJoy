@@ -297,7 +297,7 @@ test("mock renderer draws native images in transition, clips and balances Canvas
       "utf8",
     ),
     code = source.slice(
-      source.indexOf("let tintSurface="),
+      source.indexOf("let tintSurface ="),
       source.indexOf("function fmt("),
     );
   const k = convert(
@@ -399,7 +399,7 @@ test("mock renderer crossfade composites weighted frames once on an isolated sur
       "utf8",
     ),
     code = source.slice(
-      source.indexOf("let tintSurface="),
+      source.indexOf("let tintSurface ="),
       source.indexOf("function render("),
     );
   let stageDraws = 0,
