@@ -193,3 +193,62 @@ The optional `fontStyle` field is `normal` or `italic`. Legacy packed source fon
 A KFN with an authored color-only background imports a solid layer, not an arbitrary unreferenced image; KFN base background defaults to black. Background selection is an application preference, not part of a KJ song. By default file backgrounds are preserved and the configured visualization is used only when there is no authored background layer. The optional `background.source: "none"` ignores image/video/solid/visualization background layers in a timed-lyrics scene or KFN-origin song (except CDG and standalone video), uses a black base, and permits the separately selected built-in animation, MilkDrop/Butterchurn preset or no visualization. Lyrics, text and sprites remain visible. Background settings travel in the existing clock IPC and do not modify any KJ asset or effect. A previously saved `lyrics.kfnPresentation: "minimal"` is migrated to disabling file backgrounds unless a background source was explicitly selected; the original instrumental gap indicator and threshold are independent of background settings. The gap model still uses inferred note ends; no new audio/syllable onset correction is claimed.
 
 Reimport source KFN for the new stored font/motion data. Existing KJ remains readable, and older readers can fall back to their generic sampled curves for the optional diagonal profile. The profile does not yet cover arbitrary trajectory events, exact source fade/zoom curves, non-unit depth or a verified cross-platform reference font rasterizer.
+
+## KJ 1.6 — native text particles (`text-particles-v1`)
+
+Files using `particles` MUST declare version 1.6 or higher and required feature
+`text-particles-v1`. Earlier readers reject this required feature. No archive or
+asset-layout changes are needed. Existing files are unchanged.
+
+A lyric layer, line or segment MAY declare a `particles` array. The nearest
+array wins (segment, then line, then layer); `[]` disables inherited particles.
+Line/layer declarations are defaults applied independently to each syllable,
+not a single emitter spanning the entire line. At most one `drip` and one
+`explode` effect may occur in an array. Maximum 4096 declarations per layer.
+
+| Field | Meaning / default | Bounds |
+| --- | --- | --- |
+| `type` | `drip` or `explode` | Required |
+| `trigger` | `start` or `end` of segment; default `end` | Song time |
+| `duration` | Lifetime including emission, default 1600 | 100–5000 ms |
+| `color` | Droplet color, required for `drip` | `#RRGGBB` or `#RRGGBBAA` |
+| `count` | Droplet count (24) or fragment budget (48) | Integer 1–96 |
+| `seed` | Reproducible variation, default 42 | Unsigned 32-bit integer |
+| `gravity` | Downward acceleration, default 320 | 0–1200 logical px/s² |
+| `speed` | Explosion radial velocity scale, default 180 | 0–800 logical px/s |
+| `size` | Droplet radius scale, default 4 | 1–16 logical px |
+
+Unknown fields/types fail validation. `speed` has no effect on drips; `size`
+and `color` have no effect on explosion fragments, which retain the rendered
+text's colors, outline and highlighting. These fields are allowed for sharing
+preset parameters, not interpreted as additional effects.
+
+Drips overlay intact text and emit during the first 55% of their lifetime.
+They start along the syllable's lower region; this is a stylized overlay, not
+fluid simulation. Explosions replace the syllable from their trigger onward
+with rotating triangular clips of the actual rendered glyphs, cutting through
+letter interiors. A bounded rectangular tessellation uses approximately the
+requested fragment budget (at least two triangles). The intact syllable does
+not reappear when the explosion ends. Later seeking before the trigger restores
+it. Counts include cells that may contain only whitespace.
+
+Position, rotation and opacity are pure functions of absolute song time,
+segment onset and seed, independent of frame history. Coordinates are local to
+the transformed syllable and inherit existing row/layer visibility and fades.
+Authors MUST allow sufficient row `hold` and layer `end` for particle tails;
+this profile does not extend pagination or layer lifetimes automatically.
+Defaults and existing transforms/highlighting apply on both stage displays.
+
+Example segment:
+
+```json
+{"text":"JOY","start":2000,"end":3000,"particles":[
+  {"type":"drip","trigger":"start","color":"#94ff20","duration":3000},
+  {"type":"explode","trigger":"end","count":80,"seed":123}
+]}
+```
+
+Generate the original synthetic 28-second demonstration with
+`node examples/generate-text-particles.cjs`; play `examples/text-particles.kj`.
+The demo includes blue water, red blood, green acid, torn syllables and combined
+effects. No KaraFun effect mapping or Studio editor support is implied.

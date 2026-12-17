@@ -36,6 +36,7 @@ A Linux-first Electron desktop karaoke player with a local library, DJ controls 
 - Manual visual synchronization offset from −2000 to +2000 ms in 10 ms steps. Positive values delay visuals; this is not automatic hardware-latency measurement.
 - Separate audience window, with native fullscreen controls from the DJ window, F11/double-click to toggle and Esc to exit.
 - Native timed lyric layers, duet layers, highlighting modes, bouncing-ball/start-bar guides, and automatic instrumental-break progress based on known lyric timings.
+- Native KJ 1.6 text particles: configurable-color droplet overlays (water/blood/acid) and explosions that tear rendered letters into triangular fragments. Effects are deterministic when seeking and shared by both displays. Play [the demo](examples/text-particles.kj), or regenerate it with `node examples/generate-text-particles.cjs`. KaraJoy-Studio editing support is not included.
 - Imported text styles, sampled animation curves, image/video layers, sprites, pagination, embedded fonts and selected media transitions.
 - Local animated idle background and KaraJoy logo. Song-background choices include no visualization, the built-in animation and selected/random MilkDrop presets; authored backgrounds can be retained or overridden where supported. CDG and standalone video backgrounds are protected.
 - Both the independent experimental Canvas MilkDrop subset and vendored Butterchurn assets are present. The old statement that Butterchurn is absent no longer describes the source tree.
@@ -48,7 +49,7 @@ A Linux-first Electron desktop karaoke player with a local library, DJ controls 
 
 ## Formats and conversion
 
-KaraJoy's native karaoke container is **KJ**: assets plus a declarative scene/timeline. See the [KJ specification](docs/KJ-1.0.md), which includes profiles through the KJ 1.5 draft. KJ versions are format versions, not application release numbers.
+KaraJoy's native karaoke container is **KJ**: assets plus a declarative scene/timeline. See the [KJ specification](docs/KJ-1.0.md), which includes profiles through the KJ 1.6 draft. KJ versions are format versions, not application release numbers.
 
 | Input | Current behavior | Important limits |
 | --- | --- | --- |
