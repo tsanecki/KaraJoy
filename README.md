@@ -36,7 +36,7 @@ A Linux-first Electron desktop karaoke player with a local library, DJ controls 
 - Manual visual synchronization offset from −2000 to +2000 ms in 10 ms steps. Positive values delay visuals; this is not automatic hardware-latency measurement.
 - Separate audience window, with native fullscreen controls from the DJ window, F11/double-click to toggle and Esc to exit.
 - Native timed lyric layers, duet layers, highlighting modes, bouncing-ball/start-bar guides, and automatic instrumental-break progress based on known lyric timings.
-- Native KJ 1.6 text particles: configurable-color droplet overlays (water/blood/acid) and explosions that tear rendered letters into triangular fragments. Effects are deterministic when seeking and shared by both displays. Play [the demo](examples/text-particles.kj), or regenerate it with `node examples/generate-text-particles.cjs`. KaraJoy-Studio editing support is not included.
+- Native KJ 1.6 text particles: configurable-color droplets (water/blood/acid/fire), explosions that tear rendered letters into triangular fragments, sparks, glitter, bubbles, and confetti. Effects are deterministic when seeking and shared by both displays. Play [the demo](examples/text-particles.kj), or regenerate it with `node examples/generate-text-particles.cjs`.
 - Imported text styles, sampled animation curves, image/video layers, sprites, pagination, embedded fonts and selected media transitions.
 - Local animated idle background and KaraJoy logo. Song-background choices include no visualization, the built-in animation and selected/random MilkDrop presets; authored backgrounds can be retained or overridden where supported. CDG and standalone video backgrounds are protected.
 - Both the independent experimental Canvas MilkDrop subset and vendored Butterchurn assets are present. The old statement that Butterchurn is absent no longer describes the source tree.
@@ -179,3 +179,11 @@ The historical notes establish the following sequence. They are summaries of cha
 | 0.31.1 | Confirmed clearing of pending performances. |
 | 0.32 | Audio-output selection and manual visual synchronization. |
 | Current source (0.50.0) | Also includes KAR/MIDI synthesis, standalone video, Butterchurn/background controls, break music, YouTube integration and update handling. The former README did not establish the individual release versions for these additions; no intermediate version assignments are invented here. |
+
+### Text particles (KJ 1.6)
+
+Both KaraJoy and Studio support `drip`, `explode`, `sparks` (streaks), `glitter` (twinkling stars), `bubbles` (rising outlined bubbles), and `confetti` (rotating colored strips). Studio exposes these in Effects → Text, for a layer, row, or syllable. The nearest declaration replaces inherited effects; an empty array disables them. Up to six distinct types can be combined.
+
+Common parameters: `trigger` (`start`/`end` of syllable), `duration` (100–5000 ms), `count` (1–96), `gravity` (−1200…1200), `speed` (0–800), `size` (1–16), `seed` (integer 0…4294967295), optional `color` (#RRGGBB or #RRGGBBAA), and `colorVariation` (0–100% hue rotation on the HSV wheel). Drip requires a color. Negative gravity lifts particles; bubbles rise by default. White/gray stays achromatic under hue rotation. Effects use absolute song time and seeded randomness, so seeking produces the same result in the player and Studio. Requires manifest feature `text-particles-v1`.
+
+The [text particle demo](examples/text-particles.kj) runs for 53 seconds: water (0:01), blood (0:06), acid (0:11), explosion (0:16), fire / “You're gonna BURN!” (0:21), sparks (0:26), glitter (0:31), bubbles (0:36), confetti (0:41), and a combined finale (0:46). Open the same file in Studio to inspect and edit the per-syllable effects.
