@@ -131,6 +131,7 @@
             </div>
             <div id="time">00:00 / 00:00</div>
           </div>
+          <div class="playback-sliders">
           <input
             id="seek"
             type="range"
@@ -139,6 +140,14 @@
             value="0"
             aria-label="Pozycja odtwarzania"
           />
+            <label class="player-volume" title="Głośność">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4Z" />
+                <path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" />
+              </svg>
+              <input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="Głośność" />
+            </label>
+          </div>
           <fieldset class="audio-tracks">
             <legend>Ścieżki audio · miks</legend>
             <div class="track-list-wrap">
@@ -198,16 +207,10 @@
                 Reset
               </button>
             </div>
-            <label
-              >Głośność
-              <input
-                id="volume"
-                type="range"
-                min="0"
-                max="1"
-                step=".01"
-                value=".8"
-            /></label>
+            <button id="debug-toggle" type="button" title="Komunikaty konwertera" aria-label="Komunikaty konwertera" aria-expanded="false" aria-controls="status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="7" y="7" width="10" height="14" rx="5"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 9h4m10 0h4M3 15h4m10 0h4M5 22l3-3m8 0 3 3M12 11v9"/></svg>
+              <span id="debug-badge" aria-hidden="true" hidden>!</span>
+            </button>
           </div>
           <section
             id="import-panel"
@@ -228,7 +231,7 @@
             <p id="import-detail"></p>
           </section>
           <p id="timing-warning" role="status" hidden></p>
-          <p id="status" role="status"></p>
+          <p id="status" role="status" hidden></p>
         </section>
       </div>
       <div class="dj-side">

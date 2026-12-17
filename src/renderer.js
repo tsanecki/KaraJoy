@@ -31,6 +31,19 @@ let lyricPreferences = LyricGuides.normalize(),
   breakTimeline = null,
   remoteDuration = null;
 const status = (s) => ($("status").textContent = s);
+const debugToggle = $("debug-toggle");
+const updateDebugBadge = () => {
+  $("debug-badge").hidden = !$("status").textContent.trim();
+};
+new MutationObserver(updateDebugBadge).observe($("status"), {
+  childList: true, characterData: true, subtree: true,
+});
+debugToggle.onclick = () => {
+  const panel = $("status");
+  panel.hidden = !panel.hidden;
+  debugToggle.setAttribute("aria-expanded", String(!panel.hidden));
+};
+updateDebugBadge();
 const songVisuals =
   typeof createSongVisuals === "function" ? createSongVisuals(status) : null;
 let pitchFailed = false;
