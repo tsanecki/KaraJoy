@@ -1,4 +1,5 @@
 const {contextBridge,ipcRenderer,webUtils}=require('electron');contextBridge.exposeInMainWorld('kara',{
+  retainConversions:entries=>ipcRenderer.invoke('conversion:retain',entries),onConversionStates:fn=>ipcRenderer.on('conversion:states',(_e,d)=>fn(d)),
   version:()=>ipcRenderer.invoke('app:version'),
   midiStatus:()=>ipcRenderer.invoke('settings:midi-status'),midiPick:()=>ipcRenderer.invoke('settings:midi-pick'),midiReset:()=>ipcRenderer.invoke('settings:midi-reset'),
   youtubeInspect:(prefs,full)=>ipcRenderer.invoke('youtube:inspect',prefs,full),

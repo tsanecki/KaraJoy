@@ -138,3 +138,5 @@ body:not(.audience) .stage.kara-playing #idle-background,body:not(.audience) .st
 .stage-diagnostic textarea{display:block;width:100%;height:min(52vh,440px);resize:vertical;background:#101624;color:#e7edf7;border:1px solid #344057;padding:10px;font:12px monospace;white-space:pre}
 .stage-diagnostic-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .stage-diagnostic::backdrop{background:#0008}
+
+.queue-conversion{flex:none;font-size:10px;color:#aab8cf;margin-right:4px;white-space:nowrap}.queue-conversion[data-state=ready]{color:#75dca8}.queue-conversion[data-state=converting]{color:#82c9ff}.queue-conversion[data-state=error]{color:#ff9c9c}

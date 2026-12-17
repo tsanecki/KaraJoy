@@ -1,0 +1,66 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const os=require('node:os');
+const path=require('node:path');
+const {setTimeout:delay}=require('node:timers/promises');
+const {create,supported}=require('../src/conversion-manager.cjs');
+const spec=(key,songId=key)=>({key,songId});
+async function fixture(t,convert){
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'kj-prefetch-'));
+ let states=[];const m=create(root,convert,x=>{states=x;});
+ t.after(async()=>{await m.close();await fs.rm(root,{recursive:true,force:true});});
+ const wait=async predicate=>{for(let i=0;i<200;i++){if(predicate())return;await delay(5);}assert.fail('Timeout waiting for conversion');};
+ return {m,root,states:()=>states,wait};
+}
+test('only convertible formats are prefetched',()=>{
+ assert.ok(['KFN','CDG','KAR'].every(supported));assert.ok(['KJ','MP4','YOUTUBE','MID'].every(x=>!supported(x)));
+});
+test('prefetch is serial, reuses verified disk data, and deduplicates foreground demand',async t=>{
+ let calls=[],release;const {m,root,states,wait}=await fixture(t,async(s,report)=>{
+  calls.push(s.key);report({stage:'pack',percent:90});if(s.key==='a')await new Promise(r=>release=r);return Buffer.from(s.key);
+ });
+ m.retain([spec('a'),spec('a'),spec('b')]);await wait(()=>!!release);
+ const progress=[],loading=m.get(spec('a'),p=>progress.push(p));assert.deepEqual(calls,['a']);
+ assert.equal(states()[0].percent,90);release();
+ assert.equal((await loading).toString(),'a');await wait(()=>states().every(s=>s.state==='ready'));
+ assert.equal((await m.get(spec('a'))).toString(),'a');assert.deepEqual(calls,['a','b']);assert.equal(progress[0].percent,90);
+ const [session]=await fs.readdir(root);assert.equal((await fs.readdir(path.join(root,session))).length,2);
+ m.retain([]);await wait(()=>states().length===0);await m.close();assert.deepEqual(await fs.readdir(root),[]);
+});
+test('foreground has priority over pending jobs; reorder and removal are honored',async t=>{
+ let calls=[],release;const {m,states,wait}=await fixture(t,async s=>{
+  calls.push(s.key);if(s.key==='a')await new Promise(r=>release=r);return Buffer.from(s.key);
+ });
+ m.retain([spec('a'),spec('b'),spec('c'),spec('d')]);await wait(()=>!!release);
+ m.retain([spec('d'),spec('b')]);const urgent=m.get(spec('manual'));
+ release();assert.equal((await urgent).toString(),'manual');await wait(()=>states().every(s=>s.state==='ready'));
+ assert.deepEqual(calls,['a','manual','d','b']);
+});
+test('background failure is isolated, foreground retries, fresh fingerprint never reuses stale bytes',async t=>{
+ let failed=false,calls=[];const {m,states,wait}=await fixture(t,async s=>{
+  calls.push(s.key);if(s.key==='old'&&!failed){failed=true;throw Error('damaged');}return Buffer.from(s.key);
+ });
+ m.retain([spec('old','same'),spec('b')]);await wait(()=>states().find(s=>s.songId==='b')?.state==='ready');
+ assert.equal(states()[0].state,'error');assert.equal((await m.get(spec('old','same'))).toString(),'old');
+ assert.equal((await m.get(spec('new','same'))).toString(),'new');assert.deepEqual(calls,['old','b','old','new']);
+});
+test('disabling prefetch drops queued work and a moving foreground waiter survives removal',async t=>{
+ let calls=[],release;const {m,states,wait}=await fixture(t,async s=>{
+  calls.push(s.key);if(s.key==='a')await new Promise(r=>release=r);return Buffer.from(s.key);
+ });
+ m.retain([spec('a'),spec('b')]);await wait(()=>!!release);const next=m.get(spec('a'));
+ m.retain([]);release();assert.equal((await next).toString(),'a');assert.deepEqual(calls,['a']);assert.deepEqual(states(),[]);
+});
+test('unwritable cache does not block requested playback',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'kj-prefetch-fail-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const file=path.join(root,'not-a-dir');await fs.writeFile(file,'x');let state;
+ const m=create(file,async()=>Buffer.from('kj'),s=>state=s);t.after(()=>m.close());
+ m.retain([spec('a')]);const data=await m.get(spec('a'));assert.equal(data.toString(),'kj');assert.equal(state[0].state,'error');
+});
+test('closing rejects waiters and does not produce a disk file after close',async t=>{
+ let release;const {m,root,wait}=await fixture(t,async()=>{await new Promise(r=>release=r);return Buffer.from('kj');});
+ m.retain([spec('a')]);await wait(()=>!!release);const pending=m.get(spec('a'));const rejected=assert.rejects(pending,/zamykany/);
+ await m.close();await rejected;release();await delay(20);assert.deepEqual(await fs.readdir(root),[]);
+});

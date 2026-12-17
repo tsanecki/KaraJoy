@@ -10,6 +10,6 @@ function groups(songs,query='',limit=Infinity){
  const map=new Map();for(const song of all.slice(0,limit)){const label=song.artist||'Nieznany artysta',key=song.artist?fold(song.artist):'\0';if(!map.has(key))map.set(key,{key,label,songs:[]});map.get(key).songs.push(song);}return {total:all.length,groups:[...map.values()]};
 }
 // Keep the legacy settings shape, but never restore direct playback.
-function preferences(raw){return {doubleClick:'queue',saveConverted:raw?.saveConverted===true};}
+function preferences(raw){return {doubleClick:'queue',saveConverted:raw?.saveConverted===true,...(raw?.backgroundConversion===false?{backgroundConversion:false}:{})};}
 const api={fold,prepare,groups,preferences};if(typeof module!=='undefined')module.exports=api;else root.LibraryView=api;
 })(globalThis);

@@ -61,6 +61,12 @@ KaraJoy's native karaoke container is **KJ**: assets plus a declarative scene/ti
 
 Library playback converts KFN/CDG/KAR/MID into KJ in memory by default. The optional **save converted KJ files** preference writes beside the source without overwriting an existing KJ; write failure does not prevent in-memory playback. Sources remain unchanged. Refresh the library to see newly saved containers; duplicate entries are not automatically removed.
 
+### Background queue conversion
+
+KFN, CDG and KAR/MID performances in the queue are prepared automatically, including before the queue is started. One conversion worker is shared by background and foreground requests. The current item and up to five upcoming distinct convertible songs are retained in a temporary disk cache; more songs are prepared as the queue advances. Native KJ and standalone video entries do not need this conversion.
+
+The queue displays preparation status and progress. Moving or removing a performance updates the pending conversion order; a conversion already running is allowed to finish, but unused results are discarded. Playback reuses the same in-progress job or the verified cached KJ; a failed background job can be retried on playback. Source and companion audio metadata and MIDI bank settings are checked before reuse. Background conversion does not install a song, alter playback, or export a sidecar KJ; the existing optional save preference still applies when the song is loaded. Disable background preparation under Library settings if it competes with audio or visualization on a particular machine. Normal application shutdown removes the session cache.
+
 ### KAR/MIDI and SoundFonts
 
 The importer supports Soft Karaoke text, MIDI lyric events, `@T`/`@L` metadata, running status and tempo changes across tracks. UTF-8 is preferred, with language-based legacy decoding. Recognized hyphenated syllable conventions are converted to word spacing. Onsets come from MIDI; line endings and pagination are approximate. Files without recognized lyrics produce accompaniment only.
