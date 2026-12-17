@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   K = require("../src/kj.cjs");
 const rate = 16000,
-  seconds = 53,
+  seconds = 63,
   b = Buffer.alloc(44 + rate * seconds * 2);
 b.write("RIFF");
 b.writeUInt32LE(b.length - 8, 4);
@@ -31,7 +31,7 @@ for (let i = 0; i < rate * seconds; i++) {
   );
 }
 const k = K.create(
-  "Text particles — all six effects & fire",
+  "Text particles — six effects, hearts & skulls",
   "KaraJoy synthetic demo",
 );
 k.manifest.version = "1.6";
@@ -178,6 +178,23 @@ const scenes = [
     size: 66,
   },
   {
+    label: "HEARTS — falling in love",
+    parts: [["For I can't help falling in "], ["love", {
+      type: "bubbles", shape: "heart", trigger: "start", color: "#ff528f",
+      duration: 3200, count: 48, speed: 55, gravity: -25, size: 10,
+    }], [" with you"]],
+    size: 46,
+  },
+  {
+    label: "SKULLS — creeping death",
+    parts: [["To kill the first born pharaoh son"], ["I'm creeping "], ["death", {
+      type: "bubbles", shape: "skull", trigger: "start", color: "#eee9df",
+      duration: 3200, count: 48, speed: 55, gravity: -25, size: 12,
+    }]],
+    breakAt: 1,
+    size: 52,
+  },
+  {
     label: "FINALE — water, blood, acid & explosion",
     parts: [
       ["Rain", drip("#38bfff")],
@@ -224,7 +241,10 @@ for (let i = 0; i < scenes.length; i++) {
     outlineWidth: 3,
     lookAhead: 500,
     hold: 2600,
-    lines: [{ start, end: start + 1800, segments }],
+    lines: scene.breakAt ? [
+      {start, end: segments[scene.breakAt - 1].end, segments: segments.slice(0, scene.breakAt)},
+      {start: segments[scene.breakAt].start, end: start + 1800, segments: segments.slice(scene.breakAt)},
+    ] : [{ start, end: start + 1800, segments }],
   });
 }
 fs.writeFileSync(path.join(__dirname, "text-particles.kj"), K.encode(k));

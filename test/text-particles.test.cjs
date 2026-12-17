@@ -10,7 +10,7 @@ test("demo roundtrip, required feature gating and invalid colors", () => {
     ),
   );
   assert.equal(k.manifest.version, "1.6");
-  assert.equal(K.decode(K.encode(k)).scene.layers.length, 20);
+  assert.equal(K.decode(K.encode(k)).scene.layers.length, 24);
   assert.deepEqual(
     [
       ...new Set(
@@ -155,4 +155,21 @@ test("new particle types draw deterministically and restore canvas", () => {
   assert.throws(() =>
     P.validateEffects([{ type: "sparks" }, { type: "sparks" }]),
   );
+});
+
+test("bubble shapes preserve motion, validate and draw transparent vector silhouettes", () => {
+  const base = {type: 'bubbles', seed: 12, count: 8}, p = {start: 0, end: 100};
+  for (const shape of ['bubble', 'heart', 'skull']) {
+    const e = {...base, shape};
+    P.validateEffects([e]);
+    assert.deepEqual(P.state(e,p,800,200,40),P.state(base,p,800,200,40));
+    const calls = [], ctx = {globalAlpha: 1, save(){}, restore(){}};
+    for (const method of ['translate','rotate','scale','beginPath','moveTo','lineTo','bezierCurveTo','closePath','ellipse','rect','fill','stroke'])
+      ctx[method] = (...args) => calls.push([method,...args]);
+    P.draw(ctx,[e],p,800,200,40,()=>{});
+    assert.ok(calls.some(c=>c[0]===(shape==='bubble'?'stroke':'bezierCurveTo')));
+    if(shape==='skull') assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='evenodd'));
+  }
+  assert.throws(()=>P.validateEffects([{...base,shape:'unknown'}]),/shape/);
+  assert.throws(()=>P.validateEffects([{type:'sparks',shape:'heart'}]),/shape/);
 });
