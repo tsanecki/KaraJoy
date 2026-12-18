@@ -2,8 +2,6 @@
 
 A Linux-first Electron desktop karaoke player with a local library, DJ controls and a separate audience screen. Local songs work offline; optional YouTube downloads and software updates require network access. No application HTTP server or Python runtime is required for local playback.
 
-**Current source version: 0.50.0**, as declared in [package.json](package.json). This README describes the current implementation, not just the features available in older releases. Build configuration is not proof that every installer or target platform has been validated.
-
 ## Contents
 
 - [Implemented features](#implemented-features)
@@ -14,6 +12,7 @@ A Linux-first Electron desktop karaoke player with a local library, DJ controls 
 - [Command-line tools](#command-line-tools)
 - [Verification](#verification)
 - [Ordered release history](#ordered-release-history)
+- [Why?](#why)
 - [Legal & Disclaimer](#legal--disclaimer)
 
 ## Implemented features
@@ -192,6 +191,10 @@ The historical notes establish the following sequence. They are summaries of cha
 Both KaraJoy and Studio support `drip`, `explode`, `sparks` (streaks), `glitter` (twinkling stars), `bubbles` (rising outlined bubbles), and `confetti` (rotating colored strips). Studio exposes these in Effects → Text, for a layer, row, or syllable. The nearest declaration replaces inherited effects; an empty array disables them. Up to six distinct types can be combined.
 
 Common parameters: `trigger` (`start`/`end` of syllable), `duration` (100–5000 ms), `count` (1–96), `gravity` (−1200…1200), `speed` (0–800), `size` (1–16), `seed` (integer 0…4294967295), optional `color` (#RRGGBB or #RRGGBBAA), and `colorVariation` (0–100% hue rotation on the HSV wheel). Drip requires a color. Negative gravity lifts particles; bubbles rise by default. The `bubbles` effect accepts optional `shape`: `bubble` (default), `heart`, or `skull`. All three share the same motion and color parameters; hearts and skulls are font-independent vector silhouettes. Studio exposes this as the Kształt selector. White/gray stays achromatic under hue rotation. Effects use absolute song time and seeded randomness, so seeking produces the same result in the player and Studio. Requires manifest feature `text-particles-v1`.
+
+## Why?
+
+I own a library of karaoke songs stored in the proprietary .kfn file format. As the original application capable of playing these files has become outdated, and its latest version deliberately discontinues support for this format, a need has arisen to develop an alternative solution. Furthermore, the original application is exclusively available for Windows, limiting its accessibility across different operating systems. Developing a modern, cross-platform alternative would allow not only me but also the entire karaoke community to continue enjoying their existing karaoke libraries without the fear of losing access to them in the future, ensuring their long-term preservation and independence from proprietary, platform-specific software.
 
 ## Legal & disclaimer
 
