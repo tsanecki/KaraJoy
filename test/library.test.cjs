@@ -35,7 +35,7 @@ test("settings persist normalized preferences and multiple unique directories ac
     s.update((v) => ({ ...v, directories: [r, r, "relative"] })),
     s.update((v) => ({
       ...v,
-      lyrics: { fill: "block", guide: "both", breakMin: 15 },
+      lyrics: { fill: "block", guide: "both", ballHit: "word-end", breakMin: 15 },
     })),
   ]);
   const again = S.createStore(f);
@@ -46,7 +46,7 @@ test("settings persist normalized preferences and multiple unique directories ac
     randomSingerNames: true,
     singerNicknames: require("../src/singer-nicknames.js").normalize(),
     directories: [r],
-    lyrics: { fill: "block", guide: "both", breakMin: 15 },
+    lyrics: { fill: "block", guide: "both", ballHit: "word-end", breakMin: 15 },
     queue: {
       mode: "auto",
       seconds: 20,
@@ -59,7 +59,7 @@ test("settings persist normalized preferences and multiple unique directories ac
   await again.update((v) => ({
     ...v,
     directories: [],
-    lyrics: { fill: "invalid", guide: "invalid", breakMin: 9 },
+    lyrics: { fill: "invalid", guide: "invalid", ballHit: "invalid", breakMin: 9 },
   }));
   assert.deepEqual(again.get().lyrics, {
     fill: "file",
@@ -126,6 +126,21 @@ test("search ignores Polish diacritics and case, groups artist, searches multipl
   assert.equal(V.groups(v, "", 1).total, 4);
   assert.equal(V.groups(v, "", 1).groups[0].songs.length, 1);
   assert.equal(V.groups(v, "unknown").groups[0].label, "Nieznany artysta");
+});
+test("search treats accented and plain queries alike across library metadata and paths", () => {
+  const songs = V.prepare([
+    { id: "pl", artist: "Łódź", title: "Dzień", path: "/p/Łódź.kj", format: "KJ" },
+    { id: "eu", artist: "Søren", title: "Cœur groß", genre: "Việt", path: "/Đổi/Æon.kj", format: "KJ" },
+    { id: "ascii", artist: "Plain", title: "Dzien", path: "/ascii.kj", format: "KJ" },
+  ]);
+  const matches = (query) =>
+    V.groups(songs, query).groups.flatMap((group) => group.songs.map((s) => s.id));
+  assert.deepEqual(matches("dzien"), ["pl", "ascii"]);
+  assert.deepEqual(matches("DZIEŃ"), matches("dzien"));
+  assert.deepEqual(matches("lodz dzien"), ["pl"]);
+  assert.deepEqual(matches("soren coeur gross viet doi/aeon"), ["eu"]);
+  assert.deepEqual(matches("Søren Cœur groß Việt Đổi/Æon"), ["eu"]);
+  assert.equal(V.groups(songs, "soren").groups[0].label, "Søren");
 });
 test("library can search and group by genre", () => {
   const v = V.prepare([

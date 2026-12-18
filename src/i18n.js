@@ -43,6 +43,7 @@ Zarządzaj katalogami|Manage folders|Ordner verwalten|Керування тек�
 Preferencje odtwarzania i lokalna biblioteka utworów.|Playback preferences and local song library.|Wiedergabeeinstellungen und lokale Titelbibliothek.|Налаштування відтворення та локальна бібліотека пісень.|Preferenze di riproduzione e libreria locale.
 ← Ekran DJ-a|← DJ screen|← DJ-Ansicht|← Екран діджея|← Schermata DJ
 Odtwarzanie|Playback|Wiedergabe|Відтворення|Riproduzione
+Wzbogacaj tekst efektami|Add effects to lyrics|Liedtext mit Effekten ergänzen|Додавати ефекти до тексту пісень|Aggiungi effetti al testo
 Podświetlanie|Highlighting|Hervorhebung|Підсвічування|Evidenziazione
 Według pliku|From file|Laut Datei|З файлу|Dal file
 Płynne|Smooth|Fließend|Плавне|Graduale
@@ -53,6 +54,13 @@ Wyłączone|Off|Aus|Вимкнено|Disattivato
 Piłeczka|Bouncing ball|Springender Ball|Кулька|Pallina
 Pasek startowy|Lead-in bar|Startbalken|Стартова смуга|Barra iniziale
 Piłeczka i pasek|Ball and bar|Ball und Balken|Кулька та смуга|Pallina e barra
+Odbicie piłeczki|Ball bounce|Aufsetzpunkt des Balls|Відскок кульки|Rimbalzo della pallina
+Na początku sylaby|At the start of the syllable|Am Silbenanfang|На початку складу|All'inizio della sillaba
+W środku sylaby|In the middle of the syllable|In der Silbenmitte|У середині складу|A metà della sillaba
+Na końcu sylaby|At the end of the syllable|Am Silbenende|У кінці складу|Alla fine della sillaba
+Na początku wyrazu|At the start of the word|Am Wortanfang|На початку слова|All'inizio della parola
+W środku wyrazu|In the middle of the word|In der Wortmitte|У середині слова|A metà della parola
+Na końcu wyrazu|At the end of the word|Am Wortende|У кінці слова|Alla fine della parola
 Przerwy instrumentalne|Instrumental breaks|Instrumentalpausen|Інструментальні перерви|Pause strumentali
 Dotyczy tekstu KJ/KFN, nie grafiki CDG.|Applies to KJ/KFN lyrics, not CDG graphics.|Gilt für KJ/KFN-Texte, nicht für CDG-Grafiken.|Стосується текстів KJ/KFN, а не графіки CDG.|Si applica ai testi KJ/KFN, non alla grafica CDG.
 Wizualizacje|Visualizations|Visualisierungen|Візуалізації|Visualizzazioni

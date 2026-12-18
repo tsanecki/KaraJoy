@@ -5,6 +5,21 @@
       .normalize("NFD")
       .replace(/\p{M}/gu, "")
       .replace(/ł/g, "l");
+  // These letters have no ASCII base in Unicode's canonical decomposition.
+  const searchLetters = {
+    æ: "ae",
+    đ: "d",
+    ð: "d",
+    ħ: "h",
+    ı: "i",
+    œ: "oe",
+    ø: "o",
+    ß: "ss",
+    þ: "th",
+    ŧ: "t",
+  };
+  const foldSearch = (s) =>
+    fold(s).replace(/[æđðħıœøßþŧ]/g, (letter) => searchLetters[letter]);
   const collator = new Intl.Collator("pl", {
     sensitivity: "base",
     numeric: true,
@@ -13,8 +28,8 @@
     return songs
       .map((s) => ({
         ...s,
-        search: fold([s.artist, s.title, s.genre, s.format].join(" ")),
-        pathSearch: fold(s.path),
+        search: foldSearch([s.artist, s.title, s.genre, s.format].join(" ")),
+        pathSearch: foldSearch(s.path),
       }))
       .sort(
         (a, b) =>
@@ -27,7 +42,7 @@
       );
   }
   function groups(songs, query = "", limit = Infinity, groupByGenre = false) {
-    const terms = fold(query).trim().split(/\s+/).filter(Boolean);
+    const terms = foldSearch(query).trim().split(/\s+/).filter(Boolean);
     // Each fragment is independently required; ordinary fragments never match a directory name.
     // Explicit path fragments (with slash or backslash) still support path lookup.
     const all = songs.filter((s) =>

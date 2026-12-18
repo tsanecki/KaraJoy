@@ -90,13 +90,20 @@ if (!audience) {
     });
     busy();
   }
+  function updateBallControls(guide) {
+    const disabled = guide !== "ball" && guide !== "both";
+    $("lyric-ball-style").disabled = disabled;
+    $("lyric-ball-hit").disabled = disabled;
+  }
   function applySettings(s) {
     dirs = s.directories;
     const p = LyricGuides.normalize(s.lyrics);
     $("lyric-fill").value = p.fill;
     $("lyric-guide").value = p.guide;
     $("lyric-ball-style").value = p.ballStyle || "classic";
-    $("lyric-ball-style").disabled = !["ball","both"].includes(p.guide);
+    $("lyric-ball-hit").value = p.ballHit || LyricGuides.defaultBallHit;
+    $("lyric-automatic-particles").checked = p.automaticParticles === true;
+    updateBallControls(p.guide);
     $("break-min").value = String(p.breakMin);
     applyLyrics(p);
     applyQueuePrefs(s.queue);
@@ -139,15 +146,20 @@ if (!audience) {
       fill: $("lyric-fill").value,
       guide: $("lyric-guide").value,
       ballStyle: $("lyric-ball-style").value,
+      ballHit: $("lyric-ball-hit").value,
+      automaticParticles: $("lyric-automatic-particles").checked,
       breakMin: Number($("break-min").value),
     });
   }
-  for (const id of ["lyric-fill", "lyric-guide", "lyric-ball-style", "break-min"])
+  for (const id of [
+    "lyric-fill", "lyric-guide", "lyric-ball-style", "lyric-ball-hit",
+    "lyric-automatic-particles", "break-min",
+  ])
     $(id).onchange = async () => {
       const p = readPrefs(),
         seq = ++saveSequence;
       applyLyrics(p);
-      $("lyric-ball-style").disabled = !["ball","both"].includes(p.guide);
+      updateBallControls(p.guide);
       $("settings-status").textContent = "Zapisywanie…";
       try {
         await window.kara.saveLyrics(p);

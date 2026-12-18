@@ -75,6 +75,19 @@ test("foreground has priority over pending jobs; reorder and removal are honored
   await wait(() => states().every((s) => s.state === "ready"));
   assert.deepEqual(calls, ["a", "manual", "d", "b"]);
 });
+test("queue playback requested before prefetch uses the background converter", async (t) => {
+  const calls = [];
+  const { m } = await fixture(t, async (s, _report, { background }) => {
+    calls.push(background);
+    if (calls.length === 1) throw Error("converter unavailable");
+    return Buffer.from(s.key);
+  });
+  const first = m.get(spec("a"), undefined, { background: true });
+  m.retain([spec("a")]);
+  await assert.rejects(first, /unavailable/);
+  assert.equal((await m.get(spec("a"), undefined, { background: true })).toString(), "a");
+  assert.deepEqual(calls, [true, false]);
+});
 test("background failure is isolated, foreground retries, fresh fingerprint never reuses stale bytes", async (t) => {
   let failed = false,
     calls = [];

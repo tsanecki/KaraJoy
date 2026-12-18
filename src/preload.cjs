@@ -49,8 +49,8 @@ contextBridge.exposeInMainWorld("kara", {
   addDirectories: () => ipcRenderer.invoke("settings:add"),
   removeDirectory: (i) => ipcRenderer.invoke("settings:remove", i),
   scanLibrary: () => ipcRenderer.invoke("library:scan"),
-  playLibrary: (id, sourcePath) =>
-    ipcRenderer.invoke("library:play", id, sourcePath),
+  playLibrary: (id, sourcePath, queued) =>
+    ipcRenderer.invoke("library:play", id, sourcePath, queued),
   addExternalFile: (file) =>
     ipcRenderer.invoke("queue:add-file", webUtils.getPathForFile(file)),
   onLibraryProgress: (fn) =>

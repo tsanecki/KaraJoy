@@ -4,7 +4,10 @@ const test = require("node:test"),
   path = require("node:path"),
   os = require("node:os");
 const { Worker } = require("node:worker_threads"),
-  { spawnSync } = require("node:child_process");
+  { spawnSync } = require("node:child_process"),
+  { setTimeout: delay } = require("node:timers/promises");
+const { convertBackground } = require("../src/background-import.cjs"),
+  { create: createConversions } = require("../src/conversion-manager.cjs");
 const { progressParser } = require("../src/video.cjs"),
   { describe } = require("../src/progress.js"),
   K = require("../src/kj.cjs"),
@@ -137,7 +140,7 @@ test("failed worker returns error without false completion", async () => {
 });
 const ffmpeg = process.env.KARAJOY_FFMPEG || "ffmpeg";
 test(
-  "actual FFmpeg worker reports measured progress for multiple video layers",
+  "background prefetch transcodes all video layers before playback reuses the result",
   {
     skip:
       spawnSync(ffmpeg, ["-version"]).status !== 0 ||
@@ -145,6 +148,20 @@ test(
   },
   async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kj-progress-"));
+    const events = [];
+    let runs = 0, states;
+    const conversions = createConversions(
+      path.join(dir, "cache"),
+      (spec, report, { background }) => {
+        assert.equal(background, true);
+        runs++;
+        return convertBackground(spec, (event) => {
+          events.push(event);
+          report(event);
+        }, "high");
+      },
+      (value) => { states = value; },
+    );
     try {
       const file = path.join(dir, "sample.avi");
       const p = spawnSync(ffmpeg, [
@@ -173,11 +190,16 @@ test(
           ["b.avi", v],
         ]),
       );
-      const r = await convert({ kind: "kfn", b, name: "video.kfn" });
-      assert.ifError(r.error);
-      ordered(r.events);
+      const source = path.join(dir, "video.kfn");
+      const spec = { kind: "kfn", p: source, key: "video", songId: "video" };
+      fs.writeFileSync(source, b);
+      conversions.retain([spec]);
+      for (let i = 0; i < 1000 && states[0].state === "converting"; i++)
+        await delay(10);
+      assert.equal(states[0].state, "ready", states[0].error);
+      ordered(events);
       for (const index of [1, 2]) {
-        const e = r.events.filter(
+        const e = events.filter(
           (e) => e.stage === "video" && e.index === index,
         );
         assert.ok(e.some((x) => x.percent === null));
@@ -190,11 +212,17 @@ test(
         assert.equal(e.at(-1).percent, 20 + (60 * index) / 2);
         assert.ok(e.every((x) => x.total === 2));
       }
-      assert.equal(
-        K.decode(r.out).scene.layers.filter((l) => l.type === "video").length,
-        2,
-      );
+      const playback = await conversions.get(spec, () => {
+        assert.fail("Playback started conversion despite the ready result");
+      }, { background: true });
+      const k = K.decode(playback);
+      const videoLayers = k.scene.layers.filter((l) => l.type === "video");
+      assert.equal(videoLayers.length, 2);
+      for (const layer of videoLayers)
+        assert.equal(k.manifest.assets.find((a) => a.id === layer.asset).mime, "video/webm");
+      assert.equal(runs, 1);
     } finally {
+      await conversions.close();
       fs.rmSync(dir, { recursive: true, force: true });
     }
   },

@@ -53,6 +53,113 @@ test("nearest declaration overrides defaults and empty arrays disable effects", 
   assert.equal(P.effects({ particles: e }, {}, {}), e);
   assert.deepEqual(P.effects({ particles: e }, {}, { particles: [] }), []);
 });
+test("automatic effects match whole multilingual words across timed syllables", () => {
+  const lyrics = [
+    { text: "Lo", start: 100, end: 200 },
+    { text: "ve, ", start: 200, end: 300 },
+    { text: "ŚMIERĆ i вогонь", start: 300, end: 900 },
+    { text: " brainstorm glove deathless 愛と死", start: 900, end: 1800 },
+  ];
+  const row = { segments: lyrics };
+  const matches = P.automatic(row);
+  assert.equal(P.automatic(row), matches);
+  assert.deepEqual(
+    [...matches.values()].flat().map(({ preset }) => preset[0].shape ?? preset[0].type),
+    ["heart", "skull", "drip", "heart", "skull"],
+  );
+  assert.equal(matches.get(lyrics[0])[0].start, 100);
+  assert.equal(matches.has(lyrics[1]), false);
+  assert.ok(matches.get(lyrics[2])[1].start > 300);
+  assert.ok(lyrics.every((segment) => !Object.hasOwn(segment, "particles")));
+});
+test("flames and their translations emit rising orange drops with hue variation", () => {
+  for (const text of ["flames", "BURN!", "płomienie", "fuego"]) {
+    const segment = { text, start: 100, end: 500 };
+    const [{ start, preset: [fire] }] = P.automatic({ segments: [segment] }).get(segment);
+    P.validateEffects([fire]);
+    assert.equal(fire.type, "drip");
+    assert.equal(fire.color, "#ff6000");
+    assert.equal(fire.colorVariation, 8);
+    assert.ok(P.state(fire, { start }, start + 650, 60, 40).some((drop) => drop.y < 0));
+  }
+});
+test("frequent lyrics concepts have distinct multilingual effects", () => {
+  const examples = [
+    ["kiss pocałunek besos", ["heart"]],
+    ["night Nacht noc nuit noche notte ніч", ["glitter"]],
+    ["sun dzień Sonne soleil sol sole сонце", ["sparks"]],
+    ["eyes oczy Augen yeux ojos occhi очі", ["glitter"]],
+    ["time czas Zeit temps tiempo tempo час", ["drip"]],
+    ["world świat Welt monde mundo mondo світ", ["bubbles"]],
+    ["life życie Leben vie vida vita життя", ["glitter"]],
+    ["dream marzenia Träume rêve sueño sogno мрія", ["bubbles", "glitter"]],
+    ["dance tańczyć tanzen danser bailar ballare танцювати", ["confetti"]],
+  ];
+  for (const [words, expected] of examples) {
+    const segment = { text: words, start: 0, end: 1000 };
+    const matches = P.automatic({ segments: [segment] }).get(segment);
+    assert.deepEqual(matches.map(({ from, to }) => words.slice(from, to)), words.split(" "));
+    for (const { preset } of matches) {
+      P.validateEffects(preset);
+      assert.deepEqual(preset.map(({ shape, type }) => shape ?? type), expected, words);
+    }
+  }
+  const segment = { text: "crying", start: 0, end: 1000 };
+  const [{ preset: [tears] }] = P.automatic({ segments: [segment] }).get(segment);
+  assert.equal(tears.count, 4);
+  assert.equal(tears.size, 1.6);
+  assert.ok(P.state(tears, { start: 0 }, 850, 60, 40).every(({ y }) => y > 0));
+});
+test("hell and fireworks combine effects while snow, lightning and tears have distinct presets", () => {
+  const examples = [
+    ["confetti konfetti confeti confete coriandoli serpentyny carnaval конфеті", ["confetti"]],
+    ["rain deszcz pluie lluvia", ["drip"]],
+    ["storm burza Gewitter orage", ["drip", "sparks"]],
+    ["sparks iskry étincelles chispas", ["sparks"]],
+    ["glitter brokat paillettes diamantes", ["glitter"]],
+    ["bubbles bąbelki bulles burbujas", ["bubbles"]],
+    ["magic czary Magie hechizo", ["glitter", "bubbles"]],
+    ["champagne szampan champán", ["bubbles"]],
+    ["ghost duch fantôme fantasma", ["bubbles"]],
+    ["rainbow tęcza arcobaleno", ["confetti", "glitter"]],
+    ["hell Hölle piekło infierno", ["sparks", "skull"]],
+    ["fireworks fajerwerki Feuerwerk", ["sparks", "confetti"]],
+    ["snow śnieg neige winters winter’s zimą invierno", ["glitter"]],
+    ["lightning piorun rayo", ["sparks"]],
+    ["tears łzy larmes crying płacząc llorando", ["drip"]],
+  ];
+  for (const [words, expected] of examples) {
+    for (const text of words.split(" ")) {
+      const segment = { text, start: 100, end: 500 };
+      const [{ preset, start }] = P.automatic({ segments: [segment] }).get(segment);
+      P.validateEffects(preset);
+      assert.deepEqual(preset.map((effect) => effect.shape ?? effect.type), expected, text);
+      assert.ok(preset.every((effect) => P.state(effect, { start }, 400, 60, 40).length));
+    }
+  }
+});
+test("confetti triggers on the first syllable of a split word with a full-color burst", () => {
+  const first = { text: "Con", start: 100, end: 300 };
+  const second = { text: "fet", start: 300, end: 500 };
+  const last = { text: "ti!", start: 500, end: 750 };
+  const matches = P.automatic({ segments: [first, second, last] });
+  assert.equal(matches.size, 1);
+  const [{ start, preset: [effect] }] = matches.get(first);
+  assert.equal(start, 100);
+  assert.equal(effect.type, "confetti");
+  assert.equal(effect.colorVariation, 100);
+  assert.ok(P.state(effect, { start }, 600, 60, 40).length > 10);
+});
+test("automatic effects linger after the cue, with a shorter lightning flash", () => {
+  for (const [text, duration] of [["hell", 1500], ["lightning", 800]]) {
+    const segment = { text, start: 100, end: 500 };
+    const [{ start, preset }] = P.automatic({ segments: [segment] }).get(segment);
+    for (const effect of preset) {
+      assert.equal(P.timing(effect, { start }, start + duration - 1).active, true);
+      assert.equal(P.timing(effect, { start }, start + duration).active, false);
+    }
+  }
+});
 test("explosion clips actual glyph painting and hides intact text after the burst", () => {
   let painted = 0,
     clipped = 0,

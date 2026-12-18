@@ -36,6 +36,7 @@ function create(root, convert, notify = () => {}, store = async () => null) {
           .map((j) => ({
             songId: j.spec.songId,
             state: j.state,
+            stage: j.progress?.stage ?? null,
             percent: j.progress?.percent ?? null,
             ...(j.error ? { error: j.error.message } : {}),
           })),
@@ -98,7 +99,7 @@ function create(root, convert, notify = () => {}, store = async () => null) {
     (async () => {
       try {
         const data = await convert(j.spec, (p) => announce(j, p), {
-          background: !j.waiters.length,
+          background: j.waiters.every((w) => w.background),
         });
         if (closed)
           throw Error("Konwersja zakończona przy zamykaniu programu.");
@@ -151,7 +152,7 @@ function create(root, convert, notify = () => {}, store = async () => null) {
       }
     })();
   }
-  async function get(spec, report = () => {}) {
+  async function get(spec, report = () => {}, { background = false } = {}) {
     if (closed) throw Error("Program jest zamykany.");
     let j = jobs.get(spec.key) || make(spec);
     if (j.state === "ready") {
@@ -177,9 +178,10 @@ function create(root, convert, notify = () => {}, store = async () => null) {
       j.state = "queued";
       j.error = null;
       j.progress = null;
+      background = false;
     }
     return new Promise((resolve, reject) => {
-      j.waiters.push({ resolve, reject, report });
+      j.waiters.push({ resolve, reject, report, background });
       if (j.progress) report(j.progress);
       pump();
     });

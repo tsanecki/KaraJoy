@@ -23,6 +23,8 @@ test("original file mode and overrides preserve independent choices", () => {
     guide: "ball",
     breakMin: 10,
   });
+  assert.equal(G.normalize({ automaticParticles: true }).automaticParticles, true);
+  assert.equal(G.normalize({ automaticParticles: "true" }).automaticParticles, undefined);
 });
 test("bouncing ball is deterministic, follows measured width, and disappears in gaps", () => {
   assert.equal(G.ball(segment, 999, 80, 40), null);
@@ -30,11 +32,44 @@ test("bouncing ball is deterministic, follows measured width, and disappears in 
     b = G.ball(segment, 1300, 80, 40);
   assert.equal(a.x, 0);
   assert.equal(b.x, 40);
-  assert.ok(b.y < a.y);
+  assert.ok(b.y > a.y);
   assert.equal(G.ball(segment, 1600, 80, 40), null);
   assert.deepEqual(G.ball(segment, 1300, 80, 40), b);
   assert.equal(G.ball({ ...segment, text: " " }, 1300, 80, 40), null);
   assert.equal(G.ball({ ...segment, end: 1000 }, 1000, 80, 40), null);
+});
+test("bounce points follow syllable and word timings and exclude surrounding spaces", () => {
+  const phrase = {
+    start: 1000,
+    end: 2200,
+    segments: [
+      { text: " Ka", start: 1000, end: 1200 },
+      { text: "ra ", start: 1200, end: 1600 },
+      { text: "Joy ", start: 1800, end: 2200 },
+    ],
+  };
+  const measure = (s) => s.length * 10;
+  const checks = [
+    ["syllable-start", 1200, 30, 1300],
+    [undefined, 1400, 40, 1300],
+    ["syllable-end", 1600, 50, 1500],
+    ["word-start", 1000, 10, 1100],
+    ["word-middle", 1300, 30, 1200],
+    ["word-end", 1600, 50, 1500],
+  ];
+  for (const [hit, t, x, airborne] of checks) {
+    const marker = G.rowBall(phrase, t, 40, measure, hit);
+    assert.equal(marker.x, x, hit);
+    assert.equal(marker.y, -40 * 0.72, hit);
+    assert.ok(marker.y > G.rowBall(phrase, airborne, 40, measure, hit).y, hit);
+    assert.equal(G.rowBall(phrase, 1700, 40, measure, hit), null, hit);
+  }
+  assert.equal(G.rowBall(phrase, 1200, 40, measure, "syllable-end").x, 30);
+  assert.equal(G.rowBall(phrase, 1800, 40, measure, "word-start").x, 60);
+  const line = { ...segment, end: 1700, text: " Ka ra " };
+  const lineRow = { ...line, segments: [line] };
+  assert.equal(G.rowBall(lineRow, 1420, 40, measure, "word-start").x, 40);
+  assert.equal(G.rowBall(lineRow, 1350, 40, measure, "word-start"), null);
 });
 test("starting bar is bounded and suppressed when a vocal is active", () => {
   const later = {
@@ -69,6 +104,8 @@ test("renderer applies fill and guide modes, including ball only, and balances c
     );
   let depth = 0,
     arcs = 0,
+    curves = 0,
+    lastArc = null,
     rects = 0,
     clipped = 0;
   const ctx = {
@@ -85,12 +122,18 @@ test("renderer applies fill and guide modes, including ball only, and balances c
     strokeText() {},
     fillText() {},
     beginPath() {},
+    moveTo() {},
+    bezierCurveTo() {
+      curves++;
+    },
+    closePath() {},
     rect() {},
     clip() {
       clipped++;
     },
-    arc() {
+    arc(x, y) {
       arcs++;
+      lastArc = { x, y };
     },
     fill() {},
     stroke() {},
@@ -104,6 +147,7 @@ test("renderer applies fill and guide modes, including ball only, and balances c
     canvas: { width: 1280 },
     Timeline: require("../src/timeline.js"),
     TextEffects: T,
+    TextParticles: require("../src/text-particles.js"),
     Pagination: P,
     LyricGuides: G,
     lyricPreferences: {},
@@ -133,5 +177,21 @@ test("renderer applies fill and guide modes, including ball only, and balances c
   box.text(l, 1300);
   assert.equal(arcs, 2);
   assert.equal(clipped, 2);
+  box.lyricPreferences = { fill: "none", guide: "ball", ballHit: "word-end" };
+  box.text(l, 1600);
+  assert.equal(arcs, 3);
+  assert.deepEqual(lastArc, { x: 20, y: -40 * 0.72 });
+  const love = { ...row, segments: [{ ...segment, text: "Love" }] };
+  const layer = { ...l, lines: [love] };
+  box.text(layer, 1300);
+  assert.equal(curves, 0);
+  box.lyricPreferences = G.normalize({ automaticParticles: true });
+  box.text(layer, 900);
+  assert.equal(curves, 0);
+  box.text(layer, 1300);
+  assert.ok(curves > 0);
+  const drawn = curves;
+  box.text({ ...layer, particles: [] }, 1300);
+  assert.equal(curves, drawn);
   assert.equal(depth, 0);
 });

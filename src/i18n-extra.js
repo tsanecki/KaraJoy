@@ -18,6 +18,9 @@ Przesuń występ niżej|Move performance down|Auftritt nach unten verschieben|П
 Przesuń niżej|Move down|Nach unten|Перемістити нижче|Sposta in basso
 Przeciągnij, aby zmienić kolejność|Drag to reorder|Ziehen zum Umsortieren|Перетягніть, щоб змінити порядок|Trascina per riordinare
 Wczytywanie następnego utworu…|Loading next song…|Nächster Titel wird geladen…|Завантаження наступної пісні…|Caricamento del brano successivo…
+Przygotowywanie pierwszego utworu…|Preparing the first song…|Erster Titel wird vorbereitet…|Підготовка першої пісні…|Preparazione del primo brano…
+Konwersja wideo pierwszego utworu…|Converting the first song’s video…|Video des ersten Titels wird konvertiert…|Конвертація відео першої пісні…|Conversione del video del primo brano…
+Konwersja wideo do WebM|Converting video to WebM|Video wird in WebM konvertiert|Конвертація відео у WebM|Conversione del video in WebM
 Naciśnij PLAY lub spację.|Press PLAY or Space.|PLAY oder Leertaste drücken.|Натисніть PLAY або пробіл.|Premi PLAY o spazio.
 Trwa występ.|Performance in progress.|Auftritt läuft.|Триває виступ.|Esibizione in corso.
 Ponów występ|Retry performance|Auftritt erneut starten|Повторити виступ|Riprova esibizione

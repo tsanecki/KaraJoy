@@ -1023,7 +1023,7 @@ app.whenReady().then(async () => {
     if(!durationCache.has(key))durationCache.set(key,require('./song-duration.cjs').duration(entry).catch(()=>null));
     return durationCache.get(key);
   });
-  ipcMain.handle("library:play", async (e, id, sourcePath) => {
+  ipcMain.handle("library:play", async (e, id, sourcePath, queued) => {
     trusted(e, main);
     let entry = catalog.get(id) || externalCatalog.get(id);
     if (!entry && sourcePath) {
@@ -1052,7 +1052,9 @@ app.whenReady().then(async () => {
       if (videoMime[entry.format]) return installVideo(entry);
       report({ stage: "read", percent: 0 });
       const spec = await entrySpec(entry);
-      const out = await conversions.get(spec, report);
+      const out = await conversions.get(spec, report, {
+        background: queued === true && settings.get().queue.backgroundConversion,
+      });
       const k = K.decode(out);
       if (!k.manifest.artist) k.manifest.artist = entry.artist;
       if (kind === "cdg") k.manifest.title = entry.title;

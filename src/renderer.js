@@ -436,9 +436,7 @@ function text(layer, t) {
   const countdown = showStart
     ? LyricGuides.nextRow(active, t, l.lookAhead)
     : null;
-  const singingRow = showBall
-    ? active.find(({ row }) => LyricGuides.activeSegment(row, t))?.row
-    : null;
+  let ballDrawn = false;
   const studioTravel = layout === "fall" || layout === "perspectiveTravel";
   // Studio stores the glyph aspect as height/width for the measured
   // travel presets; native KJ continues to use its horizontal multiplier.
@@ -451,6 +449,10 @@ function text(layer, t) {
   ctx.translate(l.offsetX ?? 0, l.offsetY ?? 0);
   for (let n = 0; n < active.length; n++) {
     const { row: r, slot, slots, preview } = active[n];
+    const automatic =
+      prefs.automaticParticles && !preview && l.particles == null && r.particles == null
+        ? TextParticles.automatic(r)
+        : null;
     ctx.font = font(nominal);
     const natural = r.segments.reduce(
       (a, p) => a + ctx.measureText(p.text).width,
@@ -485,6 +487,7 @@ function text(layer, t) {
           ? canvas.width * 0.42
           : 0) + (layout === "diagonal" ? appearance.x : 0);
     let x = l.alignment === "left" ? 0 : l.alignment === "right" ? -w : -w / 2;
+    const rowStartX = x;
     const y = layout
       ? appearance.y
       : (movingOffsets ? movingOffsets[n] : slot - (slots - 1) / 2) *
@@ -497,7 +500,6 @@ function text(layer, t) {
       ctx.rotate((m.rotation * Math.PI) / 180);
       ctx.scale(aspect * depth * m.scale, depth * m.scale);
       ctx.globalAlpha *= appearance.opacity;
-      const singing = singingRow === r ? LyricGuides.activeSegment(r, t) : null;
       if (countdown === r)
         LyricGuides.drawStart(
           ctx,
@@ -516,7 +518,6 @@ function text(layer, t) {
                 : TextEffects.highlight(mode, p, t),
           a = Timeline.state(p, t),
           e = TextEffects.lyricTransform(l, r, p, t);
-        const ball = p === singing ? LyricGuides.ball(p, t, width, size) : null;
         // Escape zoom uses the stage centre as its projection origin.
         // Convert the screen-space displacement back into the row's local axes;
         // the guide below remains outside this syllable-only transformation.
@@ -624,6 +625,7 @@ function text(layer, t) {
             }
           };
           const particles = p.particles ?? r.particles ?? l.particles;
+          const matches = particles == null ? automatic?.get(p) : null;
           if (particles?.length)
             TextParticles.draw(
               ctx,
@@ -634,19 +636,30 @@ function text(layer, t) {
               size,
               paintSyllable,
             );
-          else paintSyllable();
+          else {
+            paintSyllable();
+            if (matches) TextParticles.drawAutomatic(ctx, matches, p, t, size);
+          }
         } finally {
           ctx.restore();
         }
-        if (ball)
+        x += width;
+      }
+      if (showBall && !ballDrawn) {
+        const ball = LyricGuides.rowBall(
+          r, t, size, (s) => ctx.measureText(s).width, prefs.ballHit,
+        );
+        if (ball) {
+          const a = Timeline.state(ball.segment, t);
           LyricGuides.drawBall(ctx, {
             ...ball,
             style: prefs.ballStyle || "classic",
             time: t,
-            x: x + a.x + ball.x,
+            x: rowStartX + a.x + ball.x,
             y: a.y + ball.y,
           });
-        x += width;
+          ballDrawn = true;
+        }
       }
     } finally {
       ctx.restore();

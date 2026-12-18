@@ -388,39 +388,71 @@ if (!audience) {
   }
   // Sync only on a change of identity/order, never on countdown ticks or edits.
   let conversionKey = "",
+    conversionRequest = null,
     conversionStates = new Map();
+  const needsConversion = (p) => p && ["KFN", "CDG", "KAR"].includes(p.format);
   function syncConversions(s) {
     if (!window.kara.retainConversions) return;
     const items = [],
       seen = new Set();
-    if (queueLibraryReady)
-      for (const p of [s.current, ...s.pending]) {
-        if (
-          !p ||
-          !["KFN", "CDG", "KAR"].includes(p.format) ||
-          seen.has(p.songId)
-        )
-          continue;
-        seen.add(p.songId);
-        items.push({
-          songId: p.songId,
-          ...(p.sourcePath ? { sourcePath: p.sourcePath } : {}),
-        });
-        if (
-          items.length >=
-          5 +
-            (s.current && ["KFN", "CDG", "KAR"].includes(s.current.format)
-              ? 1
-              : 0)
-        )
-          break;
-      }
+    const limit = needsConversion(s.current) ? 6 : 5;
+    for (const p of [s.current, ...s.pending]) {
+      if (
+        !needsConversion(p) ||
+        seen.has(p.songId) ||
+        (!queueLibraryReady && !p.sourcePath)
+      )
+        continue;
+      seen.add(p.songId);
+      items.push({
+        songId: p.songId,
+        ...(p.sourcePath ? { sourcePath: p.sourcePath } : {}),
+      });
+      if (items.length >= limit) break;
+    }
     const key = JSON.stringify(items);
     if (key === conversionKey) return;
     conversionKey = key;
-    window.kara.retainConversions(items).catch(() => {
-      if (conversionKey === key) conversionKey = "";
-    });
+    const request = new Set(items.map((item) => item.songId));
+    conversionRequest = request;
+    window.kara.retainConversions(items)
+      .catch(() => {
+        if (conversionRequest === request) conversionKey = "";
+      })
+      .finally(() => {
+        if (conversionRequest !== request) return;
+        conversionRequest = null;
+        renderQueueStart(performanceQueue.snapshot());
+      });
+  }
+  function renderQueueStart(s) {
+    const first = s.pending[0];
+    const state = conversionStates.get(first?.songId);
+    const preparing =
+      s.phase === "idle" &&
+      queuePrefs.backgroundConversion &&
+      needsConversion(first) &&
+      (state?.state === "queued" ||
+        state?.state === "converting" ||
+        (!state && conversionRequest?.has(first.songId)));
+    $("queue-start").hidden = s.phase !== "idle" && s.phase !== "error";
+    $("queue-start").textContent =
+      s.phase === "error" ? "Ponów występ" : "▶ Uruchom kolejkę";
+    $("queue-start").disabled =
+      operatorBusy || sessionDialog || !queueLibraryReady || preparing ||
+      (!s.current && !first);
+    if (s.phase !== "idle") return;
+    $("queue-status").textContent = !first
+      ? "Kolejka jest pusta."
+      : !queueLibraryReady
+        ? queueLibraryError
+          ? "Błąd skanowania. Odśwież bibliotekę."
+          : "Oczekiwanie na przeskanowanie biblioteki…"
+        : preparing
+          ? state?.stage === "video"
+            ? "Konwersja wideo pierwszego utworu…"
+            : "Przygotowywanie pierwszego utworu…"
+          : "Gotowa do uruchomienia.";
   }
   function renderConversionStates(s) {
     const byId = new Map(s.pending.map((p) => [p.id, p]));
@@ -442,12 +474,19 @@ if (!audience) {
             error: "Błąd",
           }[state.state] || ""
         : "";
-      badge.title = state?.error || badge.textContent;
+      badge.title = state?.error ||
+        (state?.state === "converting" && state.stage === "video"
+          ? "Konwersja wideo do WebM"
+          : badge.textContent);
     }
   }
   window.kara.onConversionStates?.((states) => {
     conversionStates = new Map(states.map((s) => [s.songId, s]));
-    if (performanceQueue) renderConversionStates(performanceQueue.snapshot());
+    if (performanceQueue) {
+      const snapshot = performanceQueue.snapshot();
+      renderConversionStates(snapshot);
+      renderQueueStart(snapshot);
+    }
   });
   function deferCurrent() {
     if (
@@ -703,10 +742,7 @@ if (!audience) {
     const active = s.phase !== "idle";
     const current = s.current;
     $("queue-count").textContent = `${s.pending.length} w kolejce (${queueTime(s.pending)})`;
-    $("queue-status").textContent = {
-      idle: s.pending.length
-        ? "Gotowa do uruchomienia."
-        : "Kolejka jest pusta.",
+    if (active) $("queue-status").textContent = {
       loading:
         current?.format === "YOUTUBE"
           ? "Pobieranie filmu z YouTube…"
@@ -723,14 +759,7 @@ if (!audience) {
     $("queue-current").textContent = current
       ? `${queueSongTitle(current)} · Śpiewa: ${current.singer || "—"}${current.format === "EXTERNAL" ? "" : ` · ${current.rate}% · ${KaraPitch.format(current.key)} półtonów`}`
       : "";
-    $("queue-start").hidden = active && s.phase !== "error";
-    $("queue-start").textContent =
-      s.phase === "error" ? "Ponów występ" : "▶ Uruchom kolejkę";
-    $("queue-start").disabled =
-      operatorBusy ||
-      sessionDialog ||
-      !queueLibraryReady ||
-      (!current && !s.pending.length);
+    renderQueueStart(s);
     $("queue-shuffle").disabled = sessionDialog || s.pending.length < 2;
     $("queue-export").disabled =
       sessionDialog || !window.kara.exportQueueSession;
@@ -741,10 +770,6 @@ if (!audience) {
       !window.kara.importQueueSession;
     $("queue-clear").disabled =
       sessionDialog || !s.pending.length || !window.kara.confirmClearQueue;
-    if (!queueLibraryReady && s.phase === "idle" && s.pending.length)
-      $("queue-status").textContent = queueLibraryError
-        ? "Błąd skanowania. Odśwież bibliotekę."
-        : "Oczekiwanie na przeskanowanie biblioteki…";
     $("queue-stop").hidden = !active;
     $("queue-stop").disabled = ["loading", "starting"].includes(s.phase);
     $("queue-next").hidden = !["playing", "error"].includes(s.phase);
@@ -766,8 +791,11 @@ if (!audience) {
       s.phase,
     );
     const external = current?.format === "EXTERNAL";
-    $("rate").closest(".tempo-control").hidden = external;
-    $("pitch-down").closest(".pitch-control").hidden = external;
+    $("playback-sliders").hidden = !active;
+    $("playback-tracks").hidden = !active;
+    $("transport-actions").hidden = !active;
+    $("rate").closest(".tempo-control").hidden = !active || external;
+    $("pitch-down").closest(".pitch-control").hidden = !active || external;
     $("seek").disabled = locked;
     $("track").disabled = ["loading", "starting", "error"].includes(s.phase);
     $("rate").disabled = locked;
@@ -825,8 +853,8 @@ if (!audience) {
         () =>
           p.format === "YOUTUBE"
             ? window.kara.youtubePlay(p.songId, p.title)
-            : window.kara.playLibrary(p.songId, p.sourcePath),
-        ["KFN", "CDG", "KAR"].includes(p.format),
+            : window.kara.playLibrary(p.songId, p.sourcePath, true),
+        needsConversion(p),
         false,
         true,
       );
@@ -892,7 +920,7 @@ if (!audience) {
     if (!sessionDialog) performanceQueue.shuffle();
   };
   $("queue-start").onclick = () => {
-    if (operatorBusy || sessionDialog || !queueLibraryReady) return;
+    if ($("queue-start").disabled) return;
     document.activeElement?.blur();
     pitch.prepare().catch(() => {});
     if (performanceQueue.phase() === "error") performanceQueue.retry();
