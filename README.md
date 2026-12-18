@@ -14,6 +14,7 @@ A Linux-first Electron desktop karaoke player with a local library, DJ controls 
 - [Command-line tools](#command-line-tools)
 - [Verification](#verification)
 - [Ordered release history](#ordered-release-history)
+- [Legal & Disclaimer](#legal--disclaimer)
 
 ## Implemented features
 
@@ -192,4 +193,10 @@ Both KaraJoy and Studio support `drip`, `explode`, `sparks` (streaks), `glitter`
 
 Common parameters: `trigger` (`start`/`end` of syllable), `duration` (100–5000 ms), `count` (1–96), `gravity` (−1200…1200), `speed` (0–800), `size` (1–16), `seed` (integer 0…4294967295), optional `color` (#RRGGBB or #RRGGBBAA), and `colorVariation` (0–100% hue rotation on the HSV wheel). Drip requires a color. Negative gravity lifts particles; bubbles rise by default. The `bubbles` effect accepts optional `shape`: `bubble` (default), `heart`, or `skull`. All three share the same motion and color parameters; hearts and skulls are font-independent vector silhouettes. Studio exposes this as the Kształt selector. White/gray stays achromatic under hue rotation. Effects use absolute song time and seeded randomness, so seeking produces the same result in the player and Studio. Requires manifest feature `text-particles-v1`.
 
-The [text particle demo](examples/text-particles.kj) runs for 63 seconds: water (0:01), blood (0:06), acid (0:11), explosion (0:16), fire / “You're gonna BURN!” (0:21), sparks (0:26), glitter (0:31), bubbles (0:36), confetti (0:41), hearts on “love” (0:46), skulls on “death” (0:51), and a combined finale (0:56). Open the same file in Studio to inspect and edit the per-syllable effects.
+## Legal & disclaimer
+
+KaraJoy is not affiliated with or endorsed by KaraFun/Recisio; "KaraFun" is a trademark of its respective owners.
+KaraJoy reads container formats so you can convert **files you already have** for
+personal use, and ships **no** copyrighted content. Recordings, lyrics and artwork
+inside converted files remain the property of their rights holders — do not use this
+tool to redistribute copyrighted material.
