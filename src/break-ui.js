@@ -94,6 +94,9 @@ if (!audience && window.kara.breakLoad) {
     rows.replaceChildren(frag);
   }
   function render() {
+    // Visibility follows the persistent setting, not temporary pause/stop
+    // or whether the playlist currently contains tracks.
+    panel.hidden = !ready || !auto.checked;
     const track = list.current;
     const label = !track
       ? "Pusta playlista"
