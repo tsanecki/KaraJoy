@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const AudioOutput = require("./audio-output.js");
 const MidiAudio = require("./midi-audio.cjs");
-const LyricGuides = require("./lyric-guides.js");
+const LyricPreferences = require("./lyric-preferences.js");
 const SongBackground = require("./background.js");
 const Queue = require("./queue.js");
 const LibraryView = require("./library-view.js");
@@ -30,6 +30,7 @@ function normalize(raw = {}) {
         ? null
         : SongBackground.normalize(raw.background);
   const midi = MidiAudio.preferences(raw?.midi);
+  const libraryPlaylists = LibraryView.normalizePlaylists(raw?.libraryPlaylists);
   return {
     version: 1,
     language: ["pl", "en-US", "en-GB", "de", "uk", "it"].includes(raw?.language) ? raw.language : "auto",
@@ -42,13 +43,14 @@ function normalize(raw = {}) {
       ? { youtube: require("./youtube-tools.cjs").preferences(raw.youtube) }
       : {}),
     ...(background === null ? {} : { background }),
-    lyrics: LyricGuides.normalize(raw?.lyrics),
+    lyrics: LyricPreferences.normalize(raw?.lyrics),
     queue: Queue.preferences({
       ...raw?.queue,
       backgroundConversion:
         raw?.queue?.backgroundConversion ?? raw?.library?.backgroundConversion,
     }),
     library: LibraryView.preferences(raw?.library),
+    ...(libraryPlaylists.length ? { libraryPlaylists } : {}),
     audio: AudioOutput.normalize(raw?.audio),
   };
 }

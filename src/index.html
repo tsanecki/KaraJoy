@@ -127,7 +127,7 @@
           <div class="details">
             <div>
               <h1 id="title">Wybierz utwór</h1>
-              <p id="artist">Wybierz utwór z biblioteki lub uruchom kolejkę</p>
+              <p id="artist"><span>Wybierz utwór z biblioteki i dodaj go do kolejki</span></p>
             </div>
             <div id="time">00:00 / 00:00</div>
           </div>
@@ -434,9 +434,14 @@
             aria-label="Szukaj w bibliotece"
           />
             <button id="library-group-genre" type="button" title="Grupuj po gatunku" aria-label="Grupuj po gatunku" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M4 7h5m-5 10h5M12 4h8v6h-8zM12 14h8v6h-8z"/></svg></button>
+            <button id="library-group-playlists" type="button" title="Playlisty" aria-label="Playlisty" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h16M3 10h12M3 15h8m6 5a2 2 0 1 1 0-4h2m0 2v-6l3-1"/></svg></button>
             <details id="library-filter" class="library-filter">
               <summary title="Filtr typów plików" aria-label="Filtr typów plików"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9Z"/></svg></summary>
               <fieldset><legend>Typy plików</legend>
+                <div class="library-filter-actions">
+                  <button id="library-filter-select-all" type="button">Zaznacz wszystkie</button>
+                  <button id="library-filter-clear-all" type="button">Odznacz wszystkie</button>
+                </div>
                 <label><input type="checkbox" value="KJ" checked />KJ</label>
                 <label><input type="checkbox" value="AVI" checked />AVI</label>
                 <label><input type="checkbox" value="CDG" checked />CDG</label>
@@ -452,6 +457,7 @@
             </details>
           </div>
           <p id="library-status" role="status">Wczytywanie biblioteki…</p>
+          <p id="library-playlist-status" role="status"></p>
           <div id="library-errors" hidden></div>
           <div id="library-list"></div>
           <button id="library-more" hidden>Pokaż więcej</button
@@ -687,6 +693,10 @@
       <section class="settings-card">
         <h2>Kolejka i zapowiedzi</h2>
         <div class="lyric-controls">
+          <label class="save-converted-option">
+            <input id="queue-auto-start-first" type="checkbox" />
+            Uruchom odtwarzanie po dodaniu pierwszego utworu do kolejki
+          </label>
           <label
             >Rozpoczęcie występu
             <select id="queue-mode">
@@ -751,12 +761,28 @@
         <p id="directory-status" role="status"></p>
       </section>
     </main>
+    <dialog id="library-playlist-dialog" aria-labelledby="library-playlist-heading" aria-describedby="library-playlist-song">
+      <form id="library-playlist-form">
+        <h3 id="library-playlist-heading">Dodaj do playlisty</h3>
+        <p id="library-playlist-song" translate="no"></p>
+        <label>Nazwa playlisty
+          <input id="library-playlist-name" type="text" list="library-playlist-names" autocomplete="off" required autofocus />
+        </label>
+        <datalist id="library-playlist-names"></datalist>
+        <p id="library-playlist-error" role="alert"></p>
+        <div>
+          <button id="library-playlist-cancel" type="button">Anuluj</button>
+          <button id="library-playlist-add" type="submit">Dodaj</button>
+        </div>
+      </form>
+    </dialog>
     <audio id="audio" crossorigin="anonymous" preload="metadata"></audio>
     <script src="i18n-extra.js"></script>
     <script src="i18n.js"></script>
     <script src="timeline.js"></script>
     <script src="text-effects.js"></script>
     <script src="text-particles.js"></script>
+    <script src="automatic-text-particles.js"></script>
     <script src="cdg.js"></script>
     <script src="progress.js"></script>
     <script src="audio-mixer.js"></script>
@@ -765,6 +791,7 @@
     <script src="pagination.js"></script>
     <script src="sprite.js"></script>
     <script src="lyric-guides.js"></script>
+    <script src="lyric-preferences.js"></script>
     <script src="instrumental-breaks.js"></script>
     <script src="media-effects.js"></script>
     <script src="milkdrop.js"></script>

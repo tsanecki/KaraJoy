@@ -101,6 +101,7 @@ test("Legacy settings retain their exact shape until the user chooses a backgrou
     queue: {
       mode: "auto",
       seconds: 20,
+      autoStartFirst: false,
       backgroundConversion: true,
       conversionPriority: "medium",
     },

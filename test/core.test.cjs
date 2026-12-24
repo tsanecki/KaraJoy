@@ -17,7 +17,10 @@ test("native KJ roundtrip and animation", () => {
   assert.equal(T.state(k.scene.layers[2], 1000).opacity, 1);
 });
 test("KFN native conversion preserves original song and sync", () => {
-  const k = K.decode(K.encode(I.importKfn(read("demo.kfn"), "demo.kfn")));
+  const source = read("demo.kfn");
+  const k = K.decode(K.encode(I.importKfn(source, "demo.kfn")));
+  const marker = `source-${Z.crc(source).toString(16).padStart(8, "0")}.crc`;
+  assert.deepEqual(k.files.get(marker), Buffer.alloc(0));
   assert.ok(k.files.has("source/Song.ini"));
   assert.equal(
     k.scene.layers.find((l) => l.type === "lyrics").lines[0].segments[0].start,
@@ -42,6 +45,11 @@ test("ZIP CRC rejects damage", () => {
   const b = Z.pack(new Map([["a", Buffer.from("hello")]]));
   b[31] ^= 1;
   assert.throws(() => Z.unpack(b), /checksum/);
+});
+test("ZIP CRC32 can be computed incrementally", () => {
+  const whole = Buffer.from("123456789");
+  assert.equal(Z.crc(whole), 0xcbf43926);
+  assert.equal(Z.crc(whole.subarray(4), Z.crc(whole.subarray(0, 4))), 0xcbf43926);
 });
 test("ZIP unsafe path rejected", () =>
   assert.throws(() => Z.pack(new Map([["../evil", Buffer.from("bad")]]))));

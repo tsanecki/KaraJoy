@@ -27,7 +27,7 @@ const idleBackground = IdleBackground.create(
   $("idle-video"),
 );
 let audioPreferences = AudioOutput.normalize();
-let lyricPreferences = LyricGuides.normalize(),
+let lyricPreferences = LyricPreferences.normalize(),
   breakTimeline = null,
   remoteDuration = null;
 const status = (s) => {
@@ -397,7 +397,7 @@ async function load(d) {
     }
   }
 }
-function text(layer, t) {
+function text(layer, t, decorateRow) {
   const l = TextEffects.style(layer, t),
     nominal = l.fontSize || 56;
   const fallback =
@@ -449,9 +449,9 @@ function text(layer, t) {
   ctx.translate(l.offsetX ?? 0, l.offsetY ?? 0);
   for (let n = 0; n < active.length; n++) {
     const { row: r, slot, slots, preview } = active[n];
-    const automatic =
-      prefs.automaticParticles && !preview && l.particles == null && r.particles == null
-        ? TextParticles.automatic(r)
+    const decorateSyllable =
+      !preview && l.particles == null && r.particles == null
+        ? decorateRow?.(r)
         : null;
     ctx.font = font(nominal);
     const natural = r.segments.reduce(
@@ -625,7 +625,6 @@ function text(layer, t) {
             }
           };
           const particles = p.particles ?? r.particles ?? l.particles;
-          const matches = particles == null ? automatic?.get(p) : null;
           if (particles?.length)
             TextParticles.draw(
               ctx,
@@ -638,7 +637,7 @@ function text(layer, t) {
             );
           else {
             paintSyllable();
-            if (matches) TextParticles.drawAutomatic(ctx, matches, p, t, size);
+            if (particles == null) decorateSyllable?.(ctx, p, t, size);
           }
         } finally {
           ctx.restore();
@@ -793,7 +792,7 @@ function drawMediaImages(l, t, w, h, profile) {
     ctx.drawImage(blendSurface, -w / 2, -h / 2, w, h);
   } else for (const f of profile.frames) draw(f, ctx);
 }
-function render(t, playing, rate) {
+function render(t, playing, rate, decorateRow) {
   ctx.resetTransform?.();
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
@@ -850,7 +849,7 @@ function render(t, playing, rate) {
         ctx.translate(profile.offsetX, profile.offsetY);
       }
       if (l.type === "lyrics") {
-        if (text(l, t)) visibleLyrics = true;
+        if (text(l, t, decorateRow)) visibleLyrics = true;
       } else if (l.type === "solid") {
         ctx.fillStyle = profile?.fill || l.fill || "#000";
         ctx.fillRect(-w / 2, -h / 2, w, h);
@@ -989,6 +988,7 @@ function loop(now) {
                 !audio.seeking &&
                 audio.readyState >= 2,
           audience ? remoteRate : audio.playbackRate,
+          lyricPreferences.automaticParticles ? AutomaticTextParticles.forRow : undefined,
         );
         diagnostics?.rendered(visibleLyrics);
       } catch (error) {
@@ -1077,7 +1077,7 @@ window.kara.onClock((d) => {
   remoteStageIdle = typeof d.stageIdle === "boolean" ? d.stageIdle : !d.playing;
   remoteRate = d.rate;
   if (audience && song?.base === d.songBase) {
-    lyricPreferences = LyricGuides.normalize(d.lyricPreferences);
+    lyricPreferences = LyricPreferences.normalize(d.lyricPreferences);
     songVisuals?.receive(d);
     remoteDuration = d.durationMs;
     if (visualEnabled) visualAudio = MilkDrop.audioFrame(d.visualAudio);
@@ -1103,7 +1103,7 @@ window.kara.onImportProgress((d) => {
 let operatorBusy = false;
 let queueTransport = null;
 function applyLyrics(p) {
-  lyricPreferences = LyricGuides.normalize(p);
+  lyricPreferences = LyricPreferences.normalize(p);
 }
 async function playKaraoke() {
   const generation = seq;

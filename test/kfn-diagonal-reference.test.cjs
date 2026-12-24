@@ -114,7 +114,7 @@ test("actual renderer uses italic, avoids full-color clip and produces finite tr
   const l = layer(fixture()),
     src = fs.readFileSync(require.resolve("../src/renderer.js"), "utf8"),
     code = src.slice(
-      src.indexOf("function text(layer, t)"),
+      src.indexOf("function text("),
       src.indexOf("function videoFrame"),
     );
   let depth = 0,

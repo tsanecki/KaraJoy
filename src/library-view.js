@@ -41,15 +41,13 @@
           collator.compare(a.path, b.path),
       );
   }
+  const searchTerms = (query) => foldSearch(query).trim().split(/\s+/).filter(Boolean);
+  // Only explicit path fragments can match a directory name.
+  const matchesSong = (s, term) =>
+    /[\\/]/.test(term) ? s.pathSearch.includes(term) : s.search.includes(term);
   function groups(songs, query = "", limit = Infinity, groupByGenre = false) {
-    const terms = foldSearch(query).trim().split(/\s+/).filter(Boolean);
-    // Each fragment is independently required; ordinary fragments never match a directory name.
-    // Explicit path fragments (with slash or backslash) still support path lookup.
-    const all = songs.filter((s) =>
-      terms.every((t) =>
-        /[\\/]/.test(t) ? s.pathSearch.includes(t) : s.search.includes(t),
-      ),
-    );
+    const terms = searchTerms(query);
+    const all = songs.filter((s) => terms.every((term) => matchesSong(s, term)));
     const map = new Map();
     for (const song of all.slice(0, limit)) {
       const genre = String(song.genre ?? "").trim();
@@ -77,11 +75,57 @@
       );
     return { total: all.length, groups: grouped };
   }
+  const playlistNameLimit = 120;
+  const playlistName = (value) => typeof value === "string" ? value.trim().normalize("NFC") : "";
+  const playlistKey = (name) => name.toLocaleLowerCase("pl");
+  function normalizePlaylists(raw) {
+    const playlists = new Map();
+    for (const entry of Array.isArray(raw) ? raw : []) {
+      const name = playlistName(entry?.name);
+      if (!name || name.length > playlistNameLimit || !Array.isArray(entry.songIds)) continue;
+      const key = playlistKey(name);
+      if (!playlists.has(key)) playlists.set(key, { name, songIds: new Set() });
+      const { songIds } = playlists.get(key);
+      for (const id of entry.songIds) {
+        if (typeof id === "string" && id) songIds.add(id);
+      }
+    }
+    return [...playlists.values()].map(({ name, songIds }) => ({ name, songIds: [...songIds] }));
+  }
+  function addToPlaylist(playlists, name, songId) {
+    name = playlistName(name);
+    if (!name || name.length > playlistNameLimit) throw Error("Nieprawidłowa nazwa playlisty.");
+    const key = playlistKey(name);
+    const playlist = playlists.find((entry) => playlistKey(entry.name) === key);
+    if (playlist?.songIds.includes(songId)) return false;
+    if (playlist) playlist.songIds.push(songId);
+    else playlists.push({ name, songIds: [songId] });
+    return true;
+  }
+  function playlistGroups(songs, playlists, query = "", limit = Infinity) {
+    const byId = new Map(songs.map((song) => [song.id, song]));
+    const terms = searchTerms(query);
+    const groups = [];
+    let total = 0;
+    for (const { name, songIds } of [...playlists].sort((a, b) => collator.compare(a.name, b.name))) {
+      const nameSearch = foldSearch(name);
+      const songTerms = terms.filter((term) => !nameSearch.includes(term));
+      const visible = [];
+      for (const id of songIds) {
+        const song = byId.get(id);
+        if (!song || !songTerms.every((term) => matchesSong(song, term))) continue;
+        if (total < limit) visible.push(song);
+        total++;
+      }
+      if (visible.length) groups.push({ label: name, songs: visible });
+    }
+    return { total, groups };
+  }
   // Keep the legacy settings shape, but never restore direct playback.
   function preferences(raw) {
     return { doubleClick: "queue", saveConverted: raw?.saveConverted === true, ...(["left", "bottom"].includes(raw?.position) ? {position: raw.position} : {}) };
   }
-  const api = { fold, prepare, groups, preferences };
+  const api = { fold, prepare, groups, preferences, playlistNameLimit, normalizePlaylists, addToPlaylist, playlistGroups };
   if (typeof module !== "undefined") module.exports = api;
   else root.LibraryView = api;
 })(globalThis);

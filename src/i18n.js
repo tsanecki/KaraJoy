@@ -7,7 +7,7 @@ Język|Language|Sprache|Мова|Lingua
 Automatycznie (język systemu)|Automatic (system language)|Automatisch (Systemsprache)|Автоматично (мова системи)|Automatico (lingua del sistema)
 NASTĘPNY WYSTĘP|NEXT PERFORMANCE|NÄCHSTER AUFTRITT|НАСТУПНИЙ ВИСТУП|PROSSIMA ESIBIZIONE
 Wybierz utwór|Choose a song|Titel auswählen|Виберіть пісню|Scegli un brano
-Wybierz utwór z biblioteki lub uruchom kolejkę|Choose a song from the library or start the queue|Titel aus der Bibliothek wählen oder Warteschlange starten|Виберіть пісню з бібліотеки або запустіть чергу|Scegli un brano dalla libreria o avvia la coda
+Wybierz utwór z biblioteki i dodaj go do kolejki|Choose a song from the library and add it to the queue|Wähle einen Titel aus der Bibliothek und füge ihn zur Warteschlange hinzu|Виберіть пісню з бібліотеки й додайте її до черги|Scegli un brano dalla libreria e aggiungilo alla coda
 Ścieżki audio · miks|Audio tracks · mix|Audiospuren · Mix|Аудіодоріжки · мікс|Tracce audio · mix
 ▶ Odtwórz|▶ Play|▶ Abspielen|▶ Відтворити|▶ Riproduci
 Odtwórz|Play|Abspielen|Відтворити|Riproduci
@@ -88,6 +88,7 @@ Wykryj automatycznie|Detect automatically|Automatisch erkennen|Визначит�
 Maksymalna jakość filmu|Maximum video quality|Maximale Videoqualität|Максимальна якість відео|Qualità video massima
 Sprawdź konfigurację|Check configuration|Konfiguration prüfen|Перевірити конфігурацію|Verifica configurazione
 Kolejka i zapowiedzi|Queue and announcements|Warteschlange und Ankündigungen|Черга та оголошення|Coda e annunci
+Uruchom odtwarzanie po dodaniu pierwszego utworu do kolejki|Start playback when the first song is added to the queue|Wiedergabe starten, sobald der erste Titel zur Warteschlange hinzugefügt wird|Починати відтворення після додавання першої пісні до черги|Avvia la riproduzione quando il primo brano viene aggiunto alla coda
 Rozpoczęcie występu|Performance start|Auftrittsbeginn|Початок виступу|Inizio esibizione
 Automatycznie po przerwie|Automatically after the break|Automatisch nach der Pause|Автоматично після перерви|Automaticamente dopo la pausa
 Na żądanie DJ-a (PLAY / spacja)|On DJ request (PLAY / space)|Auf DJ-Anforderung (PLAY / Leertaste)|За командою діджея (PLAY / пробіл)|Su richiesta del DJ (PLAY / spazio)
@@ -125,7 +126,8 @@ Komunikaty konwertera|Converter messages|Konvertermeldungen|Повідомлен
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (node.parentElement.closest('script,style,canvas,#title,#artist,#announcement,#library-list,#queue-list')) continue;
+      if (node.parentElement.id === 'artist' ||
+          node.parentElement.closest('script,style,canvas,#title,#announcement,#library-list,#queue-list,[translate="no"]')) continue;
       const current = node.textContent;
       const previous = originals.get(node);
       const source = previous && previous.output === current ? previous.source : current;
@@ -160,6 +162,11 @@ Komunikaty konwertera|Converter messages|Konvertermeldungen|Повідомлен
   }
   window.KaraI18n = { resolve, t: message };
   document.addEventListener('DOMContentLoaded', async () => {
+    if (document.body.classList.contains('audience')) {
+      locale = resolve(new URLSearchParams(location.search).get('language'));
+      translate();
+      return;
+    }
     const select = document.getElementById('ui-language');
     try {const settings = await window.kara.settings();select.value = settings.language || 'auto';locale=resolve(select.value);} catch (e) {console.error(e);}
     translate();

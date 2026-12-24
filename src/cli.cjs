@@ -7,7 +7,7 @@ const read = (p) => {
   if (fs.statSync(p).size > MAX) throw Error("File exceeds 256 MiB");
   return fs.readFileSync(p);
 };
-function run(args) {
+async function run(args) {
   const [cmd, a, b, c] = args;
   if (cmd === "inspect-kar" && a) {
     console.log(
@@ -30,7 +30,7 @@ function run(args) {
   }
   let k, out;
   if (cmd === "kfn" && a && b) {
-    k = I.importKfn(read(a), path.basename(a));
+    k = await I.importKfnAsync(read(a), path.basename(a));
     out = b;
   } else if (cmd === "kar" && a && b) {
     if (c && (c !== "--soundfont" || !args[4] || args.length !== 5))
@@ -59,10 +59,8 @@ function run(args) {
   for (const w of k.manifest.extensions.source?.warnings || []) console.warn(w);
 }
 if (require.main === module)
-  try {
-    run(process.argv.slice(2));
-  } catch (e) {
+  run(process.argv.slice(2)).catch((e) => {
     console.error(e.message);
     process.exitCode = 1;
-  }
+  });
 module.exports = { read };

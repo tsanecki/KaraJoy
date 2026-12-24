@@ -3,6 +3,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync, spawn } = require("node:child_process");
 const { MAX } = require("./zip.cjs");
+const STALL_TIMEOUT_MS = 15 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 // Import-time conversion. No shell, no external inputs, no audio duplication.
 function bundledTool(name) {
   const resources = process.resourcesPath || process.env.KARAJOY_RESOURCES_PATH;
@@ -12,7 +14,7 @@ function bundledTool(name) {
 }
 const ffmpeg = () =>
   process.env.KARAJOY_FFMPEG || bundledTool("ffmpeg") || "ffmpeg";
-function args(input, output) {
+function inputArgs(input) {
   return [
     "-nostdin",
     "-hide_banner",
@@ -29,6 +31,11 @@ function args(input, output) {
     "-dn",
     "-map_metadata",
     "-1",
+  ];
+}
+function args(input, output) {
+  return [
+    ...inputArgs(input),
     "-vf",
     "scale=w=min(1280\\,iw):h=min(720\\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2",
     "-c:v",
@@ -53,33 +60,73 @@ function args(input, output) {
 function temp(bytes) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "karajoy-video-"));
   const input = path.join(dir, "input.bin"),
-    output = path.join(dir, "output.webm");
+    output = path.join(dir, "output.webm"),
+    mp4 = path.join(dir, "output.mp4");
   try {
     fs.writeFileSync(input, bytes);
-    return { dir, input, output };
+    return { dir, input, output, mp4 };
   } catch (e) {
     fs.rmSync(dir, { recursive: true, force: true });
     throw e;
   }
 }
-function finish(output) {
+function finish(output, extension) {
   const result = fs.readFileSync(output);
   if (
     result.length >= MAX - 1048576 ||
-    result.length < 4 ||
-    result.readUInt32BE(0) !== 0x1a45dfa3
+    result.length < 12 ||
+    (extension === "mp4"
+      ? result.toString("ascii", 4, 8) !== "ftyp"
+      : result.readUInt32BE(0) !== 0x1a45dfa3)
   )
-    throw Error("Invalid or oversized WebM");
-  return result;
+    throw Error("Invalid or oversized " + extension);
+  return { bytes: result, extension };
+}
+function remuxVideo(input, output, video) {
+  if (
+    video?.codec_name !== "h264" ||
+    video.pix_fmt !== "yuv420p" ||
+    !["Constrained Baseline", "Baseline", "Main", "High"].includes(video.profile) ||
+    !(video.width > 0 && video.width <= 1280 && video.height > 0 && video.height <= 720)
+  )
+    return null;
+  const r = spawnSync(
+    ffmpeg(),
+    [
+      "-fflags", "+genpts",
+      ...inputArgs(input),
+      "-c:v", "copy",
+      "-tag:v", "avc1",
+      "-movflags", "+faststart",
+      "-fs", String(MAX),
+      "-f", "mp4",
+      output,
+    ],
+    { timeout: 60000, killSignal: "SIGKILL", maxBuffer: 65536, windowsHide: true },
+  );
+  if (r.error || r.status !== 0) return null;
+  try {
+    return finish(output, "mp4");
+  } catch {
+    return null;
+  }
 }
 function error(message) {
   return Error("FFmpeg: " + message + " (install FFmpeg with libvpx)");
 }
 function transcodeVideo(bytes) {
-  const { dir, input, output } = temp(bytes);
+  const { dir, input, output, mp4 } = temp(bytes);
   try {
+    const { duration, video } = probeVideo(input);
+    const remuxed = remuxVideo(input, mp4, video);
+    if (remuxed) return remuxed;
     const r = spawnSync(ffmpeg(), args(input, output), {
-      timeout: 180000,
+      // The synchronous importer cannot observe progress. The app and CLI use the async path.
+      timeout: Math.min(
+        24 * HOUR_MS,
+        Math.max(2 * HOUR_MS, Math.ceil((duration ?? 0) * 10000)),
+      ),
+      killSignal: "SIGKILL",
       maxBuffer: 1024 * 1024,
       windowsHide: true,
     });
@@ -87,12 +134,12 @@ function transcodeVideo(bytes) {
       throw error(
         r.error?.message || r.stderr?.toString().trim() || "conversion failed",
       );
-    return finish(output);
+    return finish(output, "webm");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
-function probeDuration(input) {
+function probeVideo(input) {
   const configured = process.env.KARAJOY_FFMPEG;
   const probe =
     process.env.KARAJOY_FFPROBE ||
@@ -113,22 +160,23 @@ function probeDuration(input) {
       "-select_streams",
       "v:0",
       "-show_entries",
-      "stream=duration:format=duration",
+      "stream=codec_name,profile,pix_fmt,width,height,duration:format=duration",
       "-of",
       "json",
       input,
     ],
     { timeout: 10000, maxBuffer: 65536, windowsHide: true },
   );
-  if (r.error || r.status !== 0) return null;
+  if (r.error || r.status !== 0) return { duration: null };
   try {
     const d = JSON.parse(r.stdout.toString());
-    for (const value of [d.streams?.[0]?.duration, d.format?.duration]) {
-      const n = Number(value);
-      if (Number.isFinite(n) && n > 0) return n;
-    }
+    const video = d.streams?.[0];
+    const duration = [video?.duration, d.format?.duration]
+      .map(Number)
+      .find((n) => Number.isFinite(n) && n > 0) ?? null;
+    return { video, duration };
   } catch {}
-  return null;
+  return { duration: null };
 }
 // FFmpeg out_time_us and legacy out_time_ms are both microseconds.
 // A complete progress record may span multiple stdout chunks.
@@ -162,10 +210,15 @@ function progressParser(duration, report) {
   };
 }
 async function transcodeVideoAsync(bytes, report = () => {}) {
-  const { dir, input, output } = temp(bytes);
+  const { dir, input, output, mp4 } = temp(bytes);
   try {
-    const duration = probeDuration(input);
+    const { duration, video } = probeVideo(input);
     report(duration ? 0 : null, 0, duration);
+    const remuxed = remuxVideo(input, mp4, video);
+    if (remuxed) {
+      report(1, duration, duration);
+      return remuxed;
+    }
     await new Promise((resolve, reject) => {
       const child = spawn(
         ffmpeg(),
@@ -180,12 +233,22 @@ async function transcodeVideoAsync(bytes, report = () => {}) {
       );
       let stderr = "",
         timedOut = false,
-        spawnError = null;
-      const timer = setTimeout(() => {
+        spawnError = null,
+        processed = 0;
+      const stallTimer = setTimeout(() => {
         timedOut = true;
         child.kill("SIGKILL");
-      }, 180000);
-      child.stdout.on("data", progressParser(duration, report));
+      }, STALL_TIMEOUT_MS);
+      child.stdout.on(
+        "data",
+        progressParser(duration, (fraction, seconds, total) => {
+          if (seconds > processed) {
+            processed = seconds;
+            stallTimer.refresh();
+          }
+          report(fraction, seconds, total);
+        }),
+      );
       child.stderr.on("data", (b) => {
         stderr = (stderr + b.toString()).slice(-65536);
       });
@@ -193,20 +256,16 @@ async function transcodeVideoAsync(bytes, report = () => {}) {
         spawnError = e;
       });
       child.once("close", (code) => {
-        clearTimeout(timer);
-        if (spawnError || timedOut || code !== 0)
+        clearTimeout(stallTimer);
+        if (timedOut) reject(Error("FFmpeg: no video progress for 15 minutes"));
+        else if (spawnError || code !== 0)
           reject(
-            error(
-              spawnError?.message ||
-                (timedOut
-                  ? "conversion timeout"
-                  : stderr.trim() || "conversion failed"),
-            ),
+            error(spawnError?.message || stderr.trim() || "conversion failed"),
           );
         else resolve();
       });
     });
-    const result = finish(output);
+    const result = finish(output, "webm");
     report(1, duration ?? null, duration);
     return result;
   } finally {

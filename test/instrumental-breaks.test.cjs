@@ -160,7 +160,7 @@ test("draw fills the appropriate fraction and labels wall time, restoring canvas
 test("actual renderer reports visible lyrics including preview and hold; transparent rows do not suppress bar", () => {
   const src = fs.readFileSync(require.resolve("../src/renderer.js"), "utf8"),
     code = src.slice(
-      src.indexOf("function text(layer, t)"),
+      src.indexOf("function text("),
       src.indexOf("function fmt("),
     );
   const stack = [];

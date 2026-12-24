@@ -49,12 +49,14 @@ test("queue settings default and normalized values", () => {
   assert.deepEqual(Q.preferences(), {
     mode: "auto",
     seconds: 20,
+    autoStartFirst: false,
     backgroundConversion: true,
     conversionPriority: "medium",
   });
   assert.deepEqual(Q.preferences({ mode: "manual", seconds: 999 }), {
     mode: "manual",
     seconds: 120,
+    autoStartFirst: false,
     backgroundConversion: true,
     conversionPriority: "medium",
   });
@@ -66,9 +68,12 @@ test("queue settings default and normalized values", () => {
   assert.deepEqual(S.normalize({ lyrics: { guide: "ball" } }).queue, {
     mode: "auto",
     seconds: 20,
+    autoStartFirst: false,
     backgroundConversion: true,
     conversionPriority: "medium",
   });
+  assert.equal(Q.preferences({ autoStartFirst: true }).autoStartFirst, true);
+  assert.equal(Q.preferences({ autoStartFirst: "true" }).autoStartFirst, false);
 });
 test("20 second countdown starts after load; first and subsequent shows apply individual values", async () => {
   const { q, played, loaded, advance } = fixture();
@@ -103,6 +108,25 @@ test("manual mode never auto plays and PLAY starts exactly once", async () => {
   await Promise.all([q.start(), q.start()]);
   assert.equal(played.length, 1);
   assert.equal(q.phase(), "playing");
+});
+test("immediate first playback applies only to the requested performance", async () => {
+  for (const mode of ["auto", "manual"]) {
+    const { q, played } = fixture({ mode });
+    q.add(song("a"));
+    q.add(song("b"));
+    await q.next({ playImmediately: true });
+    assert.equal(q.phase(), "playing");
+    assert.deepEqual(played.map((entry) => entry.songId), ["a"]);
+    await q.next();
+    assert.equal(q.phase(), "waiting");
+    assert.equal(q.snapshot().remaining, mode === "auto" ? 20 : null);
+    assert.equal(played.length, 1);
+  }
+  const { q, played } = fixture();
+  q.add({ ...song("ext:manual"), format: "EXTERNAL" });
+  await q.next({ playImmediately: true });
+  assert.equal(q.phase(), "waiting");
+  assert.equal(played.length, 0);
 });
 test("early PLAY and stopping a countdown cancel timer and preserve pending item", async () => {
   const { q, played, advance } = fixture();
@@ -184,7 +208,7 @@ test("queue preferences persisted with other settings", async (t) => {
     s = S.createStore(file);
   await s.update((v) => ({
     ...v,
-    queue: { mode: "manual", seconds: 42 },
+    queue: { mode: "manual", seconds: 42, autoStartFirst: true },
     lyrics: { guide: "both" },
   }));
   const r = S.createStore(file);
@@ -192,6 +216,7 @@ test("queue preferences persisted with other settings", async (t) => {
   assert.deepEqual(r.get().queue, {
     mode: "manual",
     seconds: 42,
+    autoStartFirst: true,
     backgroundConversion: true,
     conversionPriority: "medium",
   });

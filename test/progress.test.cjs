@@ -6,6 +6,8 @@ const test = require("node:test"),
 const { Worker } = require("node:worker_threads"),
   { spawnSync } = require("node:child_process"),
   { setTimeout: delay } = require("node:timers/promises");
+const { EventEmitter } = require("node:events");
+const vm = require("node:vm");
 const { convertBackground } = require("../src/background-import.cjs"),
   { create: createConversions } = require("../src/conversion-manager.cjs");
 const { progressParser } = require("../src/video.cjs"),
@@ -79,6 +81,61 @@ test("unknown movie duration is indeterminate, not invented", () => {
   assert.equal(d.percent, "");
   assert.match(d.detail, /nieznana/);
 });
+test("video conversion times out only if FFmpeg stops making progress", async () => {
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  let now = 0;
+  let killed = false;
+  child.kill = () => {
+    killed = true;
+    child.emit("close", null);
+  };
+  const timers = new Set();
+  const module = { exports: {} };
+  const videoPath = require.resolve("../src/video.cjs");
+  const loadVideoDependency = require("node:module").createRequire(videoPath);
+  vm.runInNewContext(fs.readFileSync(videoPath, "utf8"), {
+    module, process, Buffer,
+    require: (id) => id === "node:child_process" ? {
+      spawn: () => child,
+      spawnSync: () => ({
+        status: 0,
+        stdout: Buffer.from('{"streams":[{"duration":"30"}]}'),
+      }),
+    } : loadVideoDependency(id),
+    setTimeout(callback, interval) {
+      const handle = { callback, refresh() { this.deadline = now + interval; } };
+      handle.refresh();
+      timers.add(handle);
+      return handle;
+    },
+    clearTimeout: (handle) => timers.delete(handle),
+  });
+  const result = assert.rejects(
+    module.exports.transcodeVideoAsync(Buffer.from("video")),
+    /no video progress for 15 minutes/,
+  );
+  const advance = (minutes) => {
+    now += minutes * 60 * 1000;
+    for (const timer of timers)
+      if (timer.deadline <= now) timer.callback();
+  };
+  const progress = (seconds) => child.stdout.emit(
+    "data", Buffer.from(`out_time_us=${seconds * 1e6}\nprogress=continue\n`),
+  );
+  for (let second = 1; second <= 7; second++) {
+    advance(10);
+    progress(second);
+    assert.equal(killed, false);
+  }
+  advance(10);
+  progress(7);
+  assert.equal(killed, false);
+  advance(5);
+  assert.equal(killed, true);
+  await result;
+});
 test("progress presentation distinguishes approximate total, success and error", () => {
   assert.equal(
     describe({
@@ -139,6 +196,54 @@ test("failed worker returns error without false completion", async () => {
   assert.ok(r.events.every((e) => e.percent !== 100));
 });
 const ffmpeg = process.env.KARAJOY_FFMPEG || "ffmpeg";
+test("KFN keeps compatible H.264 video in MP4 without its embedded audio", {
+  skip: !spawnSync(ffmpeg, ["-hide_banner", "-encoders"]).stdout?.includes("libx264") ||
+    spawnSync("ffprobe", ["-version"]).status !== 0,
+}, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kj-h264-"));
+  try {
+    const source = path.join(dir, "source.avi");
+    const encode = spawnSync(ffmpeg, [
+      "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=64x48:r=12:d=1",
+      "-f", "lavfi", "-i", "sine=duration=1", "-c:v", "libx264",
+      "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", source,
+    ]);
+    assert.equal(encode.status, 0, encode.stderr?.toString());
+    const packed = Z.pack(new Map([
+      ["Song.ini", Buffer.from(
+        "[Eff1]\nVideoFile=source.avi\n[Eff2]\nVideoFile=source.avi\nZoomScale=80\n[Eff3]\nText0=Test\nSync0=100",
+      )],
+      ["song.mp3", Buffer.from("abc")],
+      ["source.avi", fs.readFileSync(source)],
+    ]));
+    const result = await convert({ kind: "kfn", b: packed, name: "video.kfn" });
+    assert.ifError(result.error);
+    const k = K.decode(result.out);
+    const layers = k.scene.layers.filter((l) => l.type === "video");
+    assert.equal(layers.length, 2);
+    assert.equal(layers[0].asset, layers[1].asset);
+    assert.equal(layers[1].scaleX, 0.8);
+    const assets = k.manifest.assets.filter((a) => a.mime.startsWith("video/"));
+    assert.equal(assets.length, 1);
+    const [asset] = assets;
+    assert.equal(asset.mime, "video/mp4");
+    assert.equal(asset.id, layers[0].asset);
+    assert.ok(![...k.files.keys()].some((name) => name.endsWith(".avi")));
+    assert.ok(result.events.filter((e) => e.stage === "video").every((e) => e.total === 1));
+    const output = path.join(dir, "output.mp4");
+    fs.writeFileSync(output, k.files.get(asset.path));
+    const streams = spawnSync("ffprobe", [
+      "-v", "error", "-show_entries", "stream=codec_name,codec_type", "-of", "json", output,
+    ]);
+    assert.equal(streams.status, 0, streams.stderr?.toString());
+    assert.deepEqual(JSON.parse(streams.stdout).streams, [
+      { codec_name: "h264", codec_type: "video" },
+    ]);
+    assert.equal(k.manifest.audio.length, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 test(
   "background prefetch transcodes all video layers before playback reuses the result",
   {
@@ -245,4 +350,5 @@ test("bad video is skipped with explicit progress and original retained", async 
   const k = K.decode(r.out);
   assert.ok(k.manifest.assets.some((a) => a.name === "bad.avi"));
   assert.ok(!k.scene.layers.some((l) => l.type === "video"));
+  assert.equal(k.manifest.extensions.source.videoConversionIncomplete, true);
 });

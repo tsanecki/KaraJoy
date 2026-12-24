@@ -17,7 +17,6 @@
       ...(p?.ballHit !== defaultBallHit && ballHits.includes(p?.ballHit)
         ? { ballHit: p.ballHit }
         : {}),
-      ...(p?.automaticParticles === true ? { automaticParticles: true } : {}),
       breakMin: breakThresholds.includes(p?.breakMin)
         ? p.breakMin
         : defaults.breakMin,

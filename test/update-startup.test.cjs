@@ -24,6 +24,7 @@ async function startup(view, attach, isPackaged) {
     path,
     __dirname,
     app: { isPackaged },
+    settings: { get: () => ({ language: "pl" }) },
     ipcMain: {},
     trusted() {},
     console: { warn() {} },

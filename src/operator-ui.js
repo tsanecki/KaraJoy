@@ -1,21 +1,22 @@
 // Operator-only controls; audience receives preferences via the existing clock IPC.
-const actions = document.querySelector?.(".header-actions"),
-  settingsButton = document.getElementById?.("settings-open");
-if (actions && settingsButton && !document.getElementById("singers-open")) {
-  const b = document.createElement("button");
-  b.id = "singers-open";
-  b.className = "header-icon";
-  b.type = "button";
-  b.title = "Biblioteka śpiewających";
-  b.setAttribute("aria-label", "Biblioteka śpiewających");
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 19c.6-3 2.5-4.5 6-4.5s5.4 1.5 6 4.5M14 15.2c3-.5 5.2.8 6 3.8"/></svg>';
-  actions.insertBefore(b, settingsButton);
-}
-const script = document.createElement("script");
-script.src = "singer-ui.js";
-if (document.head?.append) document.head.append(script);
 if (!audience) {
+  const actions = document.querySelector?.(".header-actions"),
+    settingsButton = document.getElementById?.("settings-open");
+  if (actions && settingsButton && !document.getElementById("singers-open")) {
+    const b = document.createElement("button");
+    b.id = "singers-open";
+    b.className = "header-icon";
+    b.type = "button";
+    b.title = "Biblioteka śpiewających";
+    b.setAttribute("aria-label", "Biblioteka śpiewających");
+    b.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 19c.6-3 2.5-4.5 6-4.5s5.4 1.5 6 4.5M14 15.2c3-.5 5.2.8 6 3.8"/></svg>';
+    actions.insertBefore(b, settingsButton);
+  }
+  const script = document.createElement("script");
+  script.src = "singer-ui.js";
+  if (document.head?.append) document.head.append(script);
+
   let dirs = [],
     songs = [],
     result = null,
@@ -32,6 +33,18 @@ if (!audience) {
     search = $("library-search"),
     more = $("library-more"),
     dirList = $("directory-list");
+  const formatFilter = $("library-filter"),
+    formatBoxes = Array.from(formatFilter.querySelectorAll('input[type="checkbox"]'));
+  let playlists = [],
+    playlistSong = null,
+    savingPlaylist = false;
+  const playlistDialog = $("library-playlist-dialog"),
+    playlistName = $("library-playlist-name"),
+    playlistOptions = $("library-playlist-names"),
+    playlistSubmit = $("library-playlist-add"),
+    playlistCancel = $("library-playlist-cancel"),
+    playlistError = $("library-playlist-error"),
+    playlistStatus = $("library-playlist-status");
   function button(text, fn) {
     const b = document.createElement("button");
     b.type = "button";
@@ -97,7 +110,7 @@ if (!audience) {
   }
   function applySettings(s) {
     dirs = s.directories;
-    const p = LyricGuides.normalize(s.lyrics);
+    const p = LyricPreferences.normalize(s.lyrics);
     $("lyric-fill").value = p.fill;
     $("lyric-guide").value = p.guide;
     $("lyric-ball-style").value = p.ballStyle || "classic";
@@ -142,7 +155,7 @@ if (!audience) {
     }
   };
   function readPrefs() {
-    return LyricGuides.normalize({
+    return LyricPreferences.normalize({
       fill: $("lyric-fill").value,
       guide: $("lyric-guide").value,
       ballStyle: $("lyric-ball-style").value,
@@ -171,37 +184,135 @@ if (!audience) {
             "Nie zapisano ustawień: " + e.message;
       }
     };
-  let groupByGenre = false;
-  const genreToggle = document.getElementById?.("library-group-genre");
-  if (genreToggle) genreToggle.onclick = () => {
-    groupByGenre = !groupByGenre;
-    genreToggle.setAttribute("aria-pressed", String(groupByGenre));
+  let groupByGenre = false,
+    showPlaylists = false;
+  const genreToggle = document.getElementById?.("library-group-genre"),
+    playlistToggle = $("library-group-playlists");
+  function updateGrouping() {
+    genreToggle?.setAttribute("aria-pressed", String(groupByGenre && !showPlaylists));
+    playlistToggle.setAttribute("aria-pressed", String(showPlaylists));
+    search.placeholder = showPlaylists
+      ? "Szukaj utworu lub playlisty…"
+      : "Szukaj fragmentów, np. mo lo…";
+    search.title = showPlaylists
+      ? "Wpisz fragment nazwy playlisty, artysty lub tytułu"
+      : "Wpisz fragmenty artysty i tytułu oddzielone spacjami, w dowolnej kolejności";
+    limit = 300;
     renderSongs();
+  }
+  if (genreToggle) genreToggle.onclick = () => {
+    groupByGenre = showPlaylists || !groupByGenre;
+    showPlaylists = false;
+    updateGrouping();
   };
+  playlistToggle.onclick = () => {
+    showPlaylists = !showPlaylists;
+    updateGrouping();
+  };
+  playlistName.maxLength = LibraryView.playlistNameLimit;
+  function openPlaylistDialog(song) {
+    playlistSong = song;
+    $("library-playlist-song").textContent = song.artist ? song.artist + " – " + song.title : song.title;
+    playlistName.value = "";
+    playlistError.textContent = "";
+    playlistStatus.textContent = "";
+    playlistOptions.replaceChildren();
+    for (const { name } of playlists) {
+      const option = document.createElement("option");
+      option.value = name;
+      playlistOptions.append(option);
+    }
+    playlistDialog.showModal();
+  }
+  playlistCancel.onclick = () => playlistDialog.close();
+  playlistDialog.oncancel = (e) => {
+    if (savingPlaylist) e.preventDefault();
+  };
+  $("library-playlist-form").onsubmit = async (e) => {
+    e.preventDefault();
+    if (savingPlaylist || !playlistSong) return;
+    const name = playlistName.value.trim();
+    if (!name) {
+      playlistError.textContent = "Wpisz nazwę playlisty.";
+      playlistName.focus();
+      return;
+    }
+    savingPlaylist = true;
+    playlistSubmit.disabled = playlistCancel.disabled = true;
+    playlistName.readOnly = true;
+    playlistError.textContent = "";
+    try {
+      const next = await window.kara.addToPlaylist(name, playlistSong.id);
+      playlists = next.playlists;
+      playlistDialog.close();
+      if (showPlaylists && next.added) {
+        renderSongs();
+        playlistToggle.focus();
+      }
+      playlistStatus.textContent = next.added
+        ? "Dodano utwór do playlisty."
+        : "Ten utwór jest już na playliście.";
+    } catch (e) {
+      playlistError.textContent = "Nie udało się dodać utworu do playlisty.";
+      playlistName.focus();
+    } finally {
+      savingPlaylist = false;
+      playlistSubmit.disabled = playlistCancel.disabled = false;
+      playlistName.readOnly = false;
+    }
+  };
+  function formatFileSize(bytes, numberFormat) {
+    const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+    let unit = 0;
+    while (bytes >= 1024 && unit < units.length - 1) {
+      bytes /= 1024;
+      unit++;
+    }
+    return numberFormat.format(bytes) + " " + units[unit];
+  }
   function renderSongs() {
-    const filters = document.querySelectorAll('#library-filter input[type="checkbox"]');
-    const selected = new Set(Array.from(filters).filter(input => input.checked).map(input => input.value));
-    const filtered = filters.length ? songs.filter(song => {
+    const selected = new Set(formatBoxes.filter(input => input.checked).map(input => input.value));
+    const filtered = formatBoxes.length ? songs.filter(song => {
       const extension = song.path?.split('.').pop().toUpperCase();
       return selected.has(extension || song.format);
     }) : songs;
-    const v = LibraryView.groups(filtered, search.value, limit, groupByGenre);
+    const v = showPlaylists
+      ? LibraryView.playlistGroups(filtered, playlists, search.value, limit)
+      : LibraryView.groups(filtered, search.value, limit, groupByGenre);
     list.replaceChildren();
     if (!scanning)
       $("library-status").textContent = scanError
         ? "Błąd biblioteki: " + scanError
         : dirs.length
-          ? `${v.total} z ${songs.length} utworów${result?.skipped ? " · pominięto " + result.skipped : ""}${result?.truncated ? " · osiągnięto limit skanowania" : ""}`
+          ? (showPlaylists
+              ? `${window.KaraI18n?.t("Utwory na playlistach") || "Utwory na playlistach"} · ${v.total}`
+              : `${v.total} z ${songs.length} utworów`) +
+            (result?.skipped ? " · pominięto " + result.skipped : "") +
+            (result?.truncated ? " · osiągnięto limit skanowania" : "")
           : "Dodaj katalog w ustawieniach.";
+    const translate = window.KaraI18n?.t || ((message) => message);
+    const queueHint = translate("Dwuklik lub Enter dodaje do kolejki");
+    const filePathLabel = translate("Ścieżka do pliku");
+    const fileSizeLabel = translate("Rozmiar pliku");
+    const numberFormat = new Intl.NumberFormat(document.documentElement?.lang || undefined, {
+      maximumFractionDigits: 2,
+    });
     for (const group of v.groups) {
       const box = document.createElement("section");
       box.className = "artist-group";
+      if (showPlaylists) box.classList.add("playlist-group");
       const h = document.createElement("h3");
       h.textContent = group.label;
       box.append(h);
       for (const s of group.songs) {
         const row = document.createElement("div");
         row.className = "song-row";
+        const hint = [queueHint];
+        if (Number.isFinite(s.size)) {
+          hint.push(fileSizeLabel + ": " + formatFileSize(s.size, numberFormat));
+        }
+        hint.push(filePathLabel + ": " + s.path);
+        row.title = hint.join("\n");
         if (s.id === activeId) row.classList.add("current-song");
         const add = button("＋", () => addToQueue(s));
         add.className = "song-add";
@@ -210,12 +321,11 @@ if (!audience) {
           "aria-label",
           "Dodaj do kolejki: " + s.artist + " – " + s.title,
         );
-        const title = button(s.title, (e) => {
+        const title = button(showPlaylists && s.artist ? s.artist + " – " + s.title : s.title, (e) => {
           if (e.detail === 0) add.click();
         });
         title.className = "song-title";
         if (s.format !== "KJ") title.classList.add("song-title-imported");
-        title.title = "Dwuklik lub Enter dodaje do kolejki\n" + s.path;
         title.setAttribute(
           "aria-description",
           "Dwuklik, Enter lub spacja dodaje utwór do kolejki.",
@@ -223,19 +333,28 @@ if (!audience) {
         const fmt = document.createElement("span");
         fmt.className = "format-tag";
         fmt.textContent = s.format;
+        const playlistAdd = button("", () => openPlaylistDialog(s));
+        playlistAdd.className = "song-playlist-add";
+        playlistAdd.title = "Dodaj do playlisty";
+        playlistAdd.setAttribute("aria-label", "Dodaj do playlisty");
+        playlistAdd.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h16M3 10h12M3 15h8m7 6v-8m-4 4h8"/></svg>';
         row.addEventListener("dblclick", (e) => {
-          if (!e.target.closest(".song-add")) add.click();
+          if (!e.target.closest(".song-add") && !e.target.closest(".song-playlist-add")) add.click();
         });
-        row.append(title, fmt, add);
+        row.append(title, fmt, playlistAdd, add);
         box.append(row);
       }
       list.append(box);
     }
     if (!v.total && dirs.length && !scanning) {
       const p = document.createElement("p");
-      p.textContent = search.value
-        ? "Brak pasujących utworów."
-        : "Nie znaleziono utworów.";
+      const message = showPlaylists && !playlists.length
+        ? "Brak playlist."
+        : search.value
+          ? "Brak pasujących utworów."
+          : "Nie znaleziono utworów.";
+      p.textContent = window.KaraI18n?.t(message) || message;
       list.append(p);
     }
     more.hidden = v.total <= limit;
@@ -326,13 +445,18 @@ if (!audience) {
   $("directory-add").onclick = () =>
     changeFolders(() => window.kara.addDirectories());
   $("library-refresh").onclick = refresh;
-  const formatFilter = document.getElementById?.("library-filter");
-  if (formatFilter) formatFilter.onchange = () => {
+  function applyFormatFilter() {
     limit = 300;
-    const boxes = document.querySelectorAll('#library-filter input[type="checkbox"]');
-    formatFilter.classList.toggle("active", Array.from(boxes).some(input => !input.checked));
+    formatFilter.classList.toggle("active", formatBoxes.some(input => !input.checked));
     renderSongs();
-  };
+  }
+  function setAllFormats(checked) {
+    for (const input of formatBoxes) input.checked = checked;
+    applyFormatFilter();
+  }
+  formatFilter.onchange = applyFormatFilter;
+  $("library-filter-select-all").onclick = () => setAllFormats(true);
+  $("library-filter-clear-all").onclick = () => setAllFormats(false);
   search.oninput = () => {
     limit = 300;
     renderSongs();
@@ -424,6 +548,7 @@ if (!audience) {
       );
       window.dispatchEvent(new Event("kara-busy"));
       settingsReady = true;
+      playlists = s.libraryPlaylists || [];
       applySettings(s);
       if (s.warning) $("settings-status").textContent = s.warning;
       refresh();

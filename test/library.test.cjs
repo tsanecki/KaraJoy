@@ -50,6 +50,7 @@ test("settings persist normalized preferences and multiple unique directories ac
     queue: {
       mode: "auto",
       seconds: 20,
+      autoStartFirst: false,
       backgroundConversion: true,
       conversionPriority: "medium",
     },
@@ -74,6 +75,46 @@ test("invalid settings use defaults and report error", async (t) => {
   const s = S.createStore(f);
   assert.match(await s.load(), /odczytac/);
   assert.deepEqual(s.get().directories, []);
+});
+test("library playlists persist concurrent additions and keep each song once per playlist", async (t) => {
+  const file = path.join(await fixture(t), "settings.json");
+  const store = S.createStore(file);
+  const add = (name, id) => {
+    let added;
+    return store.update((settings) => {
+      const playlists = settings.libraryPlaylists || [];
+      added = V.addToPlaylist(playlists, name, id);
+      return { ...settings, libraryPlaylists: playlists };
+    }).then(() => added);
+  };
+  assert.deepEqual(await Promise.all([
+    add(" Łódź na żywo ", "a"),
+    add("ŁÓDŹ NA ŻYWO", "a"),
+    add("Łódź na żywo", "b"),
+    add("Finał", "a"),
+  ]), [true, false, true, true]);
+  const restarted = S.createStore(file);
+  assert.equal(await restarted.load(), null);
+  assert.deepEqual(restarted.get().libraryPlaylists, [
+    { name: "Łódź na żywo", songIds: ["a", "b"] },
+    { name: "Finał", songIds: ["a"] },
+  ]);
+});
+test("playlist search combines name and song fragments and paginates available entries", () => {
+  const songs = V.prepare([
+    { id: "a", title: "Love Crimes", artist: "Moonspell", path: "/a.kj" },
+    { id: "b", title: "Moongate", artist: "Samael", path: "/b.kfn" },
+  ]);
+  const playlists = [
+    { name: "Łódź na żywo", songIds: ["a", "missing", "b"] },
+    { name: "Finał", songIds: ["a"] },
+  ];
+  const view = V.playlistGroups(songs, playlists, "lodz", 1);
+  assert.equal(view.total, 2);
+  assert.deepEqual(view.groups, [{ label: "Łódź na żywo", songs: [songs[0]] }]);
+  assert.equal(V.playlistGroups(songs, playlists, "lodz sama").groups[0].songs[0].id, "b");
+  assert.equal(V.playlistGroups(songs.slice(0, 1), playlists, "lodz sama").total, 0);
+  assert.equal(V.playlistGroups(songs, playlists, "love").total, 2);
 });
 test("recursive multi-root index: KJ metadata, KFN INI, CDG case-insensitive audio, errors and overlap", async (t) => {
   const r = await fixture(t),
@@ -186,6 +227,32 @@ test("indexes one external song file without scanning sibling directories", asyn
   assert.equal(entry.path, p);
   assert.equal((await L.indexFile(p)).id, entry.id);
 });
+test("same-named KJ candidates must carry the original KFN CRC32", async (t) => {
+  const root = await fixture(t);
+  const elsewhere = path.join(root, "conversions");
+  await fs.mkdir(elsewhere);
+  const source = path.join(root, "song.kfn");
+  const bytes = await fs.readFile(path.join(__dirname, "../examples/demo.kfn"));
+  await fs.writeFile(source, bytes);
+  const nearby = path.join(root, "song.KJ");
+  await kj(nearby, "Old conversion", "");
+  assert.equal(await L.matchingKj(source), null);
+
+  const converted = I.importKfn(bytes, "song.kfn");
+  converted.manifest.extensions.source.warnings.push("eff1: FFmpeg: conversion timeout");
+  await fs.writeFile(nearby, K.encode(converted));
+  assert.equal(await L.matchingKj(source), null);
+  converted.manifest.extensions.source.warnings.pop();
+  const remote = path.join(elsewhere, "song.kj");
+  await fs.writeFile(remote, K.encode(converted));
+  const catalog = [{ format: "KJ", path: remote }];
+  assert.equal((await L.matchingKj(source, catalog)).path, remote);
+
+  await fs.copyFile(remote, nearby);
+  assert.equal((await L.matchingKj(source, catalog)).path, nearby);
+  await fs.appendFile(source, Buffer.from("changed source"));
+  assert.equal(await L.matchingKj(source, catalog), null);
+});
 test("indexes supported video extensions without conversion", async (t) => {
   const r = await fixture(t),
     p = path.join(r, "Artist - Clip.MP4");
@@ -201,6 +268,8 @@ test("indexes supported video extensions without conversion", async (t) => {
   );
   const entry = await L.indexFile(p);
   assert.equal(entry.format, "MP4");
+  assert.equal(entry.size, 5);
+  assert.equal(out.songs[0].size, 5);
 });
 test("worker returns catalog and progress", async (t) => {
   const r = await fixture(t);
@@ -232,9 +301,14 @@ test("library cache loads unchanged index and invalidates changed files", async 
   const song = path.join(music, "a.kj");
   await kj(song, "a", "b");
   const scanned = await L.scan([music]);
+  const { size } = await fs.stat(song);
+  assert.equal(scanned.songs[0].size, size);
+  // Simulate an existing index whose song records predate the size field.
+  delete scanned.songs[0].size;
   await L.saveCache(cache, [music], scanned);
   const cached = await L.loadCache(cache, [music]);
   assert.equal(cached.songs.length, 1);
+  assert.equal(cached.songs[0].size, size);
   await fs.appendFile(song, "changed");
   assert.equal(await L.loadCache(cache, [music]), null);
 });

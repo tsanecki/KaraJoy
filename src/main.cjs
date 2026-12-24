@@ -14,7 +14,7 @@ const { Readable } = require("node:stream");
 const { randomUUID } = require("node:crypto");
 const { Worker } = require("node:worker_threads");
 const K = require("./kj.cjs");
-const LyricGuides = require("./lyric-guides.js");
+const LyricPreferences = require("./lyric-preferences.js");
 const { MAX } = require("./zip.cjs");
 const MilkDrop = require("./milkdrop.js");
 protocol.registerSchemesAsPrivileged([
@@ -247,6 +247,8 @@ function make(view) {
         console.warn("Updates unavailable", err.message);
       }
     }
+  } else {
+    query.language = settings.get().language;
   }
   w.loadFile(path.join(__dirname, "index.html"), { query });
   return w;
@@ -365,7 +367,7 @@ function convert(data, report) {
 const ConversionManager = require("./conversion-manager.cjs");
 const { convertBackground } = require("./background-import.cjs");
 const ConversionCache = require("./conversion-cache.cjs");
-const conversionVersion = require("../package.json").version;
+const conversionVersion = require("../package.json").version + ":source-crc32";
 async function fileIdentity(p) {
   const st = await fs.stat(p);
   return [p, st.size, st.mtimeMs, st.ctimeMs];
@@ -384,7 +386,7 @@ async function conversionSpec(kind, p, a, songId, midi, metadata = null) {
   return {
     key: JSON.stringify([
       // Invalidate only KFN conversions created by the previous importer.
-      kind === "kfn" ? conversionVersion + ":kfn-motion-media-3-separated-pairs" : conversionVersion,
+      kind === "kfn" ? conversionVersion + ":kfn-motion-media-5-video" : conversionVersion,
       kind,
       files,
       midi || null,
@@ -892,7 +894,7 @@ app.whenReady().then(async () => {
     trusted(e, main);
     return settings.update((s) => ({
       ...s,
-      lyrics: LyricGuides.normalize(value),
+      lyrics: LyricPreferences.normalize(value),
     }));
   });
   ipcMain.handle("settings:library", async (e, value) => {
@@ -1013,6 +1015,17 @@ app.whenReady().then(async () => {
     refreshPrefetch();
     return result;
   });
+  ipcMain.handle("library:playlist-add", async (e, name, songId) => {
+    trusted(e, main);
+    if (!catalog.has(songId)) throw Error("Utworu nie ma w bibliotece.");
+    let added;
+    const next = await settings.update((s) => {
+      const playlists = s.libraryPlaylists || [];
+      added = LibraryView.addToPlaylist(playlists, name, songId);
+      return { ...s, libraryPlaylists: playlists };
+    });
+    return { added, playlists: next.libraryPlaylists };
+  });
   const durationCache = new Map();
   ipcMain.handle("library:duration", async(e,id,sourcePath)=>{
     trusted(e,main);
@@ -1075,9 +1088,25 @@ app.whenReady().then(async () => {
       opening = false;
     }
   });
+  async function queuedKj(source) {
+    const matched = await Library.matchingKj(source, catalog.values());
+    if (!matched) return null;
+    const indexed = catalog.get(matched.id);
+    if (indexed) return indexed;
+    externalCatalog.set(matched.id, matched);
+    return matched;
+  }
+  ipcMain.handle("queue:resolve-song", async (e, id) => {
+    trusted(e, main);
+    const entry = catalog.get(id);
+    return entry?.format === "KFN" ? queuedKj(entry.path) : null;
+  });
   ipcMain.handle("queue:add-file", async (e, file) => {
     trusted(e, main);
-    const entry = await Library.indexFile(file);
+    const source = await fs.realpath(file);
+    const alternate = await queuedKj(source);
+    if (alternate) return alternate;
+    const entry = await Library.indexFile(source);
     externalCatalog.set(entry.id, entry);
     return entry;
   });
@@ -1197,7 +1226,7 @@ app.whenReady().then(async () => {
         playing: d.playing,
         stageIdle: typeof d.stageIdle === "boolean" ? d.stageIdle : !d.playing,
         rate: d.rate,
-        lyricPreferences: LyricGuides.normalize(d.lyricPreferences),
+        lyricPreferences: LyricPreferences.normalize(d.lyricPreferences),
         durationMs:
           Number.isFinite(d.durationMs) && d.durationMs > 0
             ? d.durationMs

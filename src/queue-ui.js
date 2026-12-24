@@ -167,17 +167,27 @@ function applyQueuePrefs(p) {
   $("queue-mode").value = queuePrefs.mode;
   $("queue-seconds").value = queuePrefs.seconds;
   $("queue-seconds").disabled = queuePrefs.mode === "manual";
+  $("queue-auto-start-first").checked = queuePrefs.autoStartFirst;
   $("queue-background-conversion").checked = queuePrefs.backgroundConversion;
   $("queue-conversion-priority").value = queuePrefs.conversionPriority;
   $("queue-conversion-priority").disabled = !queuePrefs.backgroundConversion;
 }
+let queueAdditions = Promise.resolve();
 function addToQueue(s) {
-  if (queueTransport?.sessionBusy()) return false;
-  if (!performanceQueue?.add(s, { singer: "", rate: 100, key: 0 })) {
-    status("Kolejka jest pełna.");
-    return false;
-  }
-  return true;
+  const addition = queueAdditions.then(async () => {
+    if (queueTransport?.sessionBusy()) return false;
+    let entry = s;
+    if (s.format === "KFN" && !s.external && window.kara.resolveQueueSong)
+      entry = (await window.kara.resolveQueueSong(s.id).catch(() => null)) || s;
+    if (queueTransport?.sessionBusy()) return false;
+    if (!queueTransport?.add(entry, { singer: "", rate: 100, key: 0 })) {
+      status("Kolejka jest pełna.");
+      return false;
+    }
+    return true;
+  });
+  queueAdditions = addition.catch(() => {});
+  return addition;
 }
 
 if (!audience) {
@@ -259,7 +269,7 @@ if (!audience) {
     for (const file of files) {
       try {
         const entry = await window.kara.addExternalFile(file);
-        addToQueue(entry);
+        await addToQueue(entry);
       } catch (err) {
         saveStatus(`${file.name}: ${err.message}`, true);
       }
@@ -282,8 +292,8 @@ if (!audience) {
     add.id="ext-add";add.textContent="Dodaj do kolejki";add.type="submit";cancel.textContent="Anuluj";cancel.type="button";
     cancel.onclick=()=>modal.close();actions.append(cancel,add);form.append(heading,hint,label,actions);modal.append(form);document.body.append(modal);
     modal.addEventListener("close",()=>modal.remove());
-    form.onsubmit=e=>{e.preventDefault();const title=input.value.trim();if(!title)return;
-      if(addToQueue({id:"ext:"+crypto.randomUUID(),title,artist:"",format:"EXTERNAL"})){
+    form.onsubmit=async e=>{e.preventDefault();const title=input.value.trim();if(!title)return;
+      if(await addToQueue({id:"ext:"+crypto.randomUUID(),title,artist:"",format:"EXTERNAL"})){
         selectPending(performanceQueue.snapshot().pending.at(-1).id);modal.close();
       }
     };
@@ -317,7 +327,7 @@ if (!audience) {
     if (sessionDialog)
       throw Error("Zakończ operację na kolejce i spróbuj ponownie.");
     allowPrefetch = true;
-    if (!performanceQueue.add(entry, { singer }))
+    if (!queueTransport.add(entry, { singer }))
       throw Error("Kolejka jest pełna.");
     const item = performanceQueue.snapshot().pending.at(-1);
     selectPending(item.id);
@@ -390,6 +400,7 @@ if (!audience) {
   let conversionKey = "",
     conversionRequest = null,
     conversionStates = new Map();
+  let autoStartId = null;
   const needsConversion = (p) => p && ["KFN", "CDG", "KAR"].includes(p.format);
   function syncConversions(s) {
     if (!window.kara.retainConversions) return;
@@ -426,6 +437,7 @@ if (!audience) {
       });
   }
   function renderQueueStart(s) {
+    const button = $("queue-start");
     const first = s.pending[0];
     const state = conversionStates.get(first?.songId);
     const preparing =
@@ -435,12 +447,14 @@ if (!audience) {
       (state?.state === "queued" ||
         state?.state === "converting" ||
         (!state && conversionRequest?.has(first.songId)));
-    $("queue-start").hidden = s.phase !== "idle" && s.phase !== "error";
-    $("queue-start").textContent =
+    button.hidden = s.phase !== "idle" && s.phase !== "error";
+    button.textContent =
       s.phase === "error" ? "Ponów występ" : "▶ Uruchom kolejkę";
-    $("queue-start").disabled =
+    button.disabled =
       operatorBusy || sessionDialog || !queueLibraryReady || preparing ||
       (!s.current && !first);
+    if (!queuePrefs.autoStartFirst || s.phase !== "idle" || first?.id !== autoStartId)
+      autoStartId = null;
     if (s.phase !== "idle") return;
     $("queue-status").textContent = !first
       ? "Kolejka jest pusta."
@@ -453,6 +467,14 @@ if (!audience) {
             ? "Konwersja wideo pierwszego utworu…"
             : "Przygotowywanie pierwszego utworu…"
           : "Gotowa do uruchomienia.";
+    if (autoStartId !== null && !button.disabled) {
+      const id = autoStartId;
+      queueMicrotask(() => {
+        if (autoStartId !== id || button.disabled) return;
+        autoStartId = null;
+        startQueue(true);
+      });
+    }
   }
   function renderConversionStates(s) {
     const byId = new Map(s.pending.map((p) => [p.id, p]));
@@ -476,7 +498,7 @@ if (!audience) {
         : "";
       badge.title = state?.error ||
         (state?.state === "converting" && state.stage === "video"
-          ? "Konwersja wideo do WebM"
+          ? "Przygotowanie wideo"
           : badge.textContent);
     }
   }
@@ -885,6 +907,18 @@ if (!audience) {
   });
   queueTransport = {
     sessionBusy: () => sessionDialog,
+    add: (entry, preferences) => {
+      const before = performanceQueue.snapshot();
+      const autoStart = queuePrefs.autoStartFirst &&
+        before.phase === "idle" && !before.pending.length;
+      if (!performanceQueue.add(entry, preferences)) return false;
+      if (autoStart) {
+        const snapshot = performanceQueue.snapshot();
+        autoStartId = snapshot.pending[0].id;
+        renderQueueStart(snapshot);
+      }
+      return true;
+    },
     locked: () =>
       ["loading", "waiting", "starting", "error"].includes(
         performanceQueue.phase(),
@@ -919,13 +953,14 @@ if (!audience) {
   $("queue-shuffle").onclick = () => {
     if (!sessionDialog) performanceQueue.shuffle();
   };
-  $("queue-start").onclick = () => {
+  function startQueue(playImmediately = false) {
     if ($("queue-start").disabled) return;
-    document.activeElement?.blur();
+    if (!playImmediately) document.activeElement?.blur();
     pitch.prepare().catch(() => {});
     if (performanceQueue.phase() === "error") performanceQueue.retry();
-    else performanceQueue.next();
-  };
+    else performanceQueue.next({ playImmediately });
+  }
+  $("queue-start").onclick = () => startQueue();
   $("transport-defer").onclick = deferCurrent;
   $("queue-next").onclick = () => {
     if (operatorBusy) return;
@@ -977,6 +1012,7 @@ if (!audience) {
   for (const id of [
     "queue-mode",
     "queue-seconds",
+    "queue-auto-start-first",
     "queue-background-conversion",
     "queue-conversion-priority",
   ])
@@ -984,9 +1020,11 @@ if (!audience) {
       applyQueuePrefs({
         mode: $("queue-mode").value,
         seconds: $("queue-seconds").value,
+        autoStartFirst: $("queue-auto-start-first").checked,
         backgroundConversion: $("queue-background-conversion").checked,
         conversionPriority: $("queue-conversion-priority").value,
       });
+      renderQueueStart(performanceQueue.snapshot());
       const seq = ++settingsSeq;
       $("queue-settings-status").textContent = "Zapisywanie…";
       try {

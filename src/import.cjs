@@ -635,14 +635,16 @@ function* kfnSteps(b, name) {
     "m4v",
   ]);
   let vi = 0,
-    converted = 0,
-    convertedSourceIds = [];
-  const videoTotal = [...sec.values()].filter((s) => {
+    videoConversionIncomplete = false;
+  const convertedVideos = new Map();
+  const videoSources = new Set();
+  for (const s of sec.values()) {
     const filename = s.get("videofile");
-    if (!filename || s.get("enabled") === "0") return false;
+    if (!filename || s.get("enabled") === "0") continue;
     const e = resolve(filename);
-    return e && videoExt.has(ext(e.name)) && ext(e.name) !== "webm";
-  }).length;
+    if (e && videoExt.has(ext(e.name)) && ext(e.name) !== "webm")
+      videoSources.add(e.id);
+  }
   for (const [n, s] of sec) {
     const filename = s.get("videofile");
     if (!filename || s.get("enabled") === "0") continue;
@@ -652,24 +654,35 @@ function* kfnSteps(b, name) {
       continue;
     }
     let id = e.id;
-    if (ext(e.name) !== "webm") {
-      try {
-        id = K.asset(
-          k,
-          path.parse(e.name).name + ".webm",
-          yield {
+    if (videoSources.has(e.id)) {
+      if (!convertedVideos.has(e.id)) {
+        try {
+          const { bytes, extension } = yield {
             video: e.data,
             name: e.name,
-            index: ++converted,
-            total: videoTotal,
-          },
-        );
-        convertedSourceIds.push(e.id);
-        warnings.push(n + ": video converted to WebM");
-      } catch (err) {
-        warnings.push(n + ": " + err.message);
+            index: convertedVideos.size + 1,
+            total: videoSources.size,
+          };
+          const target = K.asset(
+            k,
+            path.parse(e.name).name + "." + extension,
+            bytes,
+          );
+          convertedVideos.set(e.id, { target });
+          warnings.push(
+            n + (extension === "mp4" ? ": video remuxed to MP4" : ": video converted to WebM"),
+          );
+        } catch (err) {
+          videoConversionIncomplete = true;
+          convertedVideos.set(e.id, { error: err.message });
+        }
+      }
+      const { target, error } = convertedVideos.get(e.id);
+      if (!target) {
+        warnings.push(n + ": " + error);
         continue;
       }
+      id = target;
     }
     const zoom = Number(s.get("zoomscale") || 100) / 100;
     const offsetX = Number(s.get("offsetx") || 0),
@@ -695,7 +708,8 @@ function* kfnSteps(b, name) {
     if (s.get("playatstart") === "0")
       warnings.push(n + ": delayed video start not mapped");
   }
-  for (const id of new Set(convertedSourceIds)) dropAsset(k, id);
+  for (const [source, { target }] of convertedVideos)
+    if (target) dropAsset(k, source);
   let mi = 0;
   for (const [n, s] of sec) {
     if (s.get("id") !== "53" || s.get("enabled") === "0") continue;
@@ -1005,8 +1019,10 @@ function* kfnSteps(b, name) {
     format: "KFN",
     name,
     originalIni: "source/Song.ini",
+    ...(videoConversionIncomplete ? { videoConversionIncomplete: true } : {}),
     warnings,
   };
+  K.recordSourceCrc(k, b);
   return k;
 }
 // Share the same import logic between CLI (sync) and GUI (async).
@@ -1155,6 +1171,7 @@ function importCdg(graphics, audio, cdgName, audioName) {
       "CDG preserves original graphics packets; text is not editable.",
     ],
   };
+  K.recordSourceCrc(k, graphics);
   return k;
 }
 module.exports = {

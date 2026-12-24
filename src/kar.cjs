@@ -424,6 +424,7 @@ function build(bytes, name, info, rendered) {
     );
   if (rendered.warning) warnings.push(rendered.warning);
   k.files.set("source/original.kar", bytes);
+  K.recordSourceCrc(k, bytes);
   k.manifest.extensions.source = {
     format: "KAR",
     name,

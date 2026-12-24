@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 // Exercise real UI handlers in a minimal DOM, without Electron, DSP or network.
-test("paste, drag, persistence, mixed MP4 and YouTube controls and cleanup", async () => {
+test("queue UI handles mixed formats, source substitution and optional autoplay", async () => {
   class Element extends EventTarget {
     constructor() {
       super();
@@ -56,6 +56,8 @@ test("paste, drag, persistence, mixed MP4 and YouTube controls and cleanup", asy
   }
   const retained = [],
     played = [];
+  let publishConversions;
+  let savedQueueSettings;
   const id = "yt:aB2_45-7890";
   const manifest = (youtube = null) => ({
     base: "kjmedia://song/test/",
@@ -76,7 +78,9 @@ test("paste, drag, persistence, mixed MP4 and YouTube controls and cleanup", asy
     onClock() {},
     onSong() {},
     onImportProgress() {},
+    onConversionStates(fn) { publishConversions = fn; },
     announcement() {},
+    async saveQueue(prefs) { savedQueueSettings = prefs; },
     async youtubeResolve(url) {
       assert.equal(url, "https://youtu.be/" + id.slice(3));
       return { id, title: "Song", artist: "YouTube", format: "YOUTUBE" };
@@ -108,6 +112,7 @@ test("paste, drag, persistence, mixed MP4 and YouTube controls and cleanup", asy
     Event,
     CustomEvent,
     performance,
+    queueMicrotask,
     setInterval() {},
     requestAnimationFrame() {},
     IdleBackground: { create() {} },
@@ -120,6 +125,7 @@ test("paste, drag, persistence, mixed MP4 and YouTube controls and cleanup", asy
     },
     AudioOutput: require("../src/audio-output.js"),
     LyricGuides: require("../src/lyric-guides.js"),
+    LyricPreferences: require("../src/lyric-preferences.js"),
     KaraQueue: require("../src/queue.js"),
     KaraMixer: require("../src/audio-mixer.js"),
     KaraPitch: require("../src/pitch.js"),
@@ -172,4 +178,42 @@ test("paste, drag, persistence, mixed MP4 and YouTube controls and cleanup", asy
   await q.next();
   assert.deepEqual(retained.at(-1), [null, null]);
   assert.equal(run("song"), null);
+
+  window.kara.resolveQueueSong = async (id) => {
+    await new Promise((resolve) => setImmediate(resolve));
+    return id === "source"
+      ? { id: "converted", artist: "DJ", title: "Converted", format: "KJ" }
+      : null;
+  };
+  await run(`Promise.all([
+    addToQueue({ id: "source", artist: "DJ", title: "Source", format: "KFN" }),
+    addToQueue({ id: "other", artist: "DJ", title: "Other", format: "KJ" }),
+    addToQueue({ id: "unmatched", artist: "DJ", title: "Unmatched", format: "KFN" }),
+  ])`);
+  assert.deepEqual(
+    Array.from(q.saved().entries, ({ songId, format }) => [songId, format]),
+    [["converted", "KJ"], ["other", "KJ"], ["unmatched", "KFN"]],
+  );
+  run("setQueueLibraryReady(true); applyQueuePrefs({ mode: 'manual' });");
+  const autoplay = el("queue-auto-start-first");
+  assert.equal(autoplay.checked, false);
+  autoplay.checked = true;
+  await autoplay.onchange();
+  assert.equal(savedQueueSettings.autoStartFirst, true);
+  assert.equal(q.phase(), "idle");
+  const restored = q.saved();
+  q.clearPending();
+  q.restore(restored);
+  assert.equal(q.phase(), "idle");
+  q.clearPending();
+
+  window.kara.retainConversions = async (entries) =>
+    publishConversions(entries.map(({ songId }) => ({ songId, state: "converting" })));
+  await run('addToQueue({ id: "prefetch", artist: "DJ", title: "Video", format: "KFN" })');
+  assert.equal(q.phase(), "idle");
+  assert.equal(el("queue-start").disabled, true);
+  publishConversions([{ songId: "prefetch", state: "ready" }]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(q.phase(), "playing", q.snapshot().error);
+  assert.deepEqual(played, ["local", id, "prefetch"]);
 });

@@ -3,6 +3,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { inflateRawSync } = require("node:zlib");
 const { MAX, crc } = require("./zip.cjs");
+const { sourceCrcName, sourceCrcPattern } = require("./kj.cjs");
 const I = require("./import.cjs");
 const Meta = require("./kfn-metadata.cjs");
 const Kar = require("./kar.cjs");
@@ -47,91 +48,202 @@ async function readAt(h, n, pos) {
   }
   return b;
 }
+async function kjDirectory(h, size) {
+  if (size < 22 || size > MAX) throw Error("Nieprawidlowy rozmiar KJ");
+  const tail = await readAt(
+    h,
+    Math.min(size, 65557),
+    Math.max(0, size - 65557),
+  );
+  let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--)
+    if (
+      tail.readUInt32LE(i) === 0x06054b50 &&
+      i + 22 + tail.readUInt16LE(i + 20) === tail.length
+    ) {
+      e = i;
+      break;
+    }
+  if (e < 0) throw Error("Brak katalogu ZIP");
+  const count = tail.readUInt16LE(e + 10),
+    len = tail.readUInt32LE(e + 12),
+    start = tail.readUInt32LE(e + 16);
+  if (
+    tail.readUInt32LE(e + 4) !== 0 ||
+    tail.readUInt16LE(e + 8) !== count ||
+    count > 4096 ||
+    len > maxMetadata ||
+    start + len !== size - tail.length + e
+  )
+    throw Error("Nieobslugiwany katalog ZIP");
+  const dir = await readAt(h, len, start);
+  const entries = [];
+  let off = 0;
+  for (let i = 0; i < count; i++) {
+    if (off + 46 > len || dir.readUInt32LE(off) !== 0x02014b50)
+      throw Error("Bledny wpis ZIP");
+    const nl = dir.readUInt16LE(off + 28),
+      xl = dir.readUInt16LE(off + 30),
+      cl = dir.readUInt16LE(off + 32),
+      end = off + 46 + nl + xl + cl;
+    if (end > len) throw Error("Bledny wpis ZIP");
+    entries.push({
+      name: dir.subarray(off + 46, off + 46 + nl).toString("utf8"),
+      flags: dir.readUInt16LE(off + 8),
+      method: dir.readUInt16LE(off + 10),
+      crc: dir.readUInt32LE(off + 16),
+      z: dir.readUInt32LE(off + 20),
+      n: dir.readUInt32LE(off + 24),
+      at: dir.readUInt32LE(off + 42),
+    });
+    off = end;
+  }
+  if (off !== len) throw Error("Bledny wpis ZIP");
+  return { entries, start };
+}
 // ZIP central directory + manifest only; no audio/graphics inflation during indexing.
 async function kjMetadata(p, size) {
   const h = await fs.open(p, "r");
   try {
-    if (size < 22 || size > MAX) throw Error("Nieprawidlowy rozmiar KJ");
-    const tail = await readAt(
-      h,
-      Math.min(size, 65557),
-      Math.max(0, size - 65557),
-    );
-    let e = -1;
-    for (let i = tail.length - 22; i >= 0; i--)
-      if (
-        tail.readUInt32LE(i) === 0x06054b50 &&
-        i + 22 + tail.readUInt16LE(i + 20) === tail.length
-      ) {
-        e = i;
-        break;
-      }
-    if (e < 0) throw Error("Brak katalogu ZIP");
-    const count = tail.readUInt16LE(e + 10),
-      len = tail.readUInt32LE(e + 12),
-      start = tail.readUInt32LE(e + 16);
-    if (
-      tail.readUInt32LE(e + 4) !== 0 ||
-      tail.readUInt16LE(e + 8) !== count ||
-      count > 4096 ||
-      len > maxMetadata ||
-      start + len !== size - tail.length + e
-    )
-      throw Error("Nieobslugiwany katalog ZIP");
-    const dir = await readAt(h, len, start);
-    let off = 0,
-      found = null;
-    for (let i = 0; i < count; i++) {
-      if (off + 46 > len || dir.readUInt32LE(off) !== 0x02014b50)
-        throw Error("Bledny wpis ZIP");
-      const nl = dir.readUInt16LE(off + 28),
-        xl = dir.readUInt16LE(off + 30),
-        cl = dir.readUInt16LE(off + 32),
-        end = off + 46 + nl + xl + cl;
-      if (end > len) throw Error("Bledny wpis ZIP");
-      if (
-        dir.subarray(off + 46, off + 46 + nl).toString() === "manifest.json"
-      ) {
-        if (found) throw Error("Powtorzony manifest");
-        found = {
-          flags: dir.readUInt16LE(off + 8),
-          method: dir.readUInt16LE(off + 10),
-          crc: dir.readUInt32LE(off + 16),
-          z: dir.readUInt32LE(off + 20),
-          n: dir.readUInt32LE(off + 24),
-          at: dir.readUInt32LE(off + 42),
-        };
-      }
-      off = end;
-    }
-    if (
-      off !== len ||
-      !found ||
-      found.n > maxMetadata ||
-      found.z > maxMetadata ||
-      found.at + 30 > start ||
-      found.flags & 1 ||
-      ![0, 8].includes(found.method)
-    )
-      throw Error("Brak poprawnego manifestu");
-    const local = await readAt(h, 30, found.at);
-    const pos = found.at + 30 + local.readUInt16LE(26) + local.readUInt16LE(28);
-    if (local.readUInt32LE(0) !== 0x04034b50 || pos + found.z > start)
-      throw Error("Bledny naglowek ZIP");
-    const raw = await readAt(h, found.z, pos),
-      b =
-        found.method === 0
-          ? raw
-          : inflateRawSync(raw, { maxOutputLength: Math.max(1, found.n) });
-    if (b.length !== found.n || crc(b) !== found.crc)
-      throw Error("Bledna suma manifestu");
-    const m = JSON.parse(b.toString("utf8"));
-    if (m.format !== "KJ" || typeof m.title !== "string")
-      throw Error("Nieprawidlowy manifest KJ");
-    return metadataWithFallback(p, m);
+    const manifest = await readKjManifest(h, await kjDirectory(h, size));
+    return metadataWithFallback(p, manifest);
   } finally {
     await h.close();
   }
+}
+async function readKjManifest(h, { entries, start }) {
+  const manifests = entries.filter((entry) => entry.name === "manifest.json");
+  if (manifests.length > 1) throw Error("Powtorzony manifest");
+  const [found] = manifests;
+  if (
+    !found ||
+    found.n > maxMetadata ||
+    found.z > maxMetadata ||
+    found.at + 30 > start ||
+    found.flags & 1 ||
+    ![0, 8].includes(found.method)
+  )
+    throw Error("Brak poprawnego manifestu");
+  const local = await readAt(h, 30, found.at);
+  const pos = found.at + 30 + local.readUInt16LE(26) + local.readUInt16LE(28);
+  if (local.readUInt32LE(0) !== 0x04034b50 || pos + found.z > start)
+    throw Error("Bledny naglowek ZIP");
+  const raw = await readAt(h, found.z, pos),
+    b =
+      found.method === 0
+        ? raw
+        : inflateRawSync(raw, { maxOutputLength: Math.max(1, found.n) });
+  if (b.length !== found.n || crc(b) !== found.crc)
+    throw Error("Bledna suma manifestu");
+  const m = JSON.parse(b.toString("utf8"));
+  if (m.format !== "KJ" || typeof m.title !== "string")
+    throw Error("Nieprawidlowy manifest KJ");
+  return m;
+}
+const sameFile = (a, b) =>
+  a.dev === b.dev &&
+  a.ino === b.ino &&
+  a.size === b.size &&
+  a.mtimeMs === b.mtimeMs &&
+  a.ctimeMs === b.ctimeMs;
+async function fileCrcName(p) {
+  const h = await fs.open(await checkedFile(p), "r");
+  try {
+    const before = await h.stat();
+    if (!before.isFile() || before.size > MAX) return null;
+    const chunk = Buffer.allocUnsafe(256 * 1024);
+    let checksum = 0;
+    let offset = 0;
+    while (offset < before.size) {
+      const { bytesRead } = await h.read(
+        chunk,
+        0,
+        Math.min(chunk.length, before.size - offset),
+        offset,
+      );
+      if (!bytesRead) return null;
+      checksum = crc(chunk.subarray(0, bytesRead), checksum);
+      offset += bytesRead;
+    }
+    return sameFile(before, await fs.stat(p)) ? sourceCrcName(checksum) : null;
+  } finally {
+    await h.close();
+  }
+}
+async function* kjCandidates(source, catalog) {
+  const { dir, name } = path.parse(source);
+  const stem = name.toLowerCase();
+  const sameName = (file) => {
+    const candidate = path.parse(file);
+    return candidate.ext.toLowerCase() === ".kj" &&
+      candidate.name.toLowerCase() === stem;
+  };
+  yield path.join(dir, name + ".kj");
+  const siblings = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const sibling of siblings)
+    if (sibling.isFile() && sameName(sibling.name))
+      yield path.join(dir, sibling.name);
+  for (const entry of catalog)
+    if (entry.format === "KJ" && sameName(entry.path)) yield entry.path;
+}
+async function matchingKj(source, catalog = []) {
+  if (path.extname(source).toLowerCase() !== ".kfn") return null;
+  const seen = new Set();
+  let checksum;
+  for await (const p of kjCandidates(source, catalog)) {
+    if (seen.has(p)) continue;
+    seen.add(p);
+    try {
+      const h = await fs.open(await checkedFile(p), "r");
+      try {
+        const stat = await h.stat();
+        const dir = await kjDirectory(h, stat.size);
+        const markers = dir.entries.filter((entry) =>
+          sourceCrcPattern.test(entry.name),
+        );
+        const [marker] = markers;
+        if (
+          markers.length !== 1 ||
+          marker.n !== 0 ||
+          marker.crc !== 0 ||
+          marker.flags & 1 ||
+          ![0, 8].includes(marker.method) ||
+          !dir.entries.some((entry) => entry.name === "scene.json")
+        )
+          continue;
+        // Read the original only once and only when a candidate advertises a checksum.
+        checksum ??= await fileCrcName(source).catch(() => null);
+        if (!checksum) return null;
+        if (marker.name !== checksum) continue;
+        const manifest = await readKjManifest(h, dir);
+        const origin = manifest.extensions?.source;
+        if (
+          origin?.format === "KFN" &&
+          (origin.videoConversionIncomplete === true ||
+            (Array.isArray(origin.warnings) &&
+              origin.warnings.some(
+                (warning) => typeof warning === "string" &&
+                  /: (?:FFmpeg: |Invalid or oversized WebM)/.test(warning),
+              )))
+        )
+          continue;
+        if (sameFile(stat, await fs.stat(p)))
+          return {
+            ...metadataWithFallback(p, manifest),
+            id: idFor(p),
+            path: p,
+            size: stat.size,
+            format: "KJ",
+            external: true,
+          };
+      } finally {
+        await h.close();
+      }
+    } catch {
+      // An unreadable or malformed alternate must not block adding the KFN.
+    }
+  }
+  return null;
 }
 async function kfnMetadata(p, size) {
   if (size > MAX) throw Error("KFN za duzy");
@@ -250,6 +362,7 @@ async function scan(directories, progress = () => {}, limits = {}) {
           songs.push({
             id: idFor(p),
             path: p,
+            size: st.size,
             format: formatFor(ext),
             ...m,
             ...(audio ? { audio } : {}),
@@ -309,6 +422,7 @@ async function indexFile(p) {
   return {
     id: idFor(real),
     path: real,
+    size: st.size,
     format: formatFor(ext),
     ...m,
     ...(audio ? { audio } : {}),
@@ -333,6 +447,12 @@ async function loadCache(file, directories) {
       const s = await fs.stat(f.path);
       if (!s.isFile() || s.size !== f.size || s.mtimeMs !== f.mtimeMs)
         return null;
+    }
+    const songs = cache.result.songs;
+    if (songs.some((song) => song.size === undefined)) {
+      // Older indexes already store file sizes in their validated fingerprints.
+      const sizes = new Map(cache.state.files.map((file) => [file.path, file.size]));
+      for (const song of songs) song.size ??= sizes.get(song.path);
     }
     return { ...cache.result, cacheState: cache.state };
   } catch {
@@ -374,4 +494,5 @@ module.exports = {
   kfnMetadata,
   karMetadata,
   checkedFile,
+  matchingKj,
 };

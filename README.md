@@ -196,6 +196,8 @@ Common parameters: `trigger` (`start`/`end` of syllable), `duration` (100–5000
 
 I own a library of karaoke songs stored in the proprietary .kfn file format. As the original application capable of playing these files has become outdated, and its latest version deliberately discontinues support for this format, a need has arisen to develop an alternative solution. Furthermore, the original application is exclusively available for Windows, limiting its accessibility across different operating systems. Developing a modern, cross-platform alternative would allow not only me but also the entire karaoke community to continue enjoying their existing karaoke libraries without the fear of losing access to them in the future, ensuring their long-term preservation and independence from proprietary, platform-specific software.
 
+At the same time, this initiative presents an opportunity to develop a new, open karaoke file format that builds upon the concepts of the original while introducing innovative features and capabilities. Rather than simply replicating the functionality of the existing solution, the project aims to enhance the karaoke experience, overcome the limitations of proprietary formats, and establish an open, extensible foundation for future improvements driven by the needs and creativity of the karaoke community.
+
 ## Legal & disclaimer
 
 KaraJoy is not affiliated with or endorsed by KaraFun/Recisio; "KaraFun" is a trademark of its respective owners.

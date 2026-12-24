@@ -6,6 +6,8 @@ This is a versioned **draft**, not a frozen standard or verified superset of eve
 
 `.kj` is a single ZIP archive (PK signature; no proprietary prefix). MIME: `application/x-karajoy` (project convention, not an IANA registration). Use UTF-8 filenames, relative paths with `/`, no directory traversal, no encryption or executable entries. Readers support STORE and DEFLATE, non-ZIP64, single disk. Writer uses STORE. JSON is UTF-8 without BOM. `manifest.json` and `scene.json` are mandatory at the root. Assets are under `assets/`; additional source material under `source/`. Reference implementation limit: 256 MiB total decompressed content, 4096 entries, 16 MiB per JSON document, 256 layers, 4096 px per canvas dimension. No external URLs, executable scripts, HTML or arbitrary shaders in songs. KJ 1.5 permits inert `.milk` assets parsed only by the bounded numeric interpreter described below. CRC32 and SHA-256 verify integrity, not authenticity.
 
+Converted archives carry an optional empty root entry named `source-XXXXXXXX.crc`, where `XXXXXXXX` is the eight-digit lowercase hexadecimal ZIP CRC32 of the entire original input file. For CDG paired with audio, this is the CRC32 of the graphics file. Readers can compare the marker using only the ZIP central directory. Native and older KJ archives may omit it.
+
 ## Manifest
 
 ```json
@@ -94,7 +96,7 @@ Standard MIDI File formats 0/1 with PPQ timing. The importer maps FF 01 Soft Kar
 
 ## KFN import profile
 
-KFNB and compatible ZIP input; AES-128-ECB local resources with embedded key. KFN3 not supported. Song.ini TextN/SyncN centiseconds are converted to segments. Timing endpoints are inferred from the next marker; last endpoint +600ms. Each INI line is decoded as strict UTF-8 with Windows-1250 fallback; UTF-16 BOM supported. This handles mixed encodings observed in real KFN. Each textual section is a separate lyrics layer. All extracted assets and raw Song.ini are retained, including fonts, video, and unrecognized resources (binary MIME); declared VideoFile effects are mapped to video backgrounds (non-WebM sources transcoded to VP8/WebM with local FFmpeg, original retained); otherwise the first image is mapped. Video/image alpha animation is partially mapped as described below; RGB tint and exact placement semantics are not yet mapped. Track ordering uses General.Source when recognized. Original asset names recorded. Original INI kept under source/Song.ini, warnings recorded in extensions.source. This is a **lossy visual conversion**, not faithful effect conversion. Raw source retained for remapping, not executed or interpreted during KJ playback. Unknown source effects are not silently claimed as supported. Sources: https://www.ulduzsoft.com/2012/10/reverse-engineering-the-karafun-file-format-part-1-the-header/ and parts 2–4; https://karaboss.lacharme.net/en/docs/karaboss-documentation/kfn/.
+KFNB and compatible ZIP input; AES-128-ECB local resources with embedded key. KFN3 not supported. Song.ini TextN/SyncN centiseconds are converted to segments. Timing endpoints are inferred from the next marker; last endpoint +600ms. Each INI line is decoded as strict UTF-8 with Windows-1250 fallback; UTF-16 BOM supported. This handles mixed encodings observed in real KFN. Each textual section is a separate lyrics layer. Raw Song.ini and extracted assets such as fonts and unrecognized resources (binary MIME) are retained by default. Declared VideoFile effects are mapped to video backgrounds (compatible H.264 streams remuxed to MP4 and other non-WebM streams transcoded to VP8/WebM with local FFmpeg; one converted asset is shared by every layer referencing that source, and the original is retained only when conversion fails); otherwise the first image is mapped. The app and CLI stop the video encoder after 15 minutes without forward progress. Video/image alpha animation is partially mapped as described below; RGB tint and exact placement semantics are not yet mapped. Track ordering uses General.Source when recognized. Original asset names recorded. Original INI kept under source/Song.ini, warnings recorded in extensions.source. This is a **lossy visual conversion**, not faithful effect conversion. Raw source retained for remapping, not executed or interpreted during KJ playback. Unknown source effects are not silently claimed as supported. Sources: https://www.ulduzsoft.com/2012/10/reverse-engineering-the-karafun-file-format-part-1-the-header/ and parts 2–4; https://karaboss.lacharme.net/en/docs/karaboss-documentation/kfn/.
 
 ## Extension roadmap (not yet implemented)
 
@@ -334,7 +336,8 @@ not a single emitter spanning the entire line. At most one `drip` and one
 
 | Field      | Meaning / default                            | Bounds                   |
 | ---------- | -------------------------------------------- | ------------------------ |
-| `type`     | `drip` or `explode`                          | Required                 |
+| `type`     | `drip`, `explode`, `sparks`, `glitter`, `bubbles` or `confetti` | Required |
+| `shape`    | `bubble` (default), `heart`, `skull` or `star` | Only for `bubbles`        |
 | `trigger`  | `start` or `end` of segment; default `end`   | Song time                |
 | `duration` | Lifetime including emission, default 1600    | 100–5000 ms              |
 | `color`    | Droplet color, required for `drip`           | `#RRGGBB` or `#RRGGBBAA` |
@@ -364,6 +367,8 @@ the transformed syllable and inherit existing row/layer visibility and fades.
 Authors MUST allow sufficient row `hold` and layer `end` for particle tails;
 this profile does not extend pagination or layer lifetimes automatically.
 Defaults and existing transforms/highlighting apply on both stage displays.
+Automatic effects based on lyric words are a KaraJoy Player playback preference.
+KJ files store the explicitly authored `particles` declarations.
 
 Example segment:
 

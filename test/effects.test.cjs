@@ -196,7 +196,7 @@ test("canvas renderer consumes every imported preset at arbitrary seek times (mo
       "utf8",
     ),
     code = source.slice(
-      source.indexOf("function text(layer, t)"),
+      source.indexOf("function text("),
       source.indexOf("function videoFrame"),
     );
   let calls = 0,

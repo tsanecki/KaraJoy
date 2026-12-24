@@ -9,6 +9,7 @@
     return {
       mode: v?.mode === "manual" ? "manual" : "auto",
       seconds: clamp(v?.seconds ?? 20, 0, 120, 20),
+      autoStartFirst: v?.autoStartFirst === true,
       backgroundConversion: v?.backgroundConversion !== false,
       conversionPriority: ["high", "medium", "low"].includes(
         v?.conversionPriority,
@@ -263,7 +264,7 @@
       error = String(e?.message || e || "Nie można odtworzyć utworu");
       emit();
     }
-    async function prepare() {
+    async function prepare(playImmediately = false) {
       const token = ++generation;
       phase = "loading";
       deadline = null;
@@ -275,7 +276,10 @@
         if (token !== generation) return;
         phase = "waiting";
         const p = preferences(prefs());
-        deadline = current.format !== "EXTERNAL" && p.mode === "auto" ? now() + p.seconds * 1000 : null;
+        const delay = playImmediately ? 0 : p.mode === "auto" ? p.seconds : null;
+        deadline = current.format !== "EXTERNAL" && delay !== null
+          ? now() + delay * 1000
+          : null;
         emit();
         if (deadline !== null && deadline <= now()) await start();
       } catch (e) {
@@ -297,7 +301,7 @@
       await prepare();
       return true;
     }
-    async function next() {
+    async function next({ playImmediately = false } = {}) {
       if (phase === "waiting") return defer();
       if (!["idle", "playing", "error"].includes(phase)) return false;
       pause();
@@ -310,7 +314,7 @@
         emit();
         return false;
       }
-      await prepare();
+      await prepare(playImmediately);
       return true;
     }
     async function start() {

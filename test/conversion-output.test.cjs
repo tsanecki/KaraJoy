@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { Worker } = require("node:worker_threads");
+const { crc } = require("../src/zip.cjs");
 const K = require("../src/kj.cjs"),
   S = require("../src/settings.cjs"),
   V = require("../src/library-view.js"),
@@ -108,6 +109,8 @@ for (const kind of ["kfn", "cdg"])
     assert.equal(o.state, "saved");
     assert.equal(o.path, path.join(d, "Artist - Song.kj"));
     const saved = K.decode(await fs.readFile(o.path));
+    const marker = `source-${crc(b).toString(16).padStart(8, "0")}.crc`;
+    assert.deepEqual(saved.files.get(marker), Buffer.alloc(0));
     assert.deepEqual(saved.manifest, k.manifest);
     assert.deepEqual(saved.scene, k.scene);
     assert.deepEqual(await fs.readFile(source), b);
@@ -336,7 +339,16 @@ test("main IPC honors export setting for library playback and legacy open withou
   selected = source;
   await invoke("open", "kfn");
   assert.equal(done().state, "saved");
-  await fs.unlink(path.join(songs, "demo.kj"));
+  const matched = await invoke("queue:resolve-song", kfn.id);
+  assert.equal(matched.format, "KJ");
+  assert.equal(matched.path, path.join(songs, "demo.kj"));
+  assert.equal((await invoke("queue:add-file", source)).id, matched.id);
+  const beforeMatched = events.filter((x) => x.name === "import-progress").length;
+  await invoke("library:play", matched.id, matched.path, true);
+  assert.equal(events.filter((x) => x.name === "import-progress").length, beforeMatched);
+  await fs.unlink(matched.path);
+  assert.equal(await invoke("queue:resolve-song", kfn.id), null);
+  assert.equal((await invoke("queue:add-file", source)).format, "KFN");
   await invoke("settings:library", {
     doubleClick: "queue",
     saveConverted: false,

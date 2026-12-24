@@ -3,7 +3,7 @@
   const labels = {
     read: "Odczyt pliku źródłowego",
     assets: "Import zasobów",
-    video: "Konwersja wideo do WebM",
+    video: "Przygotowanie wideo",
     videoSkipped: "Nie udało się przekonwertować filmu",
     lyrics: "Konwersja tekstu i animacji",
     cdg: "Import grafiki i ścieżki audio",

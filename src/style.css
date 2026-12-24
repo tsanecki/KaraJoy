@@ -359,8 +359,8 @@ h3 {
 .library-search-row { display: flex; align-items: center; gap: 8px; }
 .library-search-row #library-search { flex: 1; min-width: 0; }
 .library-filter { position: relative; flex: none; }
-#library-group-genre { display: grid; place-items: center; padding: 8px; flex: none; }
-#library-group-genre[aria-pressed="true"] { color: #55dfc1; border-color: #55dfc1; }
+.library-search-row > button { display: grid; place-items: center; padding: 8px; flex: none; }
+.library-search-row > button[aria-pressed="true"] { color: #55dfc1; border-color: #55dfc1; }
 .library-filter summary {
   display: grid; place-items: center; padding: 8px; cursor: pointer;
   border: 1px solid #3a4b64; border-radius: 8px; background: #263449;
@@ -375,12 +375,17 @@ h3 {
   padding: 10px 14px; border: 1px solid #3a4b64; border-radius: 8px;
   background: #182234; box-shadow: 0 8px 24px #0008;
 }
+.library-filter-actions { display: flex; gap: 5px; margin-bottom: 5px; }
+.library-filter-actions button { padding: 5px 7px; font-size: 11px; }
 .library-filter label { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .library-filter input { accent-color: #55dfc1; }
-#library-status {
+#library-status,
+#library-playlist-status {
   font-size: 12px;
   margin: 0;
 }
+#library-playlist-status:empty,
+#library-playlist-error:empty { display: none; }
 #library-list {
   overflow-y: auto;
   min-height: 0;
@@ -390,6 +395,7 @@ h3 {
 .artist-group {
   margin-bottom: 10px;
 }
+.playlist-group h3 { overflow-wrap: anywhere; }
 .song-row {
   display: flex;
   align-items: center;
@@ -576,10 +582,12 @@ body.audience .dj-player canvas {
 }
 .queue-row-heading button,
 .queue-actions button,
-.song-add {
+.song-add,
+.song-playlist-add {
   padding: 5px 8px;
   font-size: 13px;
 }
+.song-playlist-add { display: grid; place-items: center; flex: none; }
 .queue-fields {
   display: grid;
   grid-template-columns: minmax(85px, 1fr) 68px 65px;
@@ -1573,7 +1581,8 @@ body.audience .dj-side {
 }
 
 #yt-dialog,
-#ext-dialog {
+#ext-dialog,
+#library-playlist-dialog {
   width: min(420px, 85vw);
   color: #eaf1ff;
   background: #152039;
@@ -1582,37 +1591,46 @@ body.audience .dj-side {
   padding: 22px;
 }
 #yt-dialog::backdrop,
-#ext-dialog::backdrop {
+#ext-dialog::backdrop,
+#library-playlist-dialog::backdrop {
   background: #050a16b8;
 }
 #yt-form,
-#ext-form {
+#ext-form,
+#library-playlist-form {
   display: grid;
   gap: 14px;
 }
 #yt-form h3,
-#yt-message {
+#yt-message,
+#library-playlist-form h3,
+#library-playlist-form p {
   margin: 0;
 }
 #yt-form label,
-#ext-form label {
+#ext-form label,
+#library-playlist-form label {
   display: grid;
   gap: 5px;
 }
 #yt-form input,
-#ext-form input {
+#ext-form input,
+#library-playlist-name {
   width: 100%;
   box-sizing: border-box;
   padding: 9px;
 }
 #yt-form > div,
-#ext-form > div {
+#ext-form > div,
+#library-playlist-form > div {
   text-align: right;
 }
-#yt-message {
+#yt-message,
+#library-playlist-error {
   color: #ffd39e;
   overflow-wrap: anywhere;
 }
+#library-playlist-song { overflow-wrap: anywhere; }
 #yt-add,
 #ext-add {
   background: #137b6b;

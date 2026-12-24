@@ -1,6 +1,7 @@
 const { test } = require("node:test"),
   assert = require("node:assert/strict"),
   P = require("../src/text-particles.js"),
+  A = require("../src/automatic-text-particles.js"),
   K = require("../src/kj.cjs"),
   fs = require("node:fs");
 test("demo roundtrip, required feature gating and invalid colors", () => {
@@ -61,8 +62,8 @@ test("automatic effects match whole multilingual words across timed syllables", 
     { text: " brainstorm glove deathless 愛と死", start: 900, end: 1800 },
   ];
   const row = { segments: lyrics };
-  const matches = P.automatic(row);
-  assert.equal(P.automatic(row), matches);
+  const matches = A.matchRow(row);
+  assert.equal(A.matchRow(row), matches);
   assert.deepEqual(
     [...matches.values()].flat().map(({ preset }) => preset[0].shape ?? preset[0].type),
     ["heart", "skull", "drip", "heart", "skull"],
@@ -75,7 +76,7 @@ test("automatic effects match whole multilingual words across timed syllables", 
 test("flames and their translations emit rising orange drops with hue variation", () => {
   for (const text of ["flames", "BURN!", "płomienie", "fuego"]) {
     const segment = { text, start: 100, end: 500 };
-    const [{ start, preset: [fire] }] = P.automatic({ segments: [segment] }).get(segment);
+    const [{ start, preset: [fire] }] = A.matchRow({ segments: [segment] }).get(segment);
     P.validateEffects([fire]);
     assert.equal(fire.type, "drip");
     assert.equal(fire.color, "#ff6000");
@@ -97,7 +98,7 @@ test("frequent lyrics concepts have distinct multilingual effects", () => {
   ];
   for (const [words, expected] of examples) {
     const segment = { text: words, start: 0, end: 1000 };
-    const matches = P.automatic({ segments: [segment] }).get(segment);
+    const matches = A.matchRow({ segments: [segment] }).get(segment);
     assert.deepEqual(matches.map(({ from, to }) => words.slice(from, to)), words.split(" "));
     for (const { preset } of matches) {
       P.validateEffects(preset);
@@ -105,10 +106,33 @@ test("frequent lyrics concepts have distinct multilingual effects", () => {
     }
   }
   const segment = { text: "crying", start: 0, end: 1000 };
-  const [{ preset: [tears] }] = P.automatic({ segments: [segment] }).get(segment);
+  const [{ preset: [tears] }] = A.matchRow({ segments: [segment] }).get(segment);
   assert.equal(tears.count, 4);
   assert.equal(tears.size, 1.6);
   assert.ok(P.state(tears, { start: 0 }, 850, 60, 40).every(({ y }) => y > 0));
+});
+test("star bubbles trigger for star words across scripts and timed syllables", () => {
+  for (const text of [
+    "Stars!", "gwiazdki", "étoiles", "estrellas", "estrelas", "sterren", "stjärnor",
+    "tähdet", "hvězdy", "csillagok", "звёзды", "αστέρια", "YILDIZLAR", "نجوم",
+    "כוכבים", "ستاره", "ستارے", "सितारे", "নক্ষত্র", "星が光る", "天上的星星",
+    "밤하늘의 별들", "ดวงดาวบนฟ้า", "bintang", "bituin",
+  ]) {
+    const segment = { text, start: 100, end: 1000 };
+    const star = A.matchRow({ segments: [segment] }).get(segment)?.[0].preset[0];
+    assert.ok(star, text);
+    assert.equal(star.type, "bubbles", text);
+    assert.equal(star.shape, "star", text);
+    P.validateEffects([star]);
+  }
+  const first = { text: "gwiazd", start: 100, end: 300 };
+  const second = { text: "ki", start: 300, end: 500 };
+  const rest = { text: " starfish glanz", start: 500, end: 900 };
+  const matches = A.matchRow({ segments: [first, second, rest] });
+  assert.equal(matches.get(first)[0].start, first.start);
+  assert.equal(matches.get(first)[0].preset[0].shape, "star");
+  assert.equal(matches.has(second), false);
+  assert.deepEqual(matches.get(rest).map(({ preset }) => preset[0].type), ["glitter"]);
 });
 test("hell and fireworks combine effects while snow, lightning and tears have distinct presets", () => {
   const examples = [
@@ -131,7 +155,7 @@ test("hell and fireworks combine effects while snow, lightning and tears have di
   for (const [words, expected] of examples) {
     for (const text of words.split(" ")) {
       const segment = { text, start: 100, end: 500 };
-      const [{ preset, start }] = P.automatic({ segments: [segment] }).get(segment);
+      const [{ preset, start }] = A.matchRow({ segments: [segment] }).get(segment);
       P.validateEffects(preset);
       assert.deepEqual(preset.map((effect) => effect.shape ?? effect.type), expected, text);
       assert.ok(preset.every((effect) => P.state(effect, { start }, 400, 60, 40).length));
@@ -142,7 +166,7 @@ test("confetti triggers on the first syllable of a split word with a full-color 
   const first = { text: "Con", start: 100, end: 300 };
   const second = { text: "fet", start: 300, end: 500 };
   const last = { text: "ti!", start: 500, end: 750 };
-  const matches = P.automatic({ segments: [first, second, last] });
+  const matches = A.matchRow({ segments: [first, second, last] });
   assert.equal(matches.size, 1);
   const [{ start, preset: [effect] }] = matches.get(first);
   assert.equal(start, 100);
@@ -153,7 +177,7 @@ test("confetti triggers on the first syllable of a split word with a full-color 
 test("automatic effects linger after the cue, with a shorter lightning flash", () => {
   for (const [text, duration] of [["hell", 1500], ["lightning", 800]]) {
     const segment = { text, start: 100, end: 500 };
-    const [{ start, preset }] = P.automatic({ segments: [segment] }).get(segment);
+    const [{ start, preset }] = A.matchRow({ segments: [segment] }).get(segment);
     for (const effect of preset) {
       assert.equal(P.timing(effect, { start }, start + duration - 1).active, true);
       assert.equal(P.timing(effect, { start }, start + duration).active, false);
@@ -266,7 +290,7 @@ test("new particle types draw deterministically and restore canvas", () => {
 
 test("bubble shapes preserve motion, validate and draw transparent vector silhouettes", () => {
   const base = {type: 'bubbles', seed: 12, count: 8}, p = {start: 0, end: 100};
-  for (const shape of ['bubble', 'heart', 'skull']) {
+  for (const shape of ['bubble', 'heart', 'skull', 'star']) {
     const e = {...base, shape};
     P.validateEffects([e]);
     assert.deepEqual(P.state(e,p,800,200,40),P.state(base,p,800,200,40));
@@ -274,7 +298,14 @@ test("bubble shapes preserve motion, validate and draw transparent vector silhou
     for (const method of ['translate','rotate','scale','beginPath','moveTo','lineTo','bezierCurveTo','closePath','ellipse','rect','fill','stroke'])
       ctx[method] = (...args) => calls.push([method,...args]);
     P.draw(ctx,[e],p,800,200,40,()=>{});
-    assert.ok(calls.some(c=>c[0]===(shape==='bubble'?'stroke':'bezierCurveTo')));
+    if (shape === "star") {
+      const count = P.state(e, p, 800, 200, 40).length;
+      assert.equal(calls.filter(([method]) => method === "moveTo").length, count);
+      assert.equal(calls.filter(([method]) => method === "lineTo").length, count * 9);
+      assert.equal(calls.filter(([method]) => method === "fill").length, count);
+    } else {
+      assert.ok(calls.some(c=>c[0]===(shape==='bubble'?'stroke':'bezierCurveTo')));
+    }
     if(shape==='skull') assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='evenodd'));
   }
   assert.throws(()=>P.validateEffects([{...base,shape:'unknown'}]),/shape/);

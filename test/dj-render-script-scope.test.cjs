@@ -9,6 +9,7 @@ const src = (n) => fs.readFileSync(require.resolve("../src/" + n), "utf8");
 function harness(audience) {
   const elements = {},
     drawn = [],
+    filled = [],
     clockPackets = [],
     visible = [],
     errors = [];
@@ -22,6 +23,12 @@ function harness(audience) {
     rotate() {},
     scale() {},
     beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    fill() {
+      filled.push(this.fillStyle);
+    },
     rect() {},
     clip() {},
     fillRect() {},
@@ -71,6 +78,8 @@ function harness(audience) {
     media: new Map(),
     Timeline: require("../src/timeline.js"),
     TextEffects: require("../src/text-effects.js"),
+    TextParticles: require("../src/text-particles.js"),
+    AutomaticTextParticles: require("../src/automatic-text-particles.js"),
     Pagination: require("../src/pagination.js"),
     LyricGuides: require("../src/lyric-guides.js"),
     lyricPreferences: { breakMin: 0 },
@@ -112,7 +121,7 @@ function harness(audience) {
     r = src("renderer.js");
   vm.runInContext(
     r.slice(
-      r.indexOf("function text(layer, t)"),
+      r.indexOf("function text("),
       r.indexOf("function videoFrame"),
     ) +
       "\n" +
@@ -122,7 +131,7 @@ function harness(audience) {
       ),
     context,
   );
-  return { context, get, drawn, clockPackets, visible, errors };
+  return { context, get, drawn, filled, clockPackets, visible, errors };
 }
 test("real SoundFont classic script shares the stage realm without replacing render() in either window", async () => {
   for (const audience of [false, true]) {
@@ -160,4 +169,18 @@ test("lexical stage callback cannot be redirected even by a later sloppy-mode gl
   assert.ok(h.drawn.includes("Example lyric"));
   assert.equal(h.clockPackets[0].t, 12000);
   assert.deepEqual(h.errors, []);
+});
+test("the playback option enables automatic stars on both stage displays", () => {
+  for (const audience of [false, true]) {
+    const h = harness(audience);
+    vm.runInContext(
+      'const cue = song.scene.layers[0].lines[0].segments[0]; cue.text = "gwiazdki"; cue.start = 11000;',
+      h.context,
+    );
+    vm.runInContext("loop(100)", h.context);
+    assert.equal(h.filled.length, 0);
+    vm.runInContext("lyricPreferences.automaticParticles = true; loop(140)", h.context);
+    assert.ok(h.filled.includes("#fff1a8"));
+    assert.deepEqual(h.errors, []);
+  }
 });

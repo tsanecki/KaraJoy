@@ -3,6 +3,8 @@ const test = require("node:test"),
   fs = require("node:fs"),
   vm = require("node:vm");
 const G = require("../src/lyric-guides.js"),
+  Preferences = require("../src/lyric-preferences.js"),
+  Automatic = require("../src/automatic-text-particles.js"),
   T = require("../src/text-effects.js"),
   P = require("../src/pagination.js");
 const segment = { text: "Kara", start: 1000, end: 1600 },
@@ -23,8 +25,9 @@ test("original file mode and overrides preserve independent choices", () => {
     guide: "ball",
     breakMin: 10,
   });
-  assert.equal(G.normalize({ automaticParticles: true }).automaticParticles, true);
-  assert.equal(G.normalize({ automaticParticles: "true" }).automaticParticles, undefined);
+  assert.equal(G.normalize({ automaticParticles: true }).automaticParticles, undefined);
+  assert.equal(Preferences.normalize({ automaticParticles: true }).automaticParticles, true);
+  assert.equal(Preferences.normalize({ automaticParticles: "true" }).automaticParticles, undefined);
 });
 test("bouncing ball is deterministic, follows measured width, and disappears in gaps", () => {
   assert.equal(G.ball(segment, 999, 80, 40), null);
@@ -99,12 +102,13 @@ test("vocal guides are independent for duets and ignore ended segments", () => {
 test("renderer applies fill and guide modes, including ball only, and balances canvas state", () => {
   const src = fs.readFileSync(require.resolve("../src/renderer.js"), "utf8"),
     code = src.slice(
-      src.indexOf("function text(layer, t)"),
+      src.indexOf("function text("),
       src.indexOf("function videoFrame"),
     );
   let depth = 0,
     arcs = 0,
     curves = 0,
+    lines = 0,
     lastArc = null,
     rects = 0,
     clipped = 0;
@@ -123,6 +127,9 @@ test("renderer applies fill and guide modes, including ball only, and balances c
     fillText() {},
     beginPath() {},
     moveTo() {},
+    lineTo() {
+      lines++;
+    },
     bezierCurveTo() {
       curves++;
     },
@@ -185,13 +192,16 @@ test("renderer applies fill and guide modes, including ball only, and balances c
   const layer = { ...l, lines: [love] };
   box.text(layer, 1300);
   assert.equal(curves, 0);
-  box.lyricPreferences = G.normalize({ automaticParticles: true });
-  box.text(layer, 900);
+  box.text(layer, 900, Automatic.forRow);
   assert.equal(curves, 0);
-  box.text(layer, 1300);
+  box.text(layer, 1300, Automatic.forRow);
   assert.ok(curves > 0);
   const drawn = curves;
-  box.text({ ...layer, particles: [] }, 1300);
+  box.text({ ...layer, particles: [] }, 1300, Automatic.forRow);
   assert.equal(curves, drawn);
+  const stars = { ...row, segments: [{ ...segment, text: "نجوم" }] };
+  const previousLines = lines;
+  box.text({ ...l, lines: [stars] }, 1300, Automatic.forRow);
+  assert.ok(lines > previousLines);
   assert.equal(depth, 0);
 });

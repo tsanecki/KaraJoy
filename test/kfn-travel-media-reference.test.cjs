@@ -179,7 +179,7 @@ test("actual text renderer uses new motion profiles without unbalanced canvas st
       Pagination:require("../src/pagination.js"), LyricGuides:require("../src/lyric-guides.js"),
       lyricPreferences:{}};
     vm.createContext(box);
-    vm.runInContext(src.slice(src.indexOf("function text(layer, t)"), src.indexOf("function videoFrame")), box);
+    vm.runInContext(src.slice(src.indexOf("function text("), src.indexOf("function videoFrame")), box);
     for (const t of [9000, 10000, 11000, 10500, 13000, 10000]) {
       box.text(l, t);
       assert.equal(depth, 0);

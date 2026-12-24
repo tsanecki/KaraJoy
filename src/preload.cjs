@@ -49,8 +49,10 @@ contextBridge.exposeInMainWorld("kara", {
   addDirectories: () => ipcRenderer.invoke("settings:add"),
   removeDirectory: (i) => ipcRenderer.invoke("settings:remove", i),
   scanLibrary: () => ipcRenderer.invoke("library:scan"),
+  addToPlaylist: (name, songId) => ipcRenderer.invoke("library:playlist-add", name, songId),
   playLibrary: (id, sourcePath, queued) =>
     ipcRenderer.invoke("library:play", id, sourcePath, queued),
+  resolveQueueSong: (id) => ipcRenderer.invoke("queue:resolve-song", id),
   addExternalFile: (file) =>
     ipcRenderer.invoke("queue:add-file", webUtils.getPathForFile(file)),
   onLibraryProgress: (fn) =>

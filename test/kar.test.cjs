@@ -219,6 +219,8 @@ test("native lyric/PCM archive retains exact KAR source without embedding SoundF
     );
   assert.equal(k.manifest.extensions.source.format, "KAR");
   assert.deepEqual(k.files.get("source/original.kar"), b);
+  const marker = K.sourceCrcName(require("../src/zip.cjs").crc(b));
+  assert.deepEqual(k.files.get(marker), Buffer.alloc(0));
   assert.equal(k.manifest.assets.length, 1);
   assert.equal(k.manifest.assets[0].mime, "audio/wav");
   assert.deepEqual(k.scene.layers[0].lines, info.lines);

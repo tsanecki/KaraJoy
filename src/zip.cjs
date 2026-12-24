@@ -1,11 +1,12 @@
-const { inflateRawSync } = require("node:zlib");
+const { crc32, inflateRawSync } = require("node:zlib");
 const MAX = 256 * 1024 * 1024;
 const table = Uint32Array.from({ length: 256 }, (_, i) => {
   for (let j = 0; j < 8; j++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1;
   return i >>> 0;
 });
-function crc(b) {
-  let c = 0xffffffff;
+function crc(b, previous = 0) {
+  if (crc32) return crc32(b, previous);
+  let c = previous ^ 0xffffffff;
   for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
