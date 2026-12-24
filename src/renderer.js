@@ -431,11 +431,7 @@ function text(layer, t, decorateRow) {
       : null;
   const prefs = LyricGuides.normalize(lyricPreferences),
     mode = LyricGuides.mode(prefs, l.highlightMode),
-    showBall = prefs.guide === "ball" || prefs.guide === "both",
-    showStart = prefs.guide === "start" || prefs.guide === "both";
-  const countdown = showStart
-    ? LyricGuides.nextRow(active, t, l.lookAhead)
-    : null;
+    showBall = prefs.guide === "ball" || prefs.guide === "both";
   let ballDrawn = false;
   const studioTravel = layout === "fall" || layout === "perspectiveTravel";
   // Studio stores the glyph aspect as height/width for the measured
@@ -500,14 +496,6 @@ function text(layer, t, decorateRow) {
       ctx.rotate((m.rotation * Math.PI) / 180);
       ctx.scale(aspect * depth * m.scale, depth * m.scale);
       ctx.globalAlpha *= appearance.opacity;
-      if (countdown === r)
-        LyricGuides.drawStart(
-          ctx,
-          x,
-          w,
-          size,
-          LyricGuides.starting(r, t, l.lookAhead),
-        );
       for (const p of r.segments) {
         const width = ctx.measureText(p.text).width,
           ratio =
@@ -652,7 +640,9 @@ function text(layer, t, decorateRow) {
           const a = Timeline.state(ball.segment, t);
           LyricGuides.drawBall(ctx, {
             ...ball,
-            style: prefs.ballStyle || "classic",
+            style: prefs.partyMode
+              ? LyricGuides.partyBallStyle(layer.lines, r, song.base)
+              : prefs.ballStyle || "classic",
             time: t,
             x: rowStartX + a.x + ball.x,
             y: a.y + ball.y,
@@ -902,6 +892,8 @@ function render(t, playing, rate, decorateRow) {
       ctx.restore();
     }
   }
+  // Draw one screen-space guide after all scene layers, not one per lyric row.
+  LyricGuides.drawSyllableBar(ctx, s, t, canvas.width, canvas.height, lyricPreferences);
   return visibleLyrics;
 }
 // Hold the real stage renderer in a lexical binding; settings scripts

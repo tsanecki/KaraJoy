@@ -54,6 +54,18 @@ Wyłączone|Off|Aus|Вимкнено|Disattivato
 Piłeczka|Bouncing ball|Springender Ball|Кулька|Pallina
 Pasek startowy|Lead-in bar|Startbalken|Стартова смуга|Barra iniziale
 Piłeczka i pasek|Ball and bar|Ball und Balken|Кулька та смуга|Pallina e barra
+Położenie paska|Bar position|Position der Leiste|Положення смуги|Posizione della barra
+Na dole|Bottom|Unten|Унизу|In basso
+Na górze|Top|Oben|Угорі|In alto
+Styl piłeczki|Ball style|Ballstil|Стиль кульки|Stile della pallina
+Nutka|Music note|Musiknote|Нота|Nota musicale
+Mikrofon|Microphone|Mikrofon|Мікрофон|Microfono
+Banan|Banana|Banane|Банан|Banana
+Papier toaletowy|Toilet paper|Toilettenpapier|Туалетний папір|Carta igienica
+Skacząca żaba|Jumping frog|Springender Frosch|Жаба, що стрибає|Rana saltellante
+Skacząca foka|Jumping seal|Springende Robbe|Тюлень, що стрибає|Foca saltellante
+Biegnący kot|Running cat|Laufende Katze|Кіт, що біжить|Gatto che corre
+Tryb szalonej imprezy|Crazy party mode|Verrückter Party-Modus|Режим шаленої вечірки|Modalità festa scatenata
 Odbicie piłeczki|Ball bounce|Aufsetzpunkt des Balls|Відскок кульки|Rimbalzo della pallina
 Na początku sylaby|At the start of the syllable|Am Silbenanfang|На початку складу|All'inizio della sillaba
 W środku sylaby|In the middle of the syllable|In der Silbenmitte|У середині складу|A metà della sillaba

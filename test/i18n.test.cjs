@@ -80,3 +80,22 @@ test('dynamic error details are preserved in translation', () => {
   assert.equal(load(['de']).t('Błąd biblioteki: /music/test.kj'), 'Bibliotheksfehler: /music/test.kj');
   assert.equal(load(['it']).t('Usuń'), 'Rimuovi');
 });
+
+test('all animated ball labels and party mode have translations', () => {
+  const html = fs.readFileSync(require.resolve('../src/index.html'), 'utf8');
+  for (const label of ['Banan','Papier toaletowy','Skacząca żaba','Skacząca foka','Biegnący kot','Tryb szalonej imprezy']) {
+    assert.ok(html.includes(label));
+    for (const lang of ['en-US','en-GB','de','uk','it']) {
+      const translated = load([lang]).t(label);
+      assert.ok(translated && translated !== label);
+    }
+  }
+});
+
+test('bar position setting has localized labels', () => {
+  const html = fs.readFileSync(require.resolve('../src/index.html'), 'utf8');
+  assert.match(html, /id="lyric-bar-position"/);
+  for (const label of ['Położenie paska', 'Na dole', 'Na górze'])
+    for (const lang of ['en-US', 'en-GB', 'de', 'uk', 'it'])
+      assert.notEqual(load([lang]).t(label), label);
+});

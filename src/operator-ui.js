@@ -103,20 +103,24 @@ if (!audience) {
     });
     busy();
   }
-  function updateBallControls(guide) {
+  function updateBallControls(guide, partyMode) {
     const disabled = guide !== "ball" && guide !== "both";
-    $("lyric-ball-style").disabled = disabled;
+    $("lyric-ball-style").disabled = disabled || partyMode === true;
+    $("lyric-party-mode").disabled = disabled;
     $("lyric-ball-hit").disabled = disabled;
+    $("lyric-bar-position").disabled = guide !== "start" && guide !== "both";
   }
   function applySettings(s) {
     dirs = s.directories;
     const p = LyricPreferences.normalize(s.lyrics);
     $("lyric-fill").value = p.fill;
     $("lyric-guide").value = p.guide;
+    $("lyric-bar-position").value = p.barPosition || LyricGuides.defaultBarPosition;
     $("lyric-ball-style").value = p.ballStyle || "classic";
     $("lyric-ball-hit").value = p.ballHit || LyricGuides.defaultBallHit;
+    $("lyric-party-mode").checked = p.partyMode === true;
     $("lyric-automatic-particles").checked = p.automaticParticles === true;
-    updateBallControls(p.guide);
+    updateBallControls(p.guide, p.partyMode);
     $("break-min").value = String(p.breakMin);
     applyLyrics(p);
     applyQueuePrefs(s.queue);
@@ -158,21 +162,23 @@ if (!audience) {
     return LyricPreferences.normalize({
       fill: $("lyric-fill").value,
       guide: $("lyric-guide").value,
+      barPosition: $("lyric-bar-position").value,
       ballStyle: $("lyric-ball-style").value,
       ballHit: $("lyric-ball-hit").value,
+      partyMode: $("lyric-party-mode").checked,
       automaticParticles: $("lyric-automatic-particles").checked,
       breakMin: Number($("break-min").value),
     });
   }
   for (const id of [
-    "lyric-fill", "lyric-guide", "lyric-ball-style", "lyric-ball-hit",
-    "lyric-automatic-particles", "break-min",
+    "lyric-fill", "lyric-guide", "lyric-bar-position", "lyric-ball-style", "lyric-ball-hit",
+    "lyric-party-mode", "lyric-automatic-particles", "break-min",
   ])
     $(id).onchange = async () => {
       const p = readPrefs(),
         seq = ++saveSequence;
       applyLyrics(p);
-      updateBallControls(p.guide);
+      updateBallControls(p.guide, p.partyMode);
       $("settings-status").textContent = "Zapisywanie…";
       try {
         await window.kara.saveLyrics(p);
