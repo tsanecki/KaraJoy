@@ -387,4 +387,17 @@ test("stage draws a single translucent bar for both voices and both supported gu
   box.song = { scene: { layers: [] } };
   box.render(1000, true, 1);
   assert.ok(!commands.some(([name]) => name === "roundRect"));
+
+  // Standalone renderer tests and callers may not load lyric guide globals.
+  box.song = { scene };
+  for (const [hasGuides, hasPreferences] of [[false, true], [true, false], [false, false]]) {
+    if (hasGuides) box.LyricGuides = G;
+    else delete box.LyricGuides;
+    if (hasPreferences) box.lyricPreferences = { guide: "both" };
+    else delete box.lyricPreferences;
+    commands = [];
+    assert.equal(box.render(1000, true, 1), true);
+    assert.ok(!commands.some(([name]) => name === "roundRect"));
+    assert.equal(depth, 0);
+  }
 });

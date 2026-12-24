@@ -893,7 +893,9 @@ function render(t, playing, rate, decorateRow) {
     }
   }
   // Draw one screen-space guide after all scene layers, not one per lyric row.
-  LyricGuides.drawSyllableBar(ctx, s, t, canvas.width, canvas.height, lyricPreferences);
+  // Standalone scene rendering also works without playback guide dependencies.
+  if (typeof LyricGuides !== "undefined" && typeof lyricPreferences !== "undefined")
+    LyricGuides.drawSyllableBar(ctx, s, t, canvas.width, canvas.height, lyricPreferences);
   return visibleLyrics;
 }
 // Hold the real stage renderer in a lexical binding; settings scripts
