@@ -880,6 +880,7 @@ if (!audience) {
         false,
         true,
       );
+      if (ok?.missing === true) return ok;
       if (!ok)
         throw Error(
           $("status").textContent ||
@@ -894,6 +895,11 @@ if (!audience) {
     play: async (p) => {
       if (p.format === "EXTERNAL") return;
       const ok = await pitch.prepare();
+      if (
+        p.format !== "YOUTUBE" &&
+        await window.kara.queueSourceMissing?.(song?.base)
+      )
+        return { missing: true };
       if (p.key !== 0 && (!ok || pitchFailed))
         throw Error(
           "Zmiana tonacji niedostępna. Zatrzymaj kolejkę i zmień tonację występu.",

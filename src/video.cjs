@@ -102,7 +102,13 @@ function remuxVideo(input, output, video) {
       "-f", "mp4",
       output,
     ],
-    { timeout: 60000, killSignal: "SIGKILL", maxBuffer: 65536, windowsHide: true },
+    {
+      timeout: 60000,
+      killSignal: "SIGKILL",
+      maxBuffer: 65536,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    },
   );
   if (r.error || r.status !== 0) return null;
   try {
@@ -129,6 +135,7 @@ function transcodeVideo(bytes) {
       killSignal: "SIGKILL",
       maxBuffer: 1024 * 1024,
       windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
     });
     if (r.error || r.status !== 0)
       throw error(
@@ -165,7 +172,12 @@ function probeVideo(input) {
       "json",
       input,
     ],
-    { timeout: 10000, maxBuffer: 65536, windowsHide: true },
+    {
+      timeout: 10000,
+      maxBuffer: 65536,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    },
   );
   if (r.error || r.status !== 0) return { duration: null };
   try {

@@ -306,6 +306,7 @@ function render(bytes, durationMs, raw = {}, report = () => {}) {
         timeout: 240000,
         maxBuffer: 2 * 1024 * 1024,
         windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
         cwd: dir,
       });
       if (
@@ -380,6 +381,7 @@ function render(bytes, durationMs, raw = {}, report = () => {}) {
           timeout: 120000,
           maxBuffer: 1024 * 1024,
           windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"],
           cwd: dir,
         },
       );

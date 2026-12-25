@@ -219,6 +219,15 @@ const read = async (p) => {
   if ((await fs.stat(p)).size > MAX) throw Error("Plik przekracza 256 MiB");
   return fs.readFile(p);
 };
+const missingPath = (p) =>
+  fs.stat(p).then(
+    () => false,
+    (e) => e.code === "ENOENT" || e.code === "ENOTDIR",
+  );
+async function missingSource(entry) {
+  return (await missingPath(entry.path)) ||
+    (!!entry.audio && await missingPath(entry.audio));
+}
 function make(view) {
   const w = new BrowserWindow({
     width: 1150,
@@ -270,9 +279,9 @@ function info() {
     base: "kjmedia://song/" + current.token + "/",
   };
 }
-function install(k) {
+function install(k, queueSource = null) {
   K.validate(k);
-  current = { k, token: randomUUID() };
+  current = { k, token: randomUUID(), queueSource };
   const d = info();
   audience?.webContents.send("song", d);
   return d;
@@ -285,7 +294,7 @@ const videoMime = {
   WEBM: "video/webm",
   WMV: "video/x-ms-wmv",
 };
-async function installVideo(entry, youtube = null) {
+async function installVideo(entry, youtube = null, queueSource = null) {
   const p = await Library.checkedFile(entry.path),
     mime = videoMime[entry.format];
   if (!mime) throw Error("Nieobsługiwany format video");
@@ -333,7 +342,7 @@ async function installVideo(entry, youtube = null) {
     },
     files: new Map(),
   };
-  current = { k, token: randomUUID(), videoPath: p, youtube };
+  current = { k, token: randomUUID(), videoPath: p, youtube, queueSource };
   const d = info();
   audience?.webContents.send("song", d);
   return d;
@@ -367,7 +376,7 @@ function convert(data, report) {
 const ConversionManager = require("./conversion-manager.cjs");
 const { convertBackground } = require("./background-import.cjs");
 const ConversionCache = require("./conversion-cache.cjs");
-const conversionVersion = require("../package.json").version + ":source-crc32";
+const conversionVersion = require("../package.json").version + ":source-xxh64";
 async function fileIdentity(p) {
   const st = await fs.stat(p);
   return [p, st.size, st.mtimeMs, st.ctimeMs];
@@ -1040,15 +1049,24 @@ app.whenReady().then(async () => {
     trusted(e, main);
     let entry = catalog.get(id) || externalCatalog.get(id);
     if (!entry && sourcePath) {
-      entry = await Library.indexFile(sourcePath);
+      try {
+        entry = await Library.indexFile(sourcePath);
+      } catch (err) {
+        if (queued === true && await missingPath(sourcePath))
+          return { missing: true };
+        throw err;
+      }
       externalCatalog.set(entry.id, entry);
     }
-    if (!entry)
+    if (!entry) {
+      if (queued === true && libraryState) return { missing: true };
       throw Error(
         "Utworu nie ma w bibliotece. Sprawdz katalogi i odswiez biblioteke.",
       );
+    }
     if (opening) throw Error("Import already running");
     opening = true;
+    const queueSource = queued === true ? entry : null;
     const saveOutput = settings.get().library.saveConverted;
     const report = (progress) => {
       if (main && !main.isDestroyed())
@@ -1060,9 +1078,10 @@ app.whenReady().then(async () => {
       if (kind === "kj") {
         const k = K.decode(await read(p));
         if (!k.manifest.artist) k.manifest.artist = entry.artist;
-        return install(k);
+        return install(k, queueSource);
       }
-      if (videoMime[entry.format]) return installVideo(entry);
+      if (videoMime[entry.format])
+        return await installVideo(entry, null, queueSource);
       report({ stage: "read", percent: 0 });
       const spec = await entrySpec(entry);
       const out = await conversions.get(spec, report, {
@@ -1073,7 +1092,7 @@ app.whenReady().then(async () => {
       if (kind === "cdg") k.manifest.title = entry.title;
       const output = await persistConversion(spec, out, saveOutput, report);
       report({ stage: "load", percent: 99 });
-      const d = install(k);
+      const d = install(k, queueSource);
       report({
         stage: "done",
         percent: 100,
@@ -1082,11 +1101,18 @@ app.whenReady().then(async () => {
       });
       return d;
     } catch (err) {
+      if (queueSource && await missingSource(queueSource))
+        return { missing: true };
       if (entry.format !== "KJ") report({ stage: "error", percent: null });
       throw err;
     } finally {
       opening = false;
     }
+  });
+  ipcMain.handle("queue:source-missing", async (e, base) => {
+    trusted(e, main);
+    if (!current?.queueSource || base !== info().base) return false;
+    return missingSource(current.queueSource);
   });
   async function queuedKj(source) {
     const matched = await Library.matchingKj(source, catalog.values());

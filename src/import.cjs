@@ -1022,7 +1022,7 @@ function* kfnSteps(b, name) {
     ...(videoConversionIncomplete ? { videoConversionIncomplete: true } : {}),
     warnings,
   };
-  K.recordSourceCrc(k, b);
+  K.recordSourceHash(k, b);
   return k;
 }
 // Share the same import logic between CLI (sync) and GUI (async).
@@ -1171,7 +1171,7 @@ function importCdg(graphics, audio, cdgName, audioName) {
       "CDG preserves original graphics packets; text is not editable.",
     ],
   };
-  K.recordSourceCrc(k, graphics);
+  K.recordSourceHash(k, graphics);
   return k;
 }
 module.exports = {

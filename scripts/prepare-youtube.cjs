@@ -102,12 +102,16 @@ function extract(archive, out) {
       stdio: "inherit",
     });
   } else {
-    execFileSync("python3", [
-      "-c",
-      "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extract('deno.exe',sys.argv[2])",
-      archive,
-      out,
-    ]);
+    execFileSync(
+      "python3",
+      [
+        "-c",
+        "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extract('deno.exe',sys.argv[2])",
+        archive,
+        out,
+      ],
+      { stdio: ["ignore", "inherit", "inherit"] },
+    );
   }
 }
 function prepare(

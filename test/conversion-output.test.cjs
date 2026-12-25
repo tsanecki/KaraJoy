@@ -4,7 +4,6 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { Worker } = require("node:worker_threads");
-const { crc } = require("../src/zip.cjs");
 const K = require("../src/kj.cjs"),
   S = require("../src/settings.cjs"),
   V = require("../src/library-view.js"),
@@ -109,7 +108,9 @@ for (const kind of ["kfn", "cdg"])
     assert.equal(o.state, "saved");
     assert.equal(o.path, path.join(d, "Artist - Song.kj"));
     const saved = K.decode(await fs.readFile(o.path));
-    const marker = `source-${crc(b).toString(16).padStart(8, "0")}.crc`;
+    const marker = kind === "kfn"
+      ? "source-26e34c48c3e6e21b.xxh64"
+      : "source-bb3302e8a9608868.xxh64";
     assert.deepEqual(saved.files.get(marker), Buffer.alloc(0));
     assert.deepEqual(saved.manifest, k.manifest);
     assert.deepEqual(saved.scene, k.scene);
@@ -344,9 +345,13 @@ test("main IPC honors export setting for library playback and legacy open withou
   assert.equal(matched.path, path.join(songs, "demo.kj"));
   assert.equal((await invoke("queue:add-file", source)).id, matched.id);
   const beforeMatched = events.filter((x) => x.name === "import-progress").length;
-  await invoke("library:play", matched.id, matched.path, true);
+  const preview = await invoke("library:play", matched.id, matched.path, true);
   assert.equal(events.filter((x) => x.name === "import-progress").length, beforeMatched);
+  assert.equal(await invoke("queue:source-missing", preview.base), false);
   await fs.unlink(matched.path);
+  assert.equal(await invoke("queue:source-missing", preview.base), true);
+  assert.deepEqual(await invoke("library:play", matched.id, matched.path, true), { missing: true });
+  assert.deepEqual(await invoke("library:play", "restored", matched.path, true), { missing: true });
   assert.equal(await invoke("queue:resolve-song", kfn.id), null);
   assert.equal((await invoke("queue:add-file", source)).format, "KFN");
   await invoke("settings:library", {
@@ -397,4 +402,11 @@ test("main IPC honors export setting for library playback and legacy open withou
   );
   await invoke("conversion:retain", []);
   assert.ok((await fs.stat(sidecar)).isFile());
+  await fs.unlink(path.join(songs, "Fresh.mp3"));
+  assert.deepEqual(await invoke("library:play", fresh.id, fresh.path, true), { missing: true });
+  await fs.unlink(kj.path);
+  const rescanned = await invoke("library:scan");
+  assert.ok(!rescanned.songs.some((song) => song.id === kj.id));
+  assert.deepEqual(await invoke("library:play", kj.id, undefined, true), { missing: true });
+  await assert.rejects(invoke("library:play", kj.id), /nie ma w bibliotece/);
 });

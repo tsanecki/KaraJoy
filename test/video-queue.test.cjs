@@ -94,6 +94,7 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
     },
     async playLibrary(key) {
       played.push(key);
+      if (key === "deleted") return { missing: true };
       return manifest();
     },
   };
@@ -216,4 +217,29 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(q.phase(), "playing", q.snapshot().error);
   assert.deepEqual(played, ["local", id, "prefetch"]);
+
+  await q.next();
+  window.kara.retainConversions = undefined;
+  for (const id of ["deleted", "deleted", "preview", "available"])
+    q.add({ id, title: id, format: "KJ" });
+  await q.next();
+  assert.equal(q.phase(), "waiting");
+  assert.deepEqual(q.saved().entries.map((entry) => entry.songId), ["preview", "available"]);
+  assert.deepEqual(played.slice(-2), ["deleted", "preview"]);
+
+  let missingOnStart = true;
+  window.kara.queueSourceMissing = async (base) => {
+    assert.equal(base, manifest().base);
+    const missing = missingOnStart;
+    missingOnStart = false;
+    return missing;
+  };
+  await q.start();
+  assert.equal(q.phase(), "playing");
+  assert.deepEqual(q.saved().entries.map((entry) => entry.songId), ["available"]);
+
+  q.add({ id: "deleted", title: "Deleted", format: "KJ" });
+  await q.next();
+  assert.equal(q.phase(), "idle");
+  assert.deepEqual(q.saved().entries, []);
 });

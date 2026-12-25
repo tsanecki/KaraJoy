@@ -8,6 +8,7 @@ const test = require("node:test"),
 const Kar = require("../src/kar.cjs"),
   I = require("../src/import.cjs"),
   K = require("../src/kj.cjs"),
+  XXH64 = require("../src/xxh64.cjs"),
   Midi = require("../src/midi-audio.cjs"),
   L = require("../src/library.cjs"),
   Q = require("../src/queue.js"),
@@ -219,7 +220,7 @@ test("native lyric/PCM archive retains exact KAR source without embedding SoundF
     );
   assert.equal(k.manifest.extensions.source.format, "KAR");
   assert.deepEqual(k.files.get("source/original.kar"), b);
-  const marker = K.sourceCrcName(require("../src/zip.cjs").crc(b));
+  const marker = K.sourceHashName(new XXH64().update(b).digest());
   assert.deepEqual(k.files.get(marker), Buffer.alloc(0));
   assert.equal(k.manifest.assets.length, 1);
   assert.equal(k.manifest.assets[0].mime, "audio/wav");

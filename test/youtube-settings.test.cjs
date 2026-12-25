@@ -8,7 +8,7 @@ const T = require("../src/youtube-tools.cjs");
 const Y = require("../src/youtube.cjs");
 const Settings = require("../src/settings.cjs");
 const build = require("../scripts/prepare-youtube.cjs");
-const { execFileSync } = require("node:child_process");
+const { pack } = require("../src/zip.cjs");
 async function temp(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "KaraJoy tools "));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
@@ -132,12 +132,7 @@ test(
     data.writeUInt16LE(0x8664, 68);
     await fs.writeFile(binary, data);
     const archive = path.join(root, "test.zip");
-    execFileSync("python3", [
-      "-c",
-      "import zipfile,sys;zipfile.ZipFile(sys.argv[1],'w').write(sys.argv[2],'deno.exe')",
-      archive,
-      binary,
-    ]);
+    await fs.writeFile(archive, pack(new Map([["deno.exe", data]])));
     const sync = require("node:fs");
     const fake = (url, file) => {
       if (url.endsWith(".sha256sum"))

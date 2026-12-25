@@ -5,6 +5,7 @@ const test = require("node:test"),
 const K = require("../src/kj.cjs"),
   Z = require("../src/zip.cjs"),
   I = require("../src/import.cjs"),
+  XXH64 = require("../src/xxh64.cjs"),
   CDG = require("../src/cdg.js"),
   T = require("../src/timeline.js");
 const examples = path.join(__dirname, "../examples");
@@ -19,8 +20,8 @@ test("native KJ roundtrip and animation", () => {
 test("KFN native conversion preserves original song and sync", () => {
   const source = read("demo.kfn");
   const k = K.decode(K.encode(I.importKfn(source, "demo.kfn")));
-  const marker = `source-${Z.crc(source).toString(16).padStart(8, "0")}.crc`;
-  assert.deepEqual(k.files.get(marker), Buffer.alloc(0));
+  assert.deepEqual(k.files.get("source-26e34c48c3e6e21b.xxh64"), Buffer.alloc(0));
+  assert.equal([...k.files.keys()].some((name) => name.endsWith(".crc")), false);
   assert.ok(k.files.has("source/Song.ini"));
   assert.equal(
     k.scene.layers.find((l) => l.type === "lyrics").lines[0].segments[0].start,
@@ -50,6 +51,21 @@ test("ZIP CRC32 can be computed incrementally", () => {
   const whole = Buffer.from("123456789");
   assert.equal(Z.crc(whole), 0xcbf43926);
   assert.equal(Z.crc(whole.subarray(4), Z.crc(whole.subarray(0, 4))), 0xcbf43926);
+});
+test("XXH64 matches reference digests across stripe boundaries", () => {
+  for (const [size, expected] of [
+    [0, 0xef46db3751d8e999n],
+    [31, 0xc346d2b59b4d8ee1n],
+    [32, 0xcbf59c5116ff32b4n],
+    [65, 0xc31eb63b2ae4465bn],
+  ]) {
+    const bytes = Buffer.from(Array.from({ length: size }, (_, i) => i));
+    assert.equal(new XXH64().update(bytes).digest(), expected);
+    const streamed = new XXH64();
+    for (let offset = 0; offset < size; offset += 13)
+      streamed.update(bytes.subarray(offset, offset + 13));
+    assert.equal(streamed.digest(), expected);
+  }
 });
 test("ZIP unsafe path rejected", () =>
   assert.throws(() => Z.pack(new Map([["../evil", Buffer.from("bad")]]))));

@@ -264,6 +264,10 @@
       error = String(e?.message || e || "Nie można odtworzyć utworu");
       emit();
     }
+    function skipMissing(playImmediately) {
+      pending = pending.filter((item) => item.songId !== current.songId);
+      return advance(playImmediately);
+    }
     async function prepare(playImmediately = false) {
       const token = ++generation;
       phase = "loading";
@@ -272,8 +276,12 @@
       pause();
       emit();
       try {
-        await load({ ...current });
+        const result = await load({ ...current });
         if (token !== generation) return;
+        if (result?.missing === true) {
+          await skipMissing(playImmediately);
+          return;
+        }
         phase = "waiting";
         const p = preferences(prefs());
         const delay = playImmediately ? 0 : p.mode === "auto" ? p.seconds : null;
@@ -301,9 +309,7 @@
       await prepare();
       return true;
     }
-    async function next({ playImmediately = false } = {}) {
-      if (phase === "waiting") return defer();
-      if (!["idle", "playing", "error"].includes(phase)) return false;
+    async function advance(playImmediately) {
       pause();
       current = pending.shift() || null;
       deadline = null;
@@ -317,6 +323,11 @@
       await prepare(playImmediately);
       return true;
     }
+    async function next({ playImmediately = false } = {}) {
+      if (phase === "waiting") return defer();
+      if (!["idle", "playing", "error"].includes(phase)) return false;
+      return advance(playImmediately);
+    }
     async function start() {
       if (phase !== "waiting") return false;
       const token = generation;
@@ -324,8 +335,12 @@
       deadline = null;
       emit();
       try {
-        await play({ ...current });
+        const result = await play({ ...current });
         if (token !== generation) return false;
+        if (result?.missing === true) {
+          await skipMissing(true);
+          return false;
+        }
         phase = "playing";
         emit();
         return true;

@@ -227,7 +227,7 @@ test("indexes one external song file without scanning sibling directories", asyn
   assert.equal(entry.path, p);
   assert.equal((await L.indexFile(p)).id, entry.id);
 });
-test("same-named KJ candidates must carry the original KFN CRC32", async (t) => {
+test("same-named KJ candidates must carry the original KFN checksum", async (t) => {
   const root = await fixture(t);
   const elsewhere = path.join(root, "conversions");
   await fs.mkdir(elsewhere);
@@ -250,6 +250,16 @@ test("same-named KJ candidates must carry the original KFN CRC32", async (t) => 
 
   await fs.copyFile(remote, nearby);
   assert.equal((await L.matchingKj(source, catalog)).path, nearby);
+
+  const { crc } = require("../src/zip.cjs");
+  const legacyMarker = "source-" + crc(bytes).toString(16).padStart(8, "0") + ".crc";
+  converted.files.set(legacyMarker, Buffer.alloc(0));
+  await fs.writeFile(nearby, K.encode(converted));
+  assert.equal((await L.matchingKj(source, catalog)).path, remote);
+  converted.files.delete("source-26e34c48c3e6e21b.xxh64");
+  await fs.writeFile(nearby, K.encode(converted));
+  assert.equal((await L.matchingKj(source, catalog)).path, nearby);
+
   await fs.appendFile(source, Buffer.from("changed source"));
   assert.equal(await L.matchingKj(source, catalog), null);
 });

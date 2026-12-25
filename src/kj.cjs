@@ -1,5 +1,6 @@
-const { crc, pack, unpack, valid } = require("./zip.cjs");
+const { pack, unpack, valid } = require("./zip.cjs");
 const { createHash } = require("node:crypto");
+const XXH64 = require("./xxh64.cjs");
 const mime = {
   mp3: "audio/mpeg",
   wav: "audio/wav",
@@ -36,11 +37,14 @@ const supported = new Set([
   "visualization",
 ]);
 const sha = (b) => createHash("sha256").update(b).digest("hex");
-const sourceCrcPattern = /^source-[0-9a-f]{8}\.crc$/;
-const sourceCrcName = (checksum) =>
-  "source-" + checksum.toString(16).padStart(8, "0") + ".crc";
-function recordSourceCrc(k, bytes) {
-  k.files.set(sourceCrcName(crc(bytes)), Buffer.alloc(0));
+const sourceHashPattern = /^source-[0-9a-f]{16}\.xxh64$/;
+const sourceHashName = (hash) =>
+  "source-" + hash.toString(16).padStart(16, "0") + ".xxh64";
+function recordSourceHash(k, bytes) {
+  const buffer = Buffer.isBuffer(bytes)
+    ? bytes
+    : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  k.files.set(sourceHashName(new XXH64().update(buffer).digest()), Buffer.alloc(0));
 }
 function create(title, artist = "", genre = "") {
   const cleanGenre = typeof genre === "string" ? genre.trim().slice(0, 128) : "";
@@ -386,5 +390,5 @@ function decode(b) {
 }
 module.exports = {
   create, asset, encode, decode, validate, mime,
-  recordSourceCrc, sourceCrcName, sourceCrcPattern,
+  recordSourceHash, sourceHashName, sourceHashPattern,
 };

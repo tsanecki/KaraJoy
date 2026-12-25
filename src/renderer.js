@@ -1123,6 +1123,10 @@ async function openOperator(
   window.dispatchEvent(new Event("kara-busy"));
   try {
     const d = await action();
+    if (queued && d?.missing === true) {
+      importPanel.hidden = true;
+      return d;
+    }
     if (!d) {
       importPanel.hidden = true;
       return false;

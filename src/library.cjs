@@ -3,7 +3,8 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { inflateRawSync } = require("node:zlib");
 const { MAX, crc } = require("./zip.cjs");
-const { sourceCrcName, sourceCrcPattern } = require("./kj.cjs");
+const { sourceHashName, sourceHashPattern } = require("./kj.cjs");
+const XXH64 = require("./xxh64.cjs");
 const I = require("./import.cjs");
 const Meta = require("./kfn-metadata.cjs");
 const Kar = require("./kar.cjs");
@@ -146,12 +147,14 @@ const sameFile = (a, b) =>
   a.size === b.size &&
   a.mtimeMs === b.mtimeMs &&
   a.ctimeMs === b.ctimeMs;
-async function fileCrcName(p) {
+const legacySourcePattern = /^source-[0-9a-f]{8}\.crc$/;
+async function fileSourceMarker(p, legacy) {
   const h = await fs.open(await checkedFile(p), "r");
   try {
     const before = await h.stat();
     if (!before.isFile() || before.size > MAX) return null;
     const chunk = Buffer.allocUnsafe(256 * 1024);
+    const hash = legacy ? null : new XXH64();
     let checksum = 0;
     let offset = 0;
     while (offset < before.size) {
@@ -162,10 +165,15 @@ async function fileCrcName(p) {
         offset,
       );
       if (!bytesRead) return null;
-      checksum = crc(chunk.subarray(0, bytesRead), checksum);
+      const bytes = chunk.subarray(0, bytesRead);
+      if (hash) hash.update(bytes);
+      else checksum = crc(bytes, checksum);
       offset += bytesRead;
     }
-    return sameFile(before, await fs.stat(p)) ? sourceCrcName(checksum) : null;
+    if (!sameFile(before, await fs.stat(p))) return null;
+    return hash
+      ? sourceHashName(hash.digest())
+      : "source-" + checksum.toString(16).padStart(8, "0") + ".crc";
   } finally {
     await h.close();
   }
@@ -189,7 +197,7 @@ async function* kjCandidates(source, catalog) {
 async function matchingKj(source, catalog = []) {
   if (path.extname(source).toLowerCase() !== ".kfn") return null;
   const seen = new Set();
-  let checksum;
+  const checksums = new Map();
   for await (const p of kjCandidates(source, catalog)) {
     if (seen.has(p)) continue;
     seen.add(p);
@@ -199,7 +207,7 @@ async function matchingKj(source, catalog = []) {
         const stat = await h.stat();
         const dir = await kjDirectory(h, stat.size);
         const markers = dir.entries.filter((entry) =>
-          sourceCrcPattern.test(entry.name),
+          sourceHashPattern.test(entry.name) || legacySourcePattern.test(entry.name),
         );
         const [marker] = markers;
         if (
@@ -211,8 +219,10 @@ async function matchingKj(source, catalog = []) {
           !dir.entries.some((entry) => entry.name === "scene.json")
         )
           continue;
-        // Read the original only once and only when a candidate advertises a checksum.
-        checksum ??= await fileCrcName(source).catch(() => null);
+        const legacy = legacySourcePattern.test(marker.name);
+        if (!checksums.has(legacy))
+          checksums.set(legacy, await fileSourceMarker(source, legacy).catch(() => null));
+        const checksum = checksums.get(legacy);
         if (!checksum) return null;
         if (marker.name !== checksum) continue;
         const manifest = await readKjManifest(h, dir);

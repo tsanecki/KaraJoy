@@ -170,10 +170,18 @@ test(
     process.env.PATH = dir + path.delimiter + old;
     const c = Y.createCache(dir);
     const bin = path.join(dir, "yt-dlp");
-    const fake = (source) =>
-      fs.writeFile(bin, "#!/usr/bin/env node\n" + source, { mode: 0o700 });
+    const fake = (messages, code = 0) =>
+      fs.writeFile(
+        bin,
+        `#!/usr/bin/env node
+const { writeSync } = require("node:fs");
+for (const [fd, line] of ${JSON.stringify(messages)}) writeSync(fd, line + "\\n");
+process.exitCode = ${code};
+`,
+        { mode: 0o700 },
+      );
     await fake(
-      `console.error('ERROR: no such option: --example https://example.com/?secret=123');process.exitCode=2`,
+      [[2, "ERROR: no such option: --example https://example.com/?secret=123"]], 2,
     );
     await assert.rejects(
       c.get(key),
@@ -181,12 +189,12 @@ test(
         /kod 2.*no such option: --example/.test(e.message) &&
         !e.message.includes("secret"),
     );
-    await fake(`console.log('File is larger than max-filesize. Aborting.')`);
+    await fake([[1, "File is larger than max-filesize. Aborting."]]);
     await assert.rejects(c.get(key), /przekracza limit/);
-    await fake(`console.log('Skipped by filter')`);
+    await fake([[1, "Skipped by filter"]]);
     await assert.rejects(c.get(key), /Skipped by filter/);
     await fake(
-      `console.error('WARNING: something');console.error('ERROR: Requested format is not available');process.exitCode=1`,
+      [[2, "WARNING: something"], [2, "ERROR: Requested format is not available"]], 1,
     );
     await assert.rejects(c.get(key), /kod 1.*Requested format/);
     await c.close();
