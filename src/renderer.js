@@ -15,6 +15,7 @@ let song = null,
   media = new Map(),
   seq = 0,
   clock = 0,
+  clockReceivedAt = 0,
   remotePlaying = false,
   remoteRate = 1,
   lastSent = 0;
@@ -912,14 +913,26 @@ function fmt(t) {
       .padStart(2, "0")
   );
 }
+// Bridge gaps in DJ animation frames without repeatedly seeking video back
+// to the last packet. Stop advancing if the DJ stops responding.
+function audiencePlayback(now) {
+  const elapsed = Math.max(0, now - clockReceivedAt);
+  const limit = 1500;
+  const t = clock + (remotePlaying ? Math.min(elapsed, limit) * remoteRate : 0);
+  return {
+    time: Math.min(t, remoteDuration ?? Infinity),
+    playing: remotePlaying && elapsed < limit,
+  };
+}
 function loop(now) {
   const diagnostics =
     typeof StageDiagnostics === "undefined" ? null : StageDiagnostics;
   diagnostics?.tick(now);
   try {
     if (!audience) mixer.sync();
+    const playback = audience ? audiencePlayback(performance.now()) : null;
     const t = audience
-      ? clock
+      ? playback.time
       : AudioOutput.visualTime(
           pitch.time() * 1000,
           audioPreferences.delayMs,
@@ -976,7 +989,7 @@ function loop(now) {
         visibleLyrics = renderStage(
           t,
           audience
-            ? remotePlaying
+            ? playback.playing
             : !audio.paused &&
                 !audio.ended &&
                 !audio.seeking &&
@@ -1067,6 +1080,7 @@ window.kara.onClock((d) => {
   if (audience && song?.base !== d.songBase) return;
   if (typeof StageDiagnostics !== "undefined") StageDiagnostics.received();
   clock = d.t;
+  clockReceivedAt = performance.now();
   remotePlaying = d.playing;
   remoteStageIdle = typeof d.stageIdle === "boolean" ? d.stageIdle : !d.playing;
   remoteRate = d.rate;

@@ -17,6 +17,11 @@ const K = require("./kj.cjs");
 const LyricPreferences = require("./lyric-preferences.js");
 const { MAX } = require("./zip.cjs");
 const MilkDrop = require("./milkdrop.js");
+// Both windows participate in playback even when another app covers the DJ.
+if (process.platform === "win32") {
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+}
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "kjmedia",
