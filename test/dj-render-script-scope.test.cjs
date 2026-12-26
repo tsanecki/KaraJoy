@@ -101,6 +101,7 @@ function harness(audience) {
       currentTime: 12,
     },
     clock: 12000,
+    clockReceivedAt: 100,
     remoteStageIdle: false,
     remotePlaying: true,
     remoteRate: 1,
@@ -183,4 +184,29 @@ test("the playback option enables automatic stars on both stage displays", () =>
     assert.ok(h.filled.includes("#fff1a8"));
     assert.deepEqual(h.errors, []);
   }
+});
+test("audience bridges delayed DJ frames and respects timeout, seek and pause", () => {
+  const h = harness(true);
+  const c = { ...h.context };
+  const frames = [];
+  c.renderStage = (t, playing) => frames.push([t, playing]);
+  vm.runInNewContext(require("./source-function.cjs")(src("renderer.js"), "loop"), c);
+  c.remoteRate = 1.25;
+  c.loop(95);
+  c.loop(1100);
+  c.loop(1800);
+  c.clock = 5000;
+  c.clockReceivedAt = 1900;
+  c.loop(2100);
+  c.remotePlaying = false;
+  c.clock = 5250;
+  c.loop(2400);
+  assert.deepEqual(h.errors, []);
+  assert.deepEqual(frames, [
+    [12000, true],
+    [13250, true],
+    [13875, false],
+    [5250, true],
+    [5250, false],
+  ]);
 });

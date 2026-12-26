@@ -196,6 +196,7 @@ test("Isolated operator and audience loops keep the gap timing without a visuali
     const s = Object.assign(stage(), {
       audience,
       clock: 1000,
+      clockReceivedAt: 100,
       remoteStageIdle: false,
       remotePlaying: true,
       remoteDuration: 5000,

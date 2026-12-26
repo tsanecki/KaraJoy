@@ -913,26 +913,18 @@ function fmt(t) {
       .padStart(2, "0")
   );
 }
-// Bridge gaps in DJ animation frames without repeatedly seeking video back
-// to the last packet. Stop advancing if the DJ stops responding.
-function audiencePlayback(now) {
-  const elapsed = Math.max(0, now - clockReceivedAt);
-  const limit = 1500;
-  const t = clock + (remotePlaying ? Math.min(elapsed, limit) * remoteRate : 0);
-  return {
-    time: Math.min(t, remoteDuration ?? Infinity),
-    playing: remotePlaying && elapsed < limit,
-  };
-}
 function loop(now) {
   const diagnostics =
     typeof StageDiagnostics === "undefined" ? null : StageDiagnostics;
   diagnostics?.tick(now);
   try {
     if (!audience) mixer.sync();
-    const playback = audience ? audiencePlayback(performance.now()) : null;
+    // Bridge gaps in DJ frames, but freeze after 1.5 s without a packet.
+    // A packet can arrive just after the animation frame timestamp.
+    const limit = 1500;
+    const elapsed = audience && remotePlaying ? Math.max(0, now - clockReceivedAt) : 0;
     const t = audience
-      ? playback.time
+      ? Math.min(clock + Math.min(elapsed, limit) * remoteRate, remoteDuration ?? Infinity)
       : AudioOutput.visualTime(
           pitch.time() * 1000,
           audioPreferences.delayMs,
@@ -989,7 +981,7 @@ function loop(now) {
         visibleLyrics = renderStage(
           t,
           audience
-            ? playback.playing
+            ? remotePlaying && elapsed < limit
             : !audio.paused &&
                 !audio.ended &&
                 !audio.seeking &&

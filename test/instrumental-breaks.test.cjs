@@ -237,6 +237,7 @@ test("operator and audience loop use the same gap state, duration and playback r
     media: new Map(),
     audience: false,
     clock: 27000,
+    clockReceivedAt: 200,
     remoteRate: 1.25,
     remotePlaying: true,
     remoteDuration: 50000,
@@ -292,6 +293,7 @@ test("operator and audience loop use the same gap state, duration and playback r
   assert.equal(sent.at(-1).t, 26500);
   box.audience = true;
   box.clock = sent.at(-1).t;
+  box.clockReceivedAt = 600;
   box.loop(600);
   assert.equal(sent.at(-1).t, 26500);
 });

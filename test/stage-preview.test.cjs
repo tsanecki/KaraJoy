@@ -164,6 +164,7 @@ test("active DJ song renders and publishes its clock despite stale announcement 
   els.announcement.hidden = true;
   box.audience = true;
   box.clock = 12000;
+  box.clockReceivedAt = 200;
   box.remoteStageIdle = false;
   box.remotePlaying = true;
   box.remoteRate = 1;
