@@ -129,9 +129,13 @@
     }
     return { total, groups };
   }
-  // Keep the legacy settings shape, but never restore direct playback.
+  // Keep the doubleClick field for compatibility with saved settings.
   function preferences(raw) {
-    return { doubleClick: "queue", saveConverted: raw?.saveConverted === true, ...(["left", "bottom"].includes(raw?.position) ? {position: raw.position} : {}) };
+    return {
+      doubleClick: "queue",
+      saveConverted: raw?.saveConverted === true,
+      position: ["right", "bottom"].includes(raw?.position) ? raw.position : "left",
+    };
   }
   const api = { fold, prepare, groups, preferences, playlistNameLimit, normalizePlaylists, addToPlaylist, removeFromPlaylist, playlistGroups };
   if (typeof module !== "undefined") module.exports = api;

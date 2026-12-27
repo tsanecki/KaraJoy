@@ -110,7 +110,7 @@ test("Legacy settings retain their exact shape until the user chooses a backgrou
       backgroundConversion: true,
       conversionPriority: "medium",
     },
-    library: { doubleClick: "queue", saveConverted: false },
+    library: { doubleClick: "queue", saveConverted: false, position: "left" },
     audio: { deviceId: "", hideTrackNames: true, delayMs: 0 },
   };
   await settings

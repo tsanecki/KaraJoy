@@ -59,7 +59,7 @@ test("settings persist normalized preferences and multiple unique directories ac
       backgroundConversion: true,
       conversionPriority: "medium",
     },
-    library: { doubleClick: "queue", saveConverted: false },
+    library: { doubleClick: "queue", saveConverted: false, position: "left" },
     audio: { deviceId: "", hideTrackNames: true, delayMs: 0 },
   });
   await again.update((v) => ({
@@ -480,6 +480,7 @@ test("library always queues, including after loading legacy direct playback sett
   assert.deepEqual(s.get().library, {
     doubleClick: "queue",
     saveConverted: false,
+    position: "left",
   });
   for (const invalid of [
     undefined,
@@ -491,6 +492,7 @@ test("library always queues, including after loading legacy direct playback sett
     assert.deepEqual(V.preferences(invalid), {
       doubleClick: "queue",
       saveConverted: false,
+      position: "left",
     });
   await s.update((v) => ({ ...v, library: { doubleClick: "play" } }));
   const again = S.createStore(f);
@@ -498,6 +500,7 @@ test("library always queues, including after loading legacy direct playback sett
   assert.deepEqual(again.get().library, {
     doubleClick: "queue",
     saveConverted: false,
+    position: "left",
   });
   assert.deepEqual(again.get().directories, [r]);
   assert.equal(again.get().queue.mode, "manual");
@@ -506,4 +509,17 @@ test("library always queues, including after loading legacy direct playback sett
   const third = S.createStore(f);
   await third.load();
   assert.equal(third.get().library.doubleClick, "queue");
+});
+
+test("library defaults to the left and restores a saved position", async (t) => {
+  const file = path.join(await fixture(t), "settings.json");
+  const store = S.createStore(file);
+  assert.equal(store.get().library.position, "left");
+  assert.equal(V.preferences({ position: "invalid" }).position, "left");
+  for (const position of ["right", "bottom", "left"]) {
+    await store.update((s) => ({ ...s, library: { ...s.library, position } }));
+    const restarted = S.createStore(file);
+    assert.equal(await restarted.load(), null);
+    assert.equal(restarted.get().library.position, position);
+  }
 });

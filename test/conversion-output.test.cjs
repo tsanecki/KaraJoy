@@ -47,6 +47,7 @@ test("export setting is strictly opt-in, migrates old settings, keeps export cho
   assert.deepEqual(s.get().library, {
     doubleClick: "queue",
     saveConverted: false,
+    position: "left",
   });
   for (const x of [undefined, null, 0, 1, "true", false])
     assert.equal(V.preferences({ saveConverted: x }).saveConverted, false);
@@ -59,6 +60,7 @@ test("export setting is strictly opt-in, migrates old settings, keeps export cho
   assert.deepEqual(s.get().library, {
     doubleClick: "queue",
     saveConverted: true,
+    position: "left",
   });
   await s.update((v) => ({
     ...v,
@@ -69,6 +71,7 @@ test("export setting is strictly opt-in, migrates old settings, keeps export cho
   assert.deepEqual(s.get().library, {
     doubleClick: "queue",
     saveConverted: true,
+    position: "left",
   });
   await s.update((v) => ({
     ...v,

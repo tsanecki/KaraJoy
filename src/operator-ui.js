@@ -131,11 +131,13 @@ if (!audience) {
   function applyLibraryPrefs(p) {
     const prefs = LibraryView.preferences(p);
     $("library-save-converted").checked = prefs.saveConverted;
-    $("library-position").value = prefs.position || "right";
+    $("library-position").value = prefs.position;
     if (document.body?.dataset) {
-      document.body.dataset.libraryPosition = prefs.position || "right";
+      document.body.dataset.libraryPosition = prefs.position;
       const library = $("library-panel");
-      const parent = prefs.position ? $("dj-page") : document.querySelector(".dj-side");
+      const parent = prefs.position === "right"
+        ? document.querySelector(".dj-side")
+        : $("dj-page");
       if (library && parent && library.parentElement !== parent) parent.append(library);
     }
     busy();
@@ -584,7 +586,7 @@ if (!audience) {
       input.checked = !input.checked;
     }
   };
-  busy();
+  applyLibraryPrefs();
   window.kara
     .settings()
     .then((s) => {
