@@ -52,6 +52,8 @@ contextBridge.exposeInMainWorld("kara", {
   removeDirectory: (i) => ipcRenderer.invoke("settings:remove", i),
   scanLibrary: () => ipcRenderer.invoke("library:scan"),
   addToPlaylist: (name, songId) => ipcRenderer.invoke("library:playlist-add", name, songId),
+  removeFromPlaylist: (name, songId) =>
+    ipcRenderer.invoke("library:playlist-remove", name, songId),
   playLibrary: (id, sourcePath, queued) =>
     ipcRenderer.invoke("library:play", id, sourcePath, queued),
   queueSourceMissing: (base) => ipcRenderer.invoke("queue:source-missing", base),

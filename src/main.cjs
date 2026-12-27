@@ -1052,6 +1052,16 @@ app.whenReady().then(async () => {
     });
     return { added, playlists: next.libraryPlaylists };
   });
+  ipcMain.handle("library:playlist-remove", async (e, name, songId) => {
+    trusted(e, main);
+    if (typeof songId !== "string" || !songId) throw Error("Nieprawidłowy utwór.");
+    const next = await settings.update((s) => {
+      const playlists = s.libraryPlaylists || [];
+      LibraryView.removeFromPlaylist(playlists, name, songId);
+      return { ...s, libraryPlaylists: playlists };
+    });
+    return next.libraryPlaylists || [];
+  });
   const durationCache = new Map();
   ipcMain.handle("library:duration", async(e,id,sourcePath)=>{
     trusted(e,main);

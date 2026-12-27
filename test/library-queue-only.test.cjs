@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const LibraryView = require("../src/library-view.js");
 const Queue = require("../src/queue.js");
 
-test("library queues while idle, waiting and playing, and offers a separate playlist action", async () => {
+test("library keeps queue actions separate from playlist additions and removals", async () => {
   const elements = new Map(),
     created = [];
   class Item {
@@ -24,21 +24,24 @@ test("library queues while idle, waiting and playing, and offers a separate play
       this.children = [];
     }
     setAttribute(name, value) { this.attributes.set(name, value); }
-    focus() {}
+    focus() { document.activeElement = this; }
+    contains(item) {
+      return this === item || this.children.some((child) => child.contains(item));
+    }
     showModal() { this.open = true; }
     close() { this.open = false; }
     querySelectorAll() {
       return [];
     }
     closest(selector) {
-      return selector === "." + this.className ? this : null;
+      return selector.split(",").includes("." + this.className) ? this : null;
     }
     addEventListener(name, fn) {
       this[name] = fn;
     }
     querySelector(selector) { return selector === "input" ? new Item() : null; }
     click(detail = 0) {
-      if (!this.disabled) this.onclick({ detail });
+      if (!this.disabled) return this.onclick({ detail });
     }
   }
   function $(id) {
@@ -80,6 +83,7 @@ test("library queues while idle, waiting and playing, and offers a separate play
     prefs: () => ({ mode: "manual" }),
   });
   const playlists = [];
+  let removeError = false;
   const window = {
     dispatchEvent: (e) => listeners[e.type]?.(e),
     addEventListener: (event, handler) => (listeners[event] = handler),
@@ -95,6 +99,11 @@ test("library queues while idle, waiting and playing, and offers a separate play
         added: LibraryView.addToPlaylist(playlists, name, id),
         playlists,
       }),
+      removeFromPlaylist: async (name, id) => {
+        if (removeError) throw Error("Save failed");
+        LibraryView.removeFromPlaylist(playlists, name, id);
+        return playlists;
+      },
     },
   };
   vm.runInNewContext(
@@ -180,8 +189,50 @@ test("library queues while idle, waiting and playing, and offers a separate play
   assert.equal(groups[0].children.length, 2);
   assert.equal(groups[0].children[0].textContent, "Jazz w Łodzi");
   assert.equal(groups[0].children[1].children[0].textContent, "Art – Song");
+
+  playlistAdd.click();
+  await submitPlaylist("Finał");
+  $("library-search").value = "";
+  $("library-search").oninput();
+  locked = false;
+  listeners["kara-busy"]();
+  const jazzRow = $("library-list").children[1].children[1];
+  const [jazzTitle, , , jazzRemove] = jazzRow.children;
+  assert.equal(jazzRemove.className, "song-playlist-remove");
+  jazzRow.dblclick({ target: jazzRemove });
+  assert.equal(queue.snapshot().pending.length, 3);
+  jazzRow.click({ target: jazzTitle });
+  assert.equal(document.activeElement, jazzTitle);
+  let prevented = false;
+  const deleteKey = { key: "Delete", preventDefault() { prevented = true; } };
+  await jazzTitle.onkeydown({ ...deleteKey, repeat: true });
+  assert.equal(prevented, false);
+  assert.equal(playlists[0].songIds.length, 1);
+  await jazzTitle.onkeydown(deleteKey);
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement, $("library-group-playlists"));
+  assert.deepEqual(playlists.map(({ songIds }) => songIds), [[], [song.id]]);
+  assert.equal($("library-list").children.length, 1);
+  const finalGroup = $("library-list").children[0];
+  assert.equal(finalGroup.children[0].textContent, "Finał");
+
+  const finalRemove = finalGroup.children[1].children[3];
+  removeError = true;
+  await finalRemove.click();
+  assert.match($("library-playlist-status").textContent, /Nie udało się usunąć/);
+  assert.deepEqual(playlists[1].songIds, [song.id]);
+  removeError = false;
+  await finalRemove.click();
+  assert.match($("library-playlist-status").textContent, /Usunięto/);
+  assert.deepEqual(playlists.map(({ songIds }) => songIds), [[], []]);
+
   $("library-group-playlists").click();
   assert.equal($("library-group-playlists").attributes.get("aria-pressed"), "false");
+  const regularRow = $("library-list").children[0].children[1];
+  assert.equal(regularRow.children[0].onkeydown, undefined);
+  assert.equal(regularRow.children.some((child) => child.className === "song-playlist-remove"), false);
+  $("library-search").value = "jazz w łodzi";
+  $("library-search").oninput();
   assert.equal($("library-list").children[0].textContent, "Brak pasujących utworów.");
 
   $("library-search").value = "";

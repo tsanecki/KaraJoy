@@ -217,6 +217,7 @@ if (!audience) {
   };
   playlistName.maxLength = LibraryView.playlistNameLimit;
   function openPlaylistDialog(song) {
+    if (savingPlaylist) return;
     playlistSong = song;
     $("library-playlist-song").textContent = song.artist ? song.artist + " – " + song.title : song.title;
     playlistName.value = "";
@@ -267,6 +268,24 @@ if (!audience) {
       playlistName.readOnly = false;
     }
   };
+  async function removeFromPlaylist(name, songId) {
+    if (savingPlaylist) return;
+    savingPlaylist = true;
+    playlistStatus.textContent = "";
+    try {
+      playlists = await window.kara.removeFromPlaylist(name, songId);
+      if (showPlaylists) {
+        const restoreFocus = list.contains(document.activeElement);
+        renderSongs();
+        if (restoreFocus) playlistToggle.focus();
+      }
+      playlistStatus.textContent = "Usunięto utwór z playlisty.";
+    } catch (e) {
+      playlistStatus.textContent = "Nie udało się usunąć utworu z playlisty.";
+    } finally {
+      savingPlaylist = false;
+    }
+  }
   function formatFileSize(bytes, numberFormat) {
     const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
     let unit = 0;
@@ -300,6 +319,7 @@ if (!audience) {
     const queueHint = translate("Dwuklik lub Enter dodaje do kolejki");
     const filePathLabel = translate("Ścieżka do pliku");
     const fileSizeLabel = translate("Rozmiar pliku");
+    const songActions = ".song-add,.song-playlist-add,.song-playlist-remove";
     const numberFormat = new Intl.NumberFormat(document.documentElement?.lang || undefined, {
       maximumFractionDigits: 2,
     });
@@ -346,9 +366,32 @@ if (!audience) {
         playlistAdd.innerHTML =
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h16M3 10h12M3 15h8m7 6v-8m-4 4h8"/></svg>';
         row.addEventListener("dblclick", (e) => {
-          if (!e.target.closest(".song-add") && !e.target.closest(".song-playlist-add")) add.click();
+          if (!e.target.closest(songActions)) add.click();
         });
-        row.append(title, fmt, playlistAdd, add);
+        row.append(title, fmt, playlistAdd);
+        if (showPlaylists) {
+          const removeSong = () => removeFromPlaylist(group.label, s.id);
+          const remove = button("", removeSong);
+          remove.className = "song-playlist-remove";
+          remove.title = "Usuń z playlisty (Del)";
+          remove.setAttribute("aria-label", "Usuń z playlisty");
+          remove.setAttribute("aria-keyshortcuts", "Delete");
+          remove.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h16M3 10h12M3 15h8m3 2h8"/></svg>';
+          row.append(remove);
+          row.addEventListener("click", (e) => {
+            if (!e.target.closest(songActions)) title.focus();
+          });
+          title.onkeydown = (e) => {
+            if (
+              e.key !== "Delete" || e.defaultPrevented || e.repeat ||
+              e.ctrlKey || e.altKey || e.metaKey || e.shiftKey
+            ) return;
+            e.preventDefault();
+            return removeSong();
+          };
+        }
+        row.append(add);
         box.append(row);
       }
       list.append(box);

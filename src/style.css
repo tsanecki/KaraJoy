@@ -420,6 +420,10 @@ h3 {
   overflow-wrap: anywhere;
   border-radius: 5px;
 }
+.playlist-group .song-title:focus {
+  outline: 2px solid #55dfc1;
+  outline-offset: -2px;
+}
 .current-song {
   background: #24483f;
 }
@@ -583,11 +587,13 @@ body.audience .dj-player canvas {
 .queue-row-heading button,
 .queue-actions button,
 .song-add,
-.song-playlist-add {
+.song-playlist-add,
+.song-playlist-remove {
   padding: 5px 8px;
   font-size: 13px;
 }
-.song-playlist-add { display: grid; place-items: center; flex: none; }
+.song-playlist-add,
+.song-playlist-remove { display: grid; place-items: center; flex: none; }
 .queue-fields {
   display: grid;
   grid-template-columns: minmax(85px, 1fr) 68px 65px;

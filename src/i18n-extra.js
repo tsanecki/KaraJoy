@@ -55,6 +55,8 @@ Odznacz wszystkie|Deselect all|Alle abwählen|Зняти всі позначки
 Grupuj po gatunku|Group by genre|Nach Genre gruppieren|Групувати за жанром|Raggruppa per genere
 Playlisty|Playlists|Wiedergabelisten|Списки відтворення|Playlist
 Dodaj do playlisty|Add to playlist|Zur Wiedergabeliste hinzufügen|Додати до списку відтворення|Aggiungi alla playlist
+Usuń z playlisty|Remove from playlist|Aus Wiedergabeliste entfernen|Видалити зі списку відтворення|Rimuovi dalla playlist
+Usuń z playlisty (Del)|Remove from playlist (Del)|Aus Wiedergabeliste entfernen (Entf)|Видалити зі списку відтворення (Del)|Rimuovi dalla playlist (Canc)
 Nazwa playlisty|Playlist name|Name der Wiedergabeliste|Назва списку відтворення|Nome della playlist
 Dodaj|Add|Hinzufügen|Додати|Aggiungi
 Szukaj utworu lub playlisty…|Search for a song or playlist…|Titel oder Wiedergabeliste suchen…|Шукати пісню або список відтворення…|Cerca un brano o una playlist…
@@ -63,6 +65,8 @@ Utwory na playlistach|Songs in playlists|Titel in Wiedergabelisten|Пісні у
 Brak playlist.|No playlists yet.|Noch keine Wiedergabelisten.|Списків відтворення ще немає.|Nessuna playlist.
 Wpisz nazwę playlisty.|Enter a playlist name.|Gib einen Namen für die Wiedergabeliste ein.|Введіть назву списку відтворення.|Inserisci un nome per la playlist.
 Dodano utwór do playlisty.|Song added to the playlist.|Titel zur Wiedergabeliste hinzugefügt.|Пісню додано до списку відтворення.|Brano aggiunto alla playlist.
+Usunięto utwór z playlisty.|Song removed from the playlist.|Titel aus der Wiedergabeliste entfernt.|Пісню видалено зі списку відтворення.|Brano rimosso dalla playlist.
+Nie udało się usunąć utworu z playlisty.|Could not remove the song from the playlist.|Der Titel konnte nicht aus der Wiedergabeliste entfernt werden.|Не вдалося видалити пісню зі списку відтворення.|Impossibile rimuovere il brano dalla playlist.
 Ten utwór jest już na playliście.|This song is already in the playlist.|Dieser Titel ist bereits in der Wiedergabeliste.|Ця пісня вже є у списку відтворення.|Questo brano è già nella playlist.
 Nie udało się dodać utworu do playlisty.|Could not add the song to the playlist.|Der Titel konnte nicht zur Wiedergabeliste hinzugefügt werden.|Не вдалося додати пісню до списку відтворення.|Impossibile aggiungere il brano alla playlist.
 Bez gatunku|No genre|Ohne Genre|Без жанру|Senza genere`;

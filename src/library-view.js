@@ -102,6 +102,14 @@
     else playlists.push({ name, songIds: [songId] });
     return true;
   }
+  function removeFromPlaylist(playlists, name, songId) {
+    const key = playlistKey(playlistName(name));
+    const playlist = playlists.find((entry) => playlistKey(entry.name) === key);
+    const index = playlist?.songIds.indexOf(songId) ?? -1;
+    if (index === -1) return false;
+    playlist.songIds.splice(index, 1);
+    return true;
+  }
   function playlistGroups(songs, playlists, query = "", limit = Infinity) {
     const byId = new Map(songs.map((song) => [song.id, song]));
     const terms = searchTerms(query);
@@ -125,7 +133,7 @@
   function preferences(raw) {
     return { doubleClick: "queue", saveConverted: raw?.saveConverted === true, ...(["left", "bottom"].includes(raw?.position) ? {position: raw.position} : {}) };
   }
-  const api = { fold, prepare, groups, preferences, playlistNameLimit, normalizePlaylists, addToPlaylist, playlistGroups };
+  const api = { fold, prepare, groups, preferences, playlistNameLimit, normalizePlaylists, addToPlaylist, removeFromPlaylist, playlistGroups };
   if (typeof module !== "undefined") module.exports = api;
   else root.LibraryView = api;
 })(globalThis);

@@ -677,6 +677,8 @@ if (!audience) {
       down.title = "Przesuń niżej";
       const remove = button("Usuń", () => performanceQueue.remove(p.id));
       remove.setAttribute("aria-label", "Usuń występ " + p.title);
+      remove.setAttribute("aria-keyshortcuts", "Delete");
+      remove.title = "Usuń występ (Delete)";
       actions.append(up, down, remove);
       panel.append(actions);
     }
@@ -1033,6 +1035,24 @@ if (!audience) {
       return;
     singerCountInFlight = true;
     void countSinger(p);
+  });
+  document.querySelector(".queue-workspace").addEventListener("keydown", (e) => {
+    if (
+      e.key !== "Delete" ||
+      e.defaultPrevented ||
+      e.repeat ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      sessionDialog ||
+      selectedId === null ||
+      e.target.isContentEditable ||
+      e.target.closest("input,textarea,select")
+    )
+      return;
+    e.preventDefault();
+    performanceQueue.remove(selectedId);
   });
   window.addEventListener("keydown", (e) => {
     if (

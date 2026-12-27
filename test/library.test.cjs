@@ -105,6 +105,34 @@ test("library playlists persist concurrent additions and keep each song once per
     { name: "Finał", songIds: ["a"] },
   ]);
 });
+test("removing from a playlist persists only that membership change", async (t) => {
+  const file = path.join(await fixture(t), "settings.json");
+  const store = S.createStore(file);
+  await store.update((settings) => ({
+    ...settings,
+    libraryPlaylists: [
+      { name: "Łódź na żywo", songIds: ["a"] },
+      { name: "Finał", songIds: ["a", "b"] },
+    ],
+  }));
+  await Promise.all([
+    store.update((settings) => {
+      assert.equal(V.removeFromPlaylist(settings.libraryPlaylists, " ŁÓDŹ NA ŻYWO ", "a"), true);
+      return settings;
+    }),
+    store.update((settings) => {
+      assert.equal(V.removeFromPlaylist(settings.libraryPlaylists, "Łódź na żywo", "a"), false);
+      V.addToPlaylist(settings.libraryPlaylists, "Finał", "c");
+      return settings;
+    }),
+  ]);
+  const restarted = S.createStore(file);
+  assert.equal(await restarted.load(), null);
+  assert.deepEqual(restarted.get().libraryPlaylists, [
+    { name: "Łódź na żywo", songIds: [] },
+    { name: "Finał", songIds: ["a", "b", "c"] },
+  ]);
+});
 test("playlist search combines name and song fragments and paginates available entries", () => {
   const songs = V.prepare([
     { id: "a", title: "Love Crimes", artist: "Moonspell", path: "/a.kj" },
