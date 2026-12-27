@@ -9,6 +9,13 @@
     return {
       mode: v?.mode === "manual" ? "manual" : "auto",
       seconds: clamp(v?.seconds ?? 20, 0, 120, 20),
+      tickerCurrent: v?.tickerCurrent === true,
+      tickerNext: clamp(v?.tickerNext, 0, 5, 0),
+      tickerFrequency: ["medium", "rare"].includes(v?.tickerFrequency)
+        ? v.tickerFrequency
+        : "often",
+      tickerPosition: v?.tickerPosition === "top" ? "top" : "bottom",
+      pauseDisplay: v?.pauseDisplay === "song" ? "song" : "logo",
       autoStartFirst: v?.autoStartFirst === true,
       backgroundConversion: v?.backgroundConversion !== false,
       conversionPriority: ["high", "medium", "low"].includes(

@@ -49,6 +49,8 @@ function showAnnouncement(value) {
             ? "Oczekiwanie na DJ-a"
             : `Start za ${a.remaining} s`;
 }
+const showTicker = KaraTicker.create($("performance-ticker"));
+if (audience) window.kara.onTicker(showTicker);
 if (audience) {
   window.kara.onAnnouncement?.(showAnnouncement);
 }
@@ -164,7 +166,13 @@ function setQueueLibraryReady(ready, failed = false) {
 }
 function applyQueuePrefs(p) {
   queuePrefs = KaraQueue.preferences(p);
+  $("ticker-current").checked = queuePrefs.tickerCurrent;
+  $("ticker-next").value = String(queuePrefs.tickerNext);
+  $("ticker-frequency").value = queuePrefs.tickerFrequency;
+  $("ticker-position").value = queuePrefs.tickerPosition;
+  queueTransport?.refreshTicker();
   $("queue-mode").value = queuePrefs.mode;
+  $("queue-pause-display").value = queuePrefs.pauseDisplay;
   $("queue-seconds").value = queuePrefs.seconds;
   $("queue-seconds").disabled = queuePrefs.mode === "manual";
   $("queue-auto-start-first").checked = queuePrefs.autoStartFirst;
@@ -597,6 +605,7 @@ if (!audience) {
         edit({ singer: singer.value, singerId: match?.id || "" });
       };
       singer.onchange = () => {
+        refreshTicker();
         singer.value = KaraQueue.performance({ singer: singer.value }).singer;
       };
       const addProfile = button("＋", () =>
@@ -757,6 +766,7 @@ if (!audience) {
     return minutes+':'+String(seconds).padStart(2,'0')+(unknown?' + ?':'');
   }
   function renderQueue(s) {
+    refreshTicker(s);
     void probeQueueDurations();
     syncYoutube(s);
     syncConversions(s);
@@ -841,36 +851,55 @@ if (!audience) {
       window.dispatchEvent(new Event("kara-busy"));
     }
   }
-  const fallbackNickByPerformance = new Map();
   const originalAnnouncement = KaraQueue.announcement;
   KaraQueue.announcement = (value) => {
     const a = originalAnnouncement(value);
-    if (!a || a.singer || globalThis.randomSingerNames === false) return a;
+    return a && { ...a, singer: displaySinger(value, a.singer) };
+  };
+  function displaySinger(value, singer) {
+    if (singer || globalThis.randomSingerNames === false) return singer;
     const list = Array.isArray(globalThis.singerNicknames)
       ? globalThis.singerNicknames.filter(Boolean)
       : [];
-    if (!list.length) return a;
-    const id = String(value?.id || a.title);
+    if (!list.length) return singer;
+    const id = String(value.id || value.title);
     let hash = 0;
     for (const c of id) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-    const key = id + ":" + list.length;
-    let nick = fallbackNickByPerformance.get(key);
-    if (!nick) {
-      nick = list[hash % list.length];
-      fallbackNickByPerformance.set(key, nick);
+    return list[hash % list.length];
+  }
+
+  let lastTicker;
+  function refreshTicker(state = performanceQueue.snapshot()) {
+    const { phase, current, pending } = state;
+    let active = null;
+    if (queuePrefs.tickerCurrent) {
+      if (phase === "playing" || (phase === "waiting" && current?.format === "EXTERNAL"))
+        active = current;
+      else if (phase === "idle" && song && !audio.ended && (!audio.paused || pausedByUser))
+        active = { title: song.manifest.title };
     }
-    return { ...a, singer: nick };
-  };
+    const text = KaraTicker.text(active, pending, queuePrefs, window.KaraI18n.t,
+      (p) => p.id ? displaySinger(p, p.singer) : p.singer);
+    const position = queuePrefs.tickerPosition;
+    const frequency = queuePrefs.tickerFrequency;
+    const samePeriod = lastTicker?.frequency === frequency;
+    if (samePeriod && lastTicker.text === text && lastTicker.position === position) return;
+    // Keep both screens on the same cycle through queue edits and window changes.
+    const startedAt = samePeriod && lastTicker.text ? lastTicker.startedAt : Date.now();
+    lastTicker = { text, position, frequency, startedAt };
+    showTicker(lastTicker);
+    window.kara.ticker(lastTicker);
+  }
   let singerPlayback = null,
     singerCountInFlight = false;
   performanceQueue = KaraQueue.create({
     prefs: () => queuePrefs,
     change: renderQueue,
     persist: persistSession,
-    pause: () => audio.pause(),
+    pause: () => pauseKaraoke(),
     load: async (p) => {
       singerPlayback = null;
-      if (p.format === "EXTERNAL") { audio.pause(); return; }
+      if (p.format === "EXTERNAL") { pauseKaraoke(); return; }
       const ok = await openOperator(
         () =>
           p.format === "YOUTUBE"
@@ -912,6 +941,8 @@ if (!audience) {
     },
   });
   queueTransport = {
+    refreshTicker,
+    pauseDisplay: () => queuePrefs.pauseDisplay,
     sessionBusy: () => sessionDialog,
     add: (entry, preferences) => {
       const before = performanceQueue.snapshot();
@@ -978,6 +1009,11 @@ if (!audience) {
     document.activeElement?.blur();
     performanceQueue.stop();
   };
+  for (const event of ["play", "pause", "ended", "emptied", "error"])
+    audio.addEventListener(event, () => refreshTicker());
+  new MutationObserver(() => refreshTicker()).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["lang"],
+  });
   audio.addEventListener("ended", () => {
     if (performanceQueue.phase() === "playing") performanceQueue.next();
   });
@@ -1017,6 +1053,11 @@ if (!audience) {
   setInterval(() => performanceQueue.tick(), 200);
   for (const id of [
     "queue-mode",
+    "ticker-current",
+    "ticker-next",
+    "ticker-frequency",
+    "ticker-position",
+    "queue-pause-display",
     "queue-seconds",
     "queue-auto-start-first",
     "queue-background-conversion",
@@ -1025,6 +1066,11 @@ if (!audience) {
     $(id).onchange = async () => {
       applyQueuePrefs({
         mode: $("queue-mode").value,
+        tickerCurrent: $("ticker-current").checked,
+        tickerNext: $("ticker-next").value,
+        tickerFrequency: $("ticker-frequency").value,
+        tickerPosition: $("ticker-position").value,
+        pauseDisplay: $("queue-pause-display").value,
         seconds: $("queue-seconds").value,
         autoStartFirst: $("queue-auto-start-first").checked,
         backgroundConversion: $("queue-background-conversion").checked,

@@ -275,7 +275,7 @@ async function load(d) {
   standaloneVideo = d.manifest.extensions?.source?.format === "VIDEO";
   document.body.classList.toggle("standalone-video", standaloneVideo);
   $("rate").disabled = false;
-  audio.pause();
+  pauseKaraoke();
   setPitch(0);
   pitch?.reset();
   for (const m of media.values())
@@ -639,6 +639,7 @@ function text(layer, t, decorateRow) {
         );
         if (ball) {
           const a = Timeline.state(ball.segment, t);
+          ctx.globalAlpha *= ball.opacity ?? 1;
           LyricGuides.drawBall(ctx, {
             ...ball,
             style: prefs.partyMode
@@ -804,7 +805,7 @@ function render(t, playing, rate, decorateRow) {
   if (visuals) {
     ctx.save();
     try {
-      visuals.draw?.(ctx, t);
+      visuals.draw?.(ctx, t, playing);
     } catch (error) {
       if (typeof StageDiagnostics !== "undefined")
         StageDiagnostics.error("background", error);
@@ -948,6 +949,8 @@ function loop(now) {
         hasSong: !!song,
         announcement: (audience || inactive) && !$("announcement").hidden,
         inactive,
+        pausedByUser: !audience && pausedByUser && audio.paused && !audio.ended,
+        pauseDisplay: queueTransport?.pauseDisplay?.(),
       });
     if (!audience)
       canvas.parentElement?.classList?.toggle("kara-playing", !stageIdle);
@@ -1047,7 +1050,7 @@ function unloadYoutube() {
   if (!song?.manifest.extensions?.source?.youtube) return;
   ++seq;
   if (!audience) {
-    audio.pause();
+    pauseKaraoke();
     mixer.load([]);
     pitch.reset();
     setPitch(0);
@@ -1102,6 +1105,12 @@ window.kara.onImportProgress((d) => {
 });
 let operatorBusy = false;
 let queueTransport = null;
+let pausedByUser = false;
+// Loading, stopping and advancing the queue also pause the audio element.
+function pauseKaraoke(byUser = false) {
+  pausedByUser = byUser;
+  audio.pause();
+}
 function applyLyrics(p) {
   lyricPreferences = LyricPreferences.normalize(p);
 }
@@ -1111,6 +1120,7 @@ async function playKaraoke() {
     if (globalThis.breakPlayer) await globalThis.breakPlayer.beforeKaraoke();
     if (generation !== seq) return;
     await audio.play();
+    if (generation === seq && !audio.paused) pausedByUser = false;
   } catch (error) {
     if (generation === seq) globalThis.breakPlayer?.waiting();
     throw error;
@@ -1178,7 +1188,7 @@ $("play").onclick = async () => {
     } catch (e) {
       status(e.message);
     }
-  } else audio.pause();
+  } else pauseKaraoke(true);
 };
 $("pitch-down").onclick = () => setPitch(pitch.key - 1);
 $("pitch-up").onclick = () => setPitch(pitch.key + 1);
@@ -1205,6 +1215,7 @@ $("rate").oninput = (e) => setTempo(+e.target.value);
 $("rate").onchange = (e) => setTempo(+e.target.value);
 $("volume").oninput = (e) => mixer?.setVolume(+e.target.value);
 audio.onerror = () => {
+  pausedByUser = false;
   if (audio.getAttribute("src")) {
     const message =
       "Nie można odtworzyć ścieżki audio: " + audio.error?.message;

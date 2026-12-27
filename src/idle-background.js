@@ -1,7 +1,7 @@
 (function (root) {
-  // A pause counts as idle; seeking/buffering while still playing does not.
-  function isIdle({ hasSong, announcement, inactive }) {
-    return !hasSong || !!announcement || !!inactive;
+  function isIdle({ hasSong, announcement, inactive, pausedByUser, pauseDisplay }) {
+    if (!hasSong || announcement) return true;
+    return !!inactive && !(pausedByUser && pauseDisplay === "song");
   }
   function create(layer, video) {
     let wanted = false,

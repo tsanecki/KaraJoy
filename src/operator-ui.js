@@ -501,6 +501,7 @@ if (!audience) {
           field.value.split(/\r?\n/),
         );
         globalThis.singerNicknames = next.singerNicknames || [];
+        queueTransport?.refreshTicker();
         field.value = globalThis.singerNicknames.join("\n");
         if (seq === sequence) status.textContent = "Zapisano.";
       } catch (e) {

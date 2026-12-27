@@ -101,6 +101,20 @@ Maksymalna jakość filmu|Maximum video quality|Maximale Videoqualität|Макс
 Sprawdź konfigurację|Check configuration|Konfiguration prüfen|Перевірити конфігурацію|Verifica configurazione
 Kolejka i zapowiedzi|Queue and announcements|Warteschlange und Ankündigungen|Черга та оголошення|Coda e annunci
 Uruchom odtwarzanie po dodaniu pierwszego utworu do kolejki|Start playback when the first song is added to the queue|Wiedergabe starten, sobald der erste Titel zur Warteschlange hinzugefügt wird|Починати відтворення після додавання першої пісні до черги|Avvia la riproduzione quando il primo brano viene aggiunto alla coda
+Pokazuj na pasku aktualny utwór i osobę śpiewającą|Show the current song and singer on the ticker|Aktuellen Titel und Sänger im Lauftext anzeigen|Показувати поточну пісню та виконавця в рухомому рядку|Mostra il brano e chi canta nella barra scorrevole
+Częstotliwość zapowiedzi|Ticker frequency|Häufigkeit des Lauftexts|Частота оголошень|Frequenza degli annunci
+Często|Often|Oft|Часто|Spesso
+Średnio|Moderately often|Gelegentlich|Помірно|Ogni tanto
+Rzadko|Rarely|Selten|Рідко|Raramente
+Kolejne utwory na pasku|Upcoming songs on the ticker|Nächste Titel im Lauftext|Наступні пісні в рухомому рядку|Brani successivi nella barra scorrevole
+Położenie paska|Ticker position|Position des Lauftexts|Положення рухомого рядка|Posizione della barra scorrevole
+Aktualny utwór:|Now playing:|Aktueller Titel:|Поточна пісня:|Brano attuale:
+śpiewa:|sung by:|es singt:|співає:|canta:
+kolejne:|up next:|danach:|далі:|a seguire:
+Kolejne:|Up next:|Danach:|Далі:|A seguire:
+Podczas pauzy|When paused|Bei Pause|Під час паузи|Durante la pausa
+Pokazuj logo KaraJoy|Show the KaraJoy logo|KaraJoy-Logo anzeigen|Показувати логотип KaraJoy|Mostra il logo di KaraJoy
+Pokazuj zatrzymany utwór|Show the paused song|Pausierten Titel anzeigen|Показувати призупинену пісню|Mostra il brano in pausa
 Rozpoczęcie występu|Performance start|Auftrittsbeginn|Початок виступу|Inizio esibizione
 Automatycznie po przerwie|Automatically after the break|Automatisch nach der Pause|Автоматично після перерви|Automaticamente dopo la pausa
 Na żądanie DJ-a (PLAY / spacja)|On DJ request (PLAY / space)|Auf DJ-Anforderung (PLAY / Leertaste)|За командою діджея (PLAY / пробіл)|Su richiesta del DJ (PLAY / spazio)

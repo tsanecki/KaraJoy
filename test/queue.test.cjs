@@ -49,6 +49,11 @@ test("queue settings default and normalized values", () => {
   assert.deepEqual(Q.preferences(), {
     mode: "auto",
     seconds: 20,
+    tickerCurrent: false,
+    tickerNext: 0,
+    tickerFrequency: "often",
+    tickerPosition: "bottom",
+    pauseDisplay: "logo",
     autoStartFirst: false,
     backgroundConversion: true,
     conversionPriority: "medium",
@@ -56,6 +61,11 @@ test("queue settings default and normalized values", () => {
   assert.deepEqual(Q.preferences({ mode: "manual", seconds: 999 }), {
     mode: "manual",
     seconds: 120,
+    tickerCurrent: false,
+    tickerNext: 0,
+    tickerFrequency: "often",
+    tickerPosition: "bottom",
+    pauseDisplay: "logo",
     autoStartFirst: false,
     backgroundConversion: true,
     conversionPriority: "medium",
@@ -68,10 +78,16 @@ test("queue settings default and normalized values", () => {
   assert.deepEqual(S.normalize({ lyrics: { guide: "ball" } }).queue, {
     mode: "auto",
     seconds: 20,
+    tickerCurrent: false,
+    tickerNext: 0,
+    tickerFrequency: "often",
+    tickerPosition: "bottom",
+    pauseDisplay: "logo",
     autoStartFirst: false,
     backgroundConversion: true,
     conversionPriority: "medium",
   });
+  assert.equal(Q.preferences({ pauseDisplay: "other" }).pauseDisplay, "logo");
   assert.equal(Q.preferences({ autoStartFirst: true }).autoStartFirst, true);
   assert.equal(Q.preferences({ autoStartFirst: "true" }).autoStartFirst, false);
 });
@@ -208,7 +224,10 @@ test("queue preferences persisted with other settings", async (t) => {
     s = S.createStore(file);
   await s.update((v) => ({
     ...v,
-    queue: { mode: "manual", seconds: 42, autoStartFirst: true },
+    queue: {
+      mode: "manual", seconds: 42, autoStartFirst: true, pauseDisplay: "song",
+      tickerCurrent: true, tickerNext: 4, tickerPosition: "top", tickerFrequency: "rare",
+    },
     lyrics: { guide: "both" },
   }));
   const r = S.createStore(file);
@@ -216,6 +235,11 @@ test("queue preferences persisted with other settings", async (t) => {
   assert.deepEqual(r.get().queue, {
     mode: "manual",
     seconds: 42,
+    tickerCurrent: true,
+    tickerNext: 4,
+    tickerFrequency: "rare",
+    tickerPosition: "top",
+    pauseDisplay: "song",
     autoStartFirst: true,
     backgroundConversion: true,
     conversionPriority: "medium",

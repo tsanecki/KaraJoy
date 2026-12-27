@@ -36,33 +36,37 @@
     return fill === "file" ? (source === "block" ? "block" : "wipe") : fill;
   }
   // Absolute song time and measured glyph width, no accumulated frame state.
-  function ball(segment, t, width, size, position = "middle") {
+  function ball(segment, t, width, size, position = "middle", nextX = null) {
     if (
       !segment ||
       !Number.isFinite(t) ||
-      !isActive(segment, t, position === "end") ||
+      !isActive(segment, t) ||
       !Number.isFinite(width) ||
       width <= 0 ||
       !segment.text.trim()
     )
       return null;
     const p = (t - segment.start) / (segment.end - segment.start);
-    const hit = position === "start" ? 0 : position === "end" ? 1 : 0.5;
-    const distance = Math.abs(p - hit) / Math.max(hit, 1 - hit);
+    // Contact is always at the onset. Position selects only the horizontal anchor.
+    const x = anchor(width, position);
+    const lift = nextX === null ? p * (2 - p) : 4 * p * (1 - p);
     return {
-      x: width * p,
-      y: -size * (0.72 + 0.48 * distance * (2 - distance)),
+      x: nextX === null ? x : x + (nextX - x) * p,
+      y: -size * (0.72 + 0.48 * lift),
       radius: Math.max(3, size * 0.105),
     };
   }
-  function isActive(segment, t, includeEnd) {
+  function anchor(width, position) {
+    return position === "start" ? 0 : position === "end" ? width : width / 2;
+  }
+  function isActive(segment, t, includeEnd = false) {
     return (
       segment.end > segment.start &&
       t >= segment.start &&
       (t < segment.end || (includeEnd && t === segment.end))
     );
   }
-  function wordAt(row, t, measure, includeEnd) {
+  function wordAt(row, t, measure) {
     let word = null;
     let x = 0;
     for (const segment of row.segments) {
@@ -74,7 +78,7 @@
         const from = match.index;
         const to = from + match[0].length;
         if (from > previousEnd) {
-          if (word && isActive(word, t, includeEnd)) return word;
+          if (word && isActive(word, t)) return word;
           word = null;
         }
         // A segment can carry several words with only one timing interval.
@@ -95,35 +99,62 @@
         previousEnd = to;
       }
       if (previousEnd < text.length) {
-        if (word && isActive(word, t, includeEnd)) return word;
+        if (word && isActive(word, t)) return word;
         word = null;
       }
       x += measure(text);
     }
-    return word && isActive(word, t, includeEnd) ? word : null;
+    return word && isActive(word, t) ? word : null;
+  }
+  function syllableAt(row, t, measure) {
+    const segment = activeSegment(row, t);
+    if (!segment) return null;
+    let x = 0;
+    for (const part of row.segments) {
+      if (part === segment) break;
+      x += measure(part.text);
+    }
+    const { text } = segment;
+    const leading = measure(text.slice(0, text.length - text.trimStart().length));
+    return {
+      segment, start: segment.start, end: segment.end, text,
+      x: x + leading, width: measure(text.trimEnd()) - leading,
+    };
   }
   function rowBall(row, t, size, measure, hit = defaultBallHit) {
     if (t < row.start || t > row.end) return null;
     const [unit, position] = hit.split("-");
-    const includeEnd = position === "end";
-    if (unit === "word") {
-      const word = wordAt(row, t, measure, includeEnd);
-      if (!word) return null;
-      const marker = ball(word, t, word.width, size, position);
-      return marker && { ...marker, x: word.x + marker.x, segment: word.segment };
+    const at = unit === "word" ? wordAt : syllableAt;
+    const current = at(row, t, measure);
+    if (!current) return null;
+    // Fly to the next measured anchor only when the two intervals touch.
+    const next = at(row, current.end, measure);
+    const nextX = next && next.start === current.end && next.width > 0
+      ? next.x - current.x + anchor(next.width, position)
+      : null;
+    const marker = ball(current, t, current.width, size, position, nextX);
+    if (marker && nextX === null && !row.segments.some(
+      (part) => part.end > current.end && part.text.trim(),
+    )) {
+      // Continue the incoming horizontal motion after the last contact.
+      // Use a measured stride for isolated units and limit travel on held notes.
+      const duration = current.end - current.start;
+      const progress = (t - current.start) / duration;
+      const previous = at(row, current.start - 0.001, measure);
+      let travel = Math.max(current.width, size * 0.75);
+      if (previous && previous.end === current.start && previous.width > 0) {
+        const from = previous.x + anchor(previous.width, position);
+        const speed = (current.x + marker.x - from) / (previous.end - previous.start);
+        if (speed > 0)
+          travel = Math.max(size * 0.5, Math.min(speed * duration, Math.max(travel, 3 * size)));
+      }
+      marker.x += travel * progress;
+      // Peak two thirds of the way through the final note, then fade on descent.
+      const phase = 1.5 * progress;
+      marker.y = -size * (0.72 + 0.48 * phase * (2 - phase));
+      marker.opacity = Math.min(1, (1 - progress) * 4);
     }
-    const segment = activeSegment(row, t, includeEnd);
-    if (!segment) return null;
-    let x = 0;
-    for (const p of row.segments) {
-      if (p === segment) break;
-      x += measure(p.text);
-    }
-    const { text } = segment;
-    const leadingWidth = measure(text.slice(0, text.length - text.trimStart().length));
-    const width = measure(text.trimEnd()) - leadingWidth;
-    const marker = ball(segment, t, width, size, position);
-    return marker && { ...marker, x: x + leadingWidth + marker.x, segment };
+    return marker && { ...marker, x: current.x + marker.x, segment: current.segment };
   }
   function activeSegment(row, t, includeEnd = false) {
     return row.segments.find(

@@ -113,6 +113,9 @@
               draggable="false"
             />
           </div>
+          <div id="performance-ticker" translate="no" hidden>
+            <div><span></span><span aria-hidden="true"></span></div>
+          </div>
           <div id="announcement" hidden>
             <div class="announce-inner">
               <div id="announce-label">NASTĘPNY WYSTĘP</div>
@@ -720,6 +723,40 @@
             Uruchom odtwarzanie po dodaniu pierwszego utworu do kolejki
           </label>
           <label
+            >Podczas pauzy
+            <select id="queue-pause-display">
+              <option value="logo">Pokazuj logo KaraJoy</option>
+              <option value="song">Pokazuj zatrzymany utwór</option>
+            </select></label
+          ><label
+            class="save-converted-option">
+            <input id="ticker-current" type="checkbox" />
+            Pokazuj na pasku aktualny utwór i osobę śpiewającą
+          </label>
+          <label
+            >Kolejne utwory na pasku
+            <select id="ticker-next">
+              <option value="0">Wyłączone</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select></label
+          ><label
+            >Częstotliwość zapowiedzi
+            <select id="ticker-frequency">
+              <option value="often">Często</option>
+              <option value="medium">Średnio</option>
+              <option value="rare">Rzadko</option>
+            </select></label
+          ><label
+            >Położenie paska
+            <select id="ticker-position">
+              <option value="bottom">Na dole</option>
+              <option value="top">Na górze</option>
+            </select></label
+          ><label
             >Rozpoczęcie występu
             <select id="queue-mode">
               <option value="auto">Automatycznie po przerwie</option>
@@ -830,6 +867,7 @@
     <script src="background-ui.js"></script>
     <script src="break-player.js"></script>
     <script src="break-ui.js"></script>
+    <script src="ticker.js"></script>
     <script src="queue-ui.js"></script>
     <script src="holiday-announcement.js"></script>
     <script src="audio-settings-ui.js"></script>

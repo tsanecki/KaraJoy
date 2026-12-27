@@ -41,6 +41,7 @@ const Sessions = require("./queue-session.cjs");
 let queueSession;
 const Fullscreen = require("./audience-window.cjs");
 const Queue = require("./queue.js");
+let ticker = { text: "", position: "bottom" };
 let announcement = null;
 const { createStore } = require("./settings.cjs");
 const MidiAudio = require("./midi-audio.cjs");
@@ -981,6 +982,17 @@ app.whenReady().then(async () => {
     }[ext];
     return `data:${mime};base64,${b.toString("base64")}`;
   });
+  ipcMain.on("ticker", (e, value) => {
+    if (e.sender !== main?.webContents || typeof value?.text !== "string") return;
+    ticker = {
+      text: value.text.slice(0, 4096),
+      frequency: Queue.preferences({ tickerFrequency: value.frequency }).tickerFrequency,
+      startedAt: Number.isSafeInteger(value.startedAt) ? value.startedAt : Date.now(),
+      position: value.position === "top" ? "top" : "bottom",
+    };
+    if (audience && !audience.isDestroyed())
+      audience.webContents.send("ticker", ticker);
+  });
   ipcMain.on("announcement", (e, value) => {
     if (e.sender !== main?.webContents) return;
     announcement = Queue.announcement(value);
@@ -1213,6 +1225,7 @@ app.whenReady().then(async () => {
     w.webContents.on("did-finish-load", () => {
       if (w.isDestroyed()) return;
       if (current) w.webContents.send("song", info());
+      w.webContents.send("ticker", ticker);
       w.webContents.send("announcement", announcement);
     });
     w.on("closed", () => {

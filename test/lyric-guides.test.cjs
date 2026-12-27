@@ -33,9 +33,9 @@ test("bouncing ball is deterministic, follows measured width, and disappears in 
   assert.equal(G.ball(segment, 999, 80, 40), null);
   const a = G.ball(segment, 1000, 80, 40),
     b = G.ball(segment, 1300, 80, 40);
-  assert.equal(a.x, 0);
+  assert.equal(a.x, 40);
   assert.equal(b.x, 40);
-  assert.ok(b.y > a.y);
+  assert.ok(a.y > b.y);
   assert.equal(G.ball(segment, 1600, 80, 40), null);
   assert.deepEqual(G.ball(segment, 1300, 80, 40), b);
   assert.equal(G.ball({ ...segment, text: " " }, 1300, 80, 40), null);
@@ -54,25 +54,77 @@ test("bounce points follow syllable and word timings and exclude surrounding spa
   const measure = (s) => s.length * 10;
   const checks = [
     ["syllable-start", 1200, 30, 1300],
-    [undefined, 1400, 40, 1300],
-    ["syllable-end", 1600, 50, 1500],
+    [undefined, 1200, 40, 1300],
+    ["syllable-end", 1200, 50, 1300],
     ["word-start", 1000, 10, 1100],
-    ["word-middle", 1300, 30, 1200],
-    ["word-end", 1600, 50, 1500],
+    ["word-middle", 1000, 30, 1100],
+    ["word-end", 1000, 50, 1100],
   ];
   for (const [hit, t, x, airborne] of checks) {
     const marker = G.rowBall(phrase, t, 40, measure, hit);
     assert.equal(marker.x, x, hit);
     assert.equal(marker.y, -40 * 0.72, hit);
     assert.ok(marker.y > G.rowBall(phrase, airborne, 40, measure, hit).y, hit);
+    assert.equal(G.rowBall(phrase, 1600, 40, measure, hit), null, hit);
     assert.equal(G.rowBall(phrase, 1700, 40, measure, hit), null, hit);
   }
-  assert.equal(G.rowBall(phrase, 1200, 40, measure, "syllable-end").x, 30);
+  assert.equal(G.rowBall(phrase, 1200, 40, measure, "syllable-end").segment, phrase.segments[1]);
   assert.equal(G.rowBall(phrase, 1800, 40, measure, "word-start").x, 60);
   const line = { ...segment, end: 1700, text: " Ka ra " };
   const lineRow = { ...line, segments: [line] };
   assert.equal(G.rowBall(lineRow, 1420, 40, measure, "word-start").x, 40);
   assert.equal(G.rowBall(lineRow, 1350, 40, measure, "word-start"), null);
+});
+test("bounce timing is independent of horizontal position across unequal units", () => {
+  const measure = (s) => s.length * 10;
+  const phrase = {
+    start: 1000, end: 1900,
+    segments: [
+      { text: "A ", start: 1000, end: 1600 },
+      { text: "Kara", start: 1600, end: 1900 },
+    ],
+  };
+  for (const unit of ["syllable", "word"]) {
+    for (const [position, from, to] of [["start", 0, 20], ["middle", 5, 40], ["end", 10, 60]]) {
+      const at = (t) => G.rowBall(phrase, t, 40, measure, unit + "-" + position);
+      assert.equal(at(1000).x, from);
+      assert.equal(at(1000).y, -40 * 0.72);
+      assert.equal(at(1300).x, (from + to) / 2);
+      assert.equal(at(1300).y, -40 * 1.2);
+      assert.ok(at(1599).y < at(1600).y);
+      assert.equal(at(1600).x, to);
+      assert.equal(at(1600).y, at(1000).y);
+      assert.ok(at(1601).y < at(1600).y);
+      assert.equal(at(1900), null);
+    }
+  }
+});
+test("last bounce carries right along an arc and fades before the row ends", () => {
+  const phrase = {
+    start: 0, end: 1000,
+    segments: [
+      { text: "Ka ", start: 0, end: 400 },
+      { text: "ra", start: 400, end: 800 },
+      { text: " ", start: 800, end: 1000 },
+    ],
+  };
+  const measure = (s) => s.length * 10;
+  for (const unit of ["syllable", "word"]) {
+    for (const position of ["start", "middle", "end"]) {
+      const at = (t) => G.rowBall(phrase, t, 40, measure, unit + "-" + position);
+      const hit = at(400), rising = at(500), peak = at(667), last = at(799);
+      assert.equal(hit.y, -40 * 0.72);
+      assert.equal(rising.x - hit.x, hit.x - at(300).x);
+      assert.ok(hit.x < rising.x && rising.x < peak.x && peak.x < last.x);
+      assert.ok(hit.y > rising.y && rising.y > peak.y && peak.y < last.y);
+      assert.equal(hit.opacity, 1);
+      assert.ok(last.opacity < 0.02);
+      assert.equal(at(800), null);
+      assert.deepEqual(at(500), rising);
+    }
+  }
+  const solo = (t) => G.rowBall(row, t, 40, measure);
+  assert.ok(solo(1500).x > solo(1000).x);
 });
 test("syllable bar collects valid absolute starts across lyric pages and voices", () => {
   const part = (text, start, end) => ({ text, start, end });
@@ -231,7 +283,7 @@ test("renderer applies fill and guide modes, including ball only, and balances c
   assert.equal(arcs, 2);
   assert.equal(clipped, 2);
   box.lyricPreferences = { fill: "none", guide: "ball", ballHit: "word-end" };
-  box.text(l, 1600);
+  box.text(l, 1000);
   assert.equal(arcs, 3);
   assert.deepEqual(lastArc, { x: 20, y: -40 * 0.72 });
   const love = { ...row, segments: [{ ...segment, text: "Love" }] };

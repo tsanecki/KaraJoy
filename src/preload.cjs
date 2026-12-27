@@ -43,6 +43,8 @@ contextBridge.exposeInMainWorld("kara", {
   saveAudio: (p) => ipcRenderer.invoke("settings:audio", p),
   saveLibrary: (p) => ipcRenderer.invoke("settings:library", p),
   saveQueue: (p) => ipcRenderer.invoke("settings:queue", p),
+  ticker: (d) => ipcRenderer.send("ticker", d),
+  onTicker: (fn) => ipcRenderer.on("ticker", (_e, d) => fn(d)),
   announcement: (d) => ipcRenderer.send("announcement", d),
   onAnnouncement: (fn) => ipcRenderer.on("announcement", (_e, d) => fn(d)),
   saveLyrics: (p) => ipcRenderer.invoke("settings:lyrics", p),

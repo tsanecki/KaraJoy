@@ -37,6 +37,16 @@ test("idle before and after playback, during pauses and announcements, never dur
     false,
   );
 });
+test("only an explicit pause can keep the song on stage", () => {
+  const paused = { hasSong: true, inactive: true, pausedByUser: true };
+  assert.equal(isIdle(paused), true);
+  assert.equal(isIdle({ ...paused, pauseDisplay: "logo" }), true);
+  const held = { ...paused, pauseDisplay: "song" };
+  assert.equal(isIdle(held), false);
+  assert.equal(isIdle({ ...held, announcement: true }), true);
+  assert.equal(isIdle({ ...held, hasSong: false }), true);
+  assert.equal(isIdle({ ...held, pausedByUser: false }), true);
+});
 test("idle controller starts muted loop once, pauses when hidden and resumes on return", async () => {
   const { controller: c, video: v, layer: l } = fixture();
   assert.equal(v.loop, true);

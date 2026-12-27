@@ -222,7 +222,7 @@ function createSongVisuals(report) {
       ctx.restore();
     }
   }
-  function draw(ctx, t) {
+  function draw(ctx, t, playing = true) {
     if (choice.mode === "none") return;
     if (choice.mode === "preset") {
       const key = choice.preset,
@@ -254,7 +254,8 @@ function createSongVisuals(report) {
           }
         };
       }
-      if (plasma.paused && !plasma.error && !plasma.blocked) {
+      if (!playing) stop();
+      else if (plasma.paused && !plasma.error && !plasma.blocked) {
         const video = plasma;
         video.play().catch((e) => {
           if (e.name !== "AbortError") {
