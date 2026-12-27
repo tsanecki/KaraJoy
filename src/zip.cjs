@@ -62,17 +62,29 @@ function pack(entries) {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...local, dir, end]);
 }
-function unpack(b, onlyName) {
-  if (b.length > MAX || b.length < 22) throw Error("Invalid ZIP size");
-  let e = -1;
+function directoryEnd(b) {
   for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--)
     if (
       b.readUInt32LE(i) === 0x06054b50 &&
       i + 22 + b.readUInt16LE(i + 20) === b.length
-    ) {
-      e = i;
-      break;
-    }
+    )
+      return i;
+  return -1;
+}
+function unpack(b, onlyName, { allowKfn3 = false } = {}) {
+  if (b.length > MAX || b.length < 22) throw Error("Invalid ZIP size");
+  let e = directoryEnd(b);
+  // Some ZIP-based KFN files append a fixed metadata block after the ZIP.
+  // Prefer a complete ZIP, including any ordinary ZIP comment.
+  if (e < 0 && allowKfn3 && b.length >= 1024 + 22) {
+    const footer = b.subarray(-1024);
+    if (
+      footer.toString("latin1", 0, 4) === "KFN3" &&
+      footer.readUInt16LE(4) === footer.length &&
+      footer.readUInt16LE(footer.length - 2) === footer.length
+    )
+      e = directoryEnd(b.subarray(0, -footer.length));
+  }
   if (e < 0) throw Error("ZIP directory missing");
   const count = b.readUInt16LE(e + 10),
     size = b.readUInt32LE(e + 12),

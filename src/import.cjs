@@ -29,7 +29,9 @@ function readKfnContainer(b, onlyName) {
   if (b.subarray(0, 2).toString() === "PK")
     return {
       header: [],
-      entries: [...unpack(b, onlyName)].map(([name, data]) => ({ name, data })),
+      entries: [...unpack(b, onlyName, { allowKfn3: true })].map(
+        ([name, data]) => ({ name, data }),
+      ),
     };
   if (b.subarray(0, 4).toString() !== "KFNB")
     throw Error("Only KFNB and ZIP KFN supported");
