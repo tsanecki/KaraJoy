@@ -257,4 +257,21 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
   await q.next();
   assert.equal(q.phase(), "idle");
   assert.deepEqual(q.saved().entries, []);
+
+  // Moving another song ahead of an armed autoplay restores manual start
+  // immediately, even before the next conversion status update.
+  window.kara.retainConversions = async (entries) =>
+    publishConversions(entries.map(({ songId }) => ({
+      songId, state: songId === "original" ? "converting" : "queued",
+    })));
+  await run('addToQueue({ id: "original", title: "Original", format: "KFN" })');
+  await run('addToQueue({ id: "promoted", title: "Promoted", format: "KFN" })');
+  assert.equal(el("queue-start").disabled, true);
+  window.kara.retainConversions = async () => {};
+  q.move(q.snapshot().pending[1].id, -1);
+  assert.equal(el("queue-start").disabled, false);
+  el("queue-start").onclick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(played.at(-1), "promoted");
+  assert.equal(q.phase(), "waiting", q.snapshot().error);
 });

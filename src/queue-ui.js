@@ -458,13 +458,13 @@ if (!audience) {
     button.hidden = s.phase !== "idle" && s.phase !== "error";
     button.textContent =
       s.phase === "error" ? "Ponów występ" : "▶ Uruchom kolejkę";
-    // Manual start must reach conversions.get() so it can prioritize a
-    // queued job or join a running one, even during a prefetch update.
-    button.disabled =
-      operatorBusy || sessionDialog || !queueLibraryReady ||
-      (!s.current && !first);
+    // Cancel a pending autoplay before checking the new first item. Manual
+    // starts can prioritize a queued conversion or join a running one.
     if (!queuePrefs.autoStartFirst || s.phase !== "idle" || first?.id !== autoStartId)
       autoStartId = null;
+    button.disabled =
+      operatorBusy || sessionDialog || !queueLibraryReady ||
+      (autoStartId !== null && preparing) || (!s.current && !first);
     if (s.phase !== "idle") return;
     $("queue-status").textContent = !first
       ? "Kolejka jest pusta."
