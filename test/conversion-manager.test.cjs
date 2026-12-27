@@ -184,3 +184,58 @@ test("external results are retained on disk after eviction and never deleted by 
   await m.close();
   assert.equal((await fs.readFile(sidecar)).toString(), "kj2");
 });
+test("a newly added song moved to the front can start while prefetch is busy", async (t) => {
+  const Queue = require("../src/queue.js"),
+    vm = require("node:vm"),
+    src = await fs.readFile(require.resolve("../src/queue-ui.js"), "utf8");
+  const calls = [], played = [];
+  const first = Promise.withResolvers();
+  t.after(() => first.resolve());
+  const { m, states, wait } = await fixture(t, async ({ key }) => {
+    calls.push(key);
+    if (key === "a") await first.promise;
+    return Buffer.from(key);
+  });
+  const button = {}, status = {}, list = { children: [] };
+  let update;
+  const ui = {
+    $: (id) => id === "queue-start" ? button : id === "queue-list" ? list : status,
+    window: { kara: {
+      retainConversions: async (items) => m.retain(items.map(p => spec(p.songId))),
+      onConversionStates: (fn) => { update = fn; },
+    } },
+    queuePrefs: Queue.preferences(),
+    queueLibraryReady: true, sessionDialog: false, operatorBusy: false,
+    document: {}, pitch: { prepare: async () => {} }, queueMicrotask,
+  };
+  vm.runInNewContext(
+    src.slice(src.indexOf("let conversionKey"), src.indexOf("function deferCurrent(")) +
+    src.slice(src.indexOf("function startQueue("), src.indexOf('$("transport-defer").onclick')),
+    ui,
+  );
+  const q = ui.performanceQueue = Queue.create({
+    pause() {},
+    change(s) { ui.syncConversions(s); update(states()); },
+    load: async (p) => {
+      const result = await m.get(spec(p.songId), undefined, { background: true });
+      assert.equal(result.toString(), p.songId);
+    },
+    play: (p) => played.push(p.songId),
+    prefs: () => ({ seconds: 0 }),
+  });
+  for (const id of ["a", "b", "c", "d", "e", "new"])
+    q.add({ id, title: id, format: "KFN" });
+  assert.equal(states().length, 5);
+  const items = q.snapshot().pending;
+  q.reorder(items.at(-1).id, items[0].id);
+  assert.equal(states()[0].songId, "new");
+  assert.equal(states()[0].state, "queued");
+  assert.equal(button.disabled, false);
+  button.onclick();
+  assert.equal(q.phase(), "loading");
+  first.resolve();
+  await wait(() => q.phase() === "playing");
+  assert.deepEqual(played, ["new"]);
+  await wait(() => states().every(s => s.state === "ready"));
+  assert.deepEqual(calls, ["a", "new", "b", "c", "d", "e"]);
+});

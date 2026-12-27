@@ -159,3 +159,60 @@ test("save beside source when enabled, protect existing files and use persistent
   await fs.writeFile(fallback.path, "damaged");
   assert.equal(await cache.read("source+sf2"), null);
 });
+test("an unresponsive converter releases the queue and ignores late replies", async (t) => {
+  const { EventEmitter } = require("node:events");
+  const { create } = require("../src/conversion-manager.cjs");
+  const root = await directory(t);
+  const started = Promise.withResolvers();
+  let child, killed = false, posts = 0;
+  const utility = {
+    fork() {
+      child = new EventEmitter();
+      child.kill = () => { killed = true; };
+      child.postMessage = () => { posts++; };
+      started.resolve();
+      return child;
+    },
+  };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const a = { key: "a", songId: "a" }, b = { key: "b", songId: "b" };
+  const manager = create(root, async (spec, report) => {
+    if (spec.key === "a") return convertBackground(spec, report, "low", utility);
+    assert.ok(killed);
+    return Buffer.from("b");
+  });
+  t.after(() => manager.close());
+  manager.retain([a, b]);
+  const failure = assert.rejects(manager.get(a), /nie odpowiada/);
+  const next = manager.get(b);
+  await started.promise;
+  t.mock.timers.tick(30_000);
+  await failure;
+  child.emit("spawn");
+  child.emit("message", { done: true });
+  assert.equal(posts, 0);
+  assert.equal((await next).toString(), "b");
+});
+test("video progress renews the background converter timeout", async (t) => {
+  const { EventEmitter } = require("node:events");
+  const child = new EventEmitter(), request = Promise.withResolvers();
+  child.kill = () => {};
+  child.postMessage = request.resolve;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const result = convertBackground({}, () => {}, "low", {
+    fork() {
+      queueMicrotask(() => child.emit("spawn"));
+      return child;
+    },
+  });
+  const { output } = await request.promise;
+  child.emit("message", { priority: { effective: 0 } });
+  t.mock.timers.tick(60_000);
+  for (const percent of [10, 30, 80]) {
+    child.emit("message", { progress: { stage: "video", percent } });
+    t.mock.timers.tick(10 * 60_000);
+  }
+  await fs.writeFile(output, "ok");
+  child.emit("message", { done: true });
+  assert.equal((await result).toString(), "ok");
+});

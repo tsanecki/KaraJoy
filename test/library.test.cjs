@@ -50,6 +50,11 @@ test("settings persist normalized preferences and multiple unique directories ac
     queue: {
       mode: "auto",
       seconds: 20,
+      tickerCurrent: false,
+      tickerNext: 0,
+      tickerFrequency: "often",
+      tickerPosition: "bottom",
+      pauseDisplay: "logo",
       autoStartFirst: false,
       backgroundConversion: true,
       conversionPriority: "medium",

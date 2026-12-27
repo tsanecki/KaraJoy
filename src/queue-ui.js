@@ -458,8 +458,10 @@ if (!audience) {
     button.hidden = s.phase !== "idle" && s.phase !== "error";
     button.textContent =
       s.phase === "error" ? "Ponów występ" : "▶ Uruchom kolejkę";
+    // Manual start must reach conversions.get() so it can prioritize a
+    // queued job or join a running one, even during a prefetch update.
     button.disabled =
-      operatorBusy || sessionDialog || !queueLibraryReady || preparing ||
+      operatorBusy || sessionDialog || !queueLibraryReady ||
       (!s.current && !first);
     if (!queuePrefs.autoStartFirst || s.phase !== "idle" || first?.id !== autoStartId)
       autoStartId = null;
@@ -475,7 +477,7 @@ if (!audience) {
             ? "Konwersja wideo pierwszego utworu…"
             : "Przygotowywanie pierwszego utworu…"
           : "Gotowa do uruchomienia.";
-    if (autoStartId !== null && !button.disabled) {
+    if (autoStartId !== null && !preparing && !button.disabled) {
       const id = autoStartId;
       queueMicrotask(() => {
         if (autoStartId !== id || button.disabled) return;

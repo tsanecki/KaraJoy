@@ -101,6 +101,11 @@ test("Legacy settings retain their exact shape until the user chooses a backgrou
     queue: {
       mode: "auto",
       seconds: 20,
+      tickerCurrent: false,
+      tickerNext: 0,
+      tickerFrequency: "often",
+      tickerPosition: "bottom",
+      pauseDisplay: "logo",
       autoStartFirst: false,
       backgroundConversion: true,
       conversionPriority: "medium",
@@ -222,6 +227,7 @@ test("Isolated operator and audience loops keep the gap timing without a visuali
       status: (m) => assert.fail(m),
       window: { kara: { clock() {} } },
       queueTransport: null,
+      pausedByUser: false,
       fmt: String,
     });
     vm.runInNewContext(isolated("loop"), s);

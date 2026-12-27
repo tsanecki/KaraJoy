@@ -215,9 +215,15 @@
     }
     return [];
   }
+  function diagonalZoom(l) {
+    const effect = l.activeEffect ?? l.textEffects?.activeEffect;
+    return l.kfnLayout === "diagonal" && effect?.preset === "ZoomOutAndIn"
+      ? effect : null;
+  }
   function kfnRows(l, t) {
     const rows = l.lines,
-      kind = l.kfnLayout;
+      kind = l.kfnLayout,
+      zoom = diagonalZoom(l);
     if (!rows.length) return [];
     if (kind === "voicePair" || kind === "voicePairSeparated")
       return voicePairRows(l, t);
@@ -277,6 +283,26 @@
         const scale = clamp(1 / Math.max(0.125, 1 - delta * 0.65), 0.125, 8);
         result.push({row, y: -70 * scale + 20, scale,
           opacity: Math.min(clamp((t - row.start + lead) / 600), clamp((end - t) / 200))});
+      } else if (zoom) {
+        const lead = l.lookAhead ?? 5000,
+          end = Math.max(row.end + (l.hold ?? 200), last.start + zoom.duration);
+        if (t < row.start - lead || t > end) continue;
+        // The reference centres the line on the mean of all syllable
+        // onsets. Neither rests nor a shortened final note move the line.
+        const anchor = row.segments.reduce((sum, p) => sum + p.start, 0) /
+          row.segments.length;
+        const fade = l.fadeIn || 0;
+        const start = Math.min(row.start - fade, anchor - lead);
+        if (t < start) continue;
+        const delta = (anchor - t) / 1000;
+        // At unit speed the 720-high reference moves 64 px/s horizontally
+        // and 48 px/s vertically, passing 24 px above the projection origin.
+        result.push({
+          row,
+          x: delta * l.kfnMotion.x * 2,
+          y: delta * l.kfnMotion.y - Math.sign(l.kfnMotion.y) * 24,
+          opacity: fade ? 1 - (1 - clamp((t - start) / fade)) ** 2 : 1,
+        });
       } else if (kind === "diagonal") {
         const lead = l.lookAhead ?? 5000,
           hold = l.hold ?? 200,
@@ -461,6 +487,7 @@
       : clamp((t - p.start) / Math.max(1, p.end - p.start));
   const api = {
     lyricTransform,
+    diagonalZoom,
     kfnRows,
     kfnHighlight,
     validate,

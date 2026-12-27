@@ -144,6 +144,7 @@ test("active DJ song renders and publishes its clock despite stale announcement 
     $: (id) => els[id] ?? (els[id] = {}),
     fmt: String,
     queueTransport: null,
+    pausedByUser: false,
     requestAnimationFrame() {},
     status: (e) => errors.push(e),
     renderStage(...args) {

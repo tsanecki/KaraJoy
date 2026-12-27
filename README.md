@@ -99,7 +99,6 @@ These are known gaps or validation tasks, not promised release dates:
 - **Unsupported rendering:** true 3D, KFN3 and complete original effect semantics are not implemented. The independent Canvas MilkDrop subset lacks full per-pixel mesh, custom shapes and original postprocessing semantics; Butterchurn does not establish exact KFN parameter mapping.
 - **Audio quality and synchronization:** multi-track playback corrects media-element drift, not sample-accurate synchronization. Combining full alternative mixes can double instruments; there is no vocal separation. The pitch processor's nominal 65 ms compensation does not measure total device latency.
 - **Lyric timing:** imported KFN/KAR endings may be approximate. Instrumental-break detection uses text timing, not audio-based vocal detection; incomplete timing limits outro detection.
-- **Authoring:** no full karaoke editor or KFN export workflow is implemented.
 - **Desktop validation:** broaden real Electron/device, multi-monitor, AudioWorklet, codec, high-resolution rendering and platform installer tests. Browser mocks and synthetic DSP tests do not certify these integrations.
 - **Distribution:** validate complete release/update flows on target machines, tool bundling, signing and platform-specific packaging. DEB packaging needs appropriate maintainer metadata.
 - **Project licensing:** no project-wide license grant is established here. Preserve third-party license notices, including the vendored visualization notices.

@@ -435,13 +435,15 @@ function text(layer, t, decorateRow) {
     showBall = prefs.guide === "ball" || prefs.guide === "both";
   let ballDrawn = false;
   const studioTravel = layout === "fall" || layout === "perspectiveTravel";
+  const diagonalZoom = layout === "diagonal" && TextEffects.diagonalZoom(l);
   // Studio stores the glyph aspect as height/width for the measured
   // travel presets; native KJ continues to use its horizontal multiplier.
   const aspect = studioTravel
       ? 1 / (l.aspectRatio ?? 1)
       : (l.aspectRatio ?? 1) *
         (!layout || layout === "voicePairSeparated" ? 1 :
-          layout === "diagonal" ? 0.65 : layout === "scroll" ? 0.9 : 0.7),
+          diagonalZoom ? 4 / 3 : layout === "diagonal" ? 0.65 :
+          layout === "scroll" ? 0.9 : 0.7),
     depth = TextEffects.project(l.depth ?? 0);
   ctx.translate(l.offsetX ?? 0, l.offsetY ?? 0);
   for (let n = 0; n < active.length; n++) {
@@ -510,7 +512,8 @@ function text(layer, t, decorateRow) {
         // Escape zoom uses the stage centre as its projection origin.
         // Convert the screen-space displacement back into the row's local axes;
         // the guide below remains outside this syllable-only transformation.
-        if ((l.activeEffect?.hideAfter && e.scale > 1) ||
+        if ((diagonalZoom && e.scale !== 1) ||
+            (l.activeEffect?.hideAfter && e.scale > 1) ||
             (layout === "perspectiveTravel" && e.scale !== 1)) {
           const theta = (m.rotation * Math.PI) / 180,
             layerPos = Timeline.state(layer, t),

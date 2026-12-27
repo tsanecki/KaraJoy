@@ -54,10 +54,15 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
   }
+  const track = new Element();
+  track.append(new Element(), new Element());
+  track.getAnimations = () => [];
+  el("performance-ticker").firstElementChild = track;
   const retained = [],
     played = [];
   let publishConversions;
   let savedQueueSettings;
+  let lastTicker;
   const id = "yt:aB2_45-7890";
   const manifest = (youtube = null) => ({
     base: "kjmedia://song/test/",
@@ -74,12 +79,14 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
     },
   });
   const window = new EventTarget();
+  window.KaraI18n = { t: (key) => key };
   window.kara = {
     onClock() {},
     onSong() {},
     onImportProgress() {},
     onConversionStates(fn) { publishConversions = fn; },
     announcement() {},
+    ticker(packet) { lastTicker = packet; },
     async saveQueue(prefs) { savedQueueSettings = prefs; },
     async youtubeResolve(url) {
       assert.equal(url, "https://youtu.be/" + id.slice(3));
@@ -110,6 +117,8 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
     location: { search: "" },
     URLSearchParams,
     HTMLVideoElement: Element,
+    ResizeObserver: class { observe() {} },
+    MutationObserver: class { observe() {} },
     Event,
     CustomEvent,
     performance,
@@ -132,16 +141,22 @@ test("queue UI handles mixed formats, source substitution and optional autoplay"
     KaraPitch: require("../src/pitch.js"),
   });
   const run = (s) => vm.runInContext(s, context);
-  for (const name of ["renderer", "queue-ui"])
+  for (const name of ["renderer", "ticker", "queue-ui"])
     run(
       fs.readFileSync(path.join(__dirname, "../src/" + name + ".js"), "utf8"),
     );
   const q = run("performanceQueue");
-  run("pitch.prepare=async()=>true;queuePrefs={mode:'manual'}");
+  run("pitch.prepare=async()=>true;applyQueuePrefs({mode:'manual'})");
   q.add(
     { id: "local", artist: "DJ", title: "Clip", format: "MP4" },
     { key: -2, rate: 115 },
   );
+  assert.equal(el("performance-ticker").hidden, true);
+  run("applyQueuePrefs({ mode: 'manual', tickerNext: 1 })");
+  assert.equal(lastTicker.text, "Kolejne: Clip");
+  assert.equal(track.children[0].textContent, lastTicker.text);
+  run("applyQueuePrefs({ mode: 'manual' })");
+  assert.equal(el("performance-ticker").hidden, true);
   el("yt-open").onclick();
   el("yt-url").value = "https://youtu.be/" + id.slice(3);
   el("yt-singer").value = "Anna";

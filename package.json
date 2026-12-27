@@ -1,6 +1,6 @@
 {
   "name": "karajoy",
-  "version": "0.64.9",
+  "version": "0.64.10",
   "private": true,
   "description": "Offline KJ karaoke player and converter",
   "main": "src/main.cjs",

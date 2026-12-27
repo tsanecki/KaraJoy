@@ -102,6 +102,28 @@ function compile(raw, kind, layout) {
     ? (kind === "trajectory" ? traj : active)[name]
     : null;
   if (!def) return null;
+  const speed = Number(args[0] ?? 1);
+  if (
+    kind === "activeEffect" && layout === "diagonal" &&
+    name === "ZoomOutAndIn" && args.length <= 4 &&
+    args.slice(1).every((v) => Number(v) === 1) &&
+    Number.isFinite(speed) && speed > 0
+  ) {
+    // At speed 2 the reference recedes to ~86% at 190 ms, crosses
+    // neutral near 390 ms and leaves the stage around 720 ms. Fit depth,
+    // not screen scale: segmentTransform projects it as 160 / (160 + z).
+    return {
+      preset: name,
+      duration: 1440 / clamp(speed, 0.25, 4),
+      anchor: 0,
+      repeat: "once",
+      hideAfter: true,
+      points: Array.from({ length: 73 }, (_, i) => {
+        const u = i / 72;
+        return [u, 0, 0, ZOOM_DEPTH * u * (2.16 * u - 1.16), 0];
+      }),
+    };
+  }
   if (
     kind === "activeEffect" &&
     name === "LittleShake" &&
@@ -167,11 +189,10 @@ function compile(raw, kind, layout) {
   // sampled curve shape and change only its time scale.
   const escape =
     kind === "activeEffect" && /^Zoom(?:In|Out)(?:AndIn|AndOut)$/.test(name);
-  const speed = Number(args[0] ?? 1),
-    duration =
-      escape && Number.isFinite(speed) && speed > 0
-        ? len / clamp(speed, 0.25, 4)
-        : len;
+  const duration =
+    escape && Number.isFinite(speed) && speed > 0
+      ? len / clamp(speed, 0.25, 4)
+      : len;
   return {
     duration,
     anchor: anchor / len,

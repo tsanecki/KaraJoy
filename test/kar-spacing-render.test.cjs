@@ -355,6 +355,7 @@ test("operator clock still reaches the audience if rendering or audio analysis f
     $: (id) => controls[id] ?? (controls[id] = {}),
     fmt: String,
     queueTransport: null,
+    pausedByUser: false,
     requestAnimationFrame() {},
     songVisuals: {
       capture() {

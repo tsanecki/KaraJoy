@@ -267,6 +267,7 @@ test("operator and audience loop use the same gap state, duration and playback r
     $: (id) => controls[id] ?? (controls[id] = {}),
     fmt: String,
     queueTransport: null,
+    pausedByUser: false,
     status: (e) => assert.fail(e),
     requestAnimationFrame: () => {},
   };

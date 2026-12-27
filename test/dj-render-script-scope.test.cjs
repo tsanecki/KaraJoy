@@ -108,6 +108,7 @@ function harness(audience) {
     remoteDuration: 20000,
     lastSent: 0,
     queueTransport: null,
+    pausedByUser: false,
     requestAnimationFrame() {},
     status: (s) => errors.push(s),
     StageDiagnostics: {
